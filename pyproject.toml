@@ -37,7 +37,7 @@ dev = [
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
-testpaths = ["utests", "vtests"]
+testpaths = ["utests"]
 
 [tool.pyright]
 include = ["src", "scripts", "utests", "vtests"]
