@@ -53,3 +53,4 @@ reportAny = "none"  # cascade from numpy reductions, which return Any
 reportUnusedCallResult = "none"  # tests call for the error that is raised, not the result
 reportUnknownMemberType = "none"  # cascade from untyped scipy and matplotlib members
 reportUnknownArgumentType = "none"  # cascade from `numpy.random.Generator.integers`
+reportImplicitStringConcatenation = "none"  # valid style for long error messages
