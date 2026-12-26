@@ -5,13 +5,14 @@
 ##
 
 ## stdlib
+import dataclasses
 import unittest
 
 ## third-party
 import numpy
 
 ## local
-from cloud_renderer import carry_fields, make_atmospheres, move_air, remove_divergence, start_bubbles
+from cloud_renderer import carry_fields, cloud_conditions, make_atmospheres, move_air, remove_divergence, start_bubbles
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -124,6 +125,48 @@ class TestMoveAir(unittest.TestCase):
             end_time=60.0,
         )
         self.assertLess(end_state.velocity.max_speed, 1e-10)
+
+    def test_bobbing_air_does_not_speed_up(
+        self,
+    ) -> None:
+        """Steps that are too long add energy to air that bobs up and down; with 20 s this doubles its speed."""
+        fair_atmosphere = make_atmospheres.make_atmosphere(
+            make_atmospheres.FAIR_WEATHER,
+            num_cells_z=16,
+            cell_width=CELL_WIDTH,
+        )
+        ## as stable as the air of any type of cloud is below its lid, but all the way from the ground
+        atmosphere = dataclasses.replace(
+            fair_atmosphere,
+            theta=300.0 + cloud_conditions.SMALL_PUFFS.theta_gradient * fair_atmosphere.heights,
+        )
+        num_cells = (8, 1, 16)
+        wave_x = numpy.cos(2.0 * numpy.pi * numpy.arange(8) / 8)
+        wave_z = numpy.sin(numpy.pi * (numpy.arange(16) + 0.5) / 16)
+        ## so weak a wave barely loses speed to the grid, which would hide the effect
+        warm_wave = 1e-5 * wave_x[:, None, None] * wave_z
+        state = AirState(
+            velocity=Velocity(
+                x_faces=numpy.zeros(num_cells),
+                y_faces=numpy.zeros(num_cells),
+                z_faces=numpy.zeros((8, 1, 17)),
+            ),
+            liquid_theta=atmosphere.theta + warm_wave,
+            total_water=numpy.zeros(num_cells),
+            time=0.0,
+        )
+        top_speeds: list[float] = []
+        for _ in range(4):
+            top_speed = 0.0
+            for _ in range(360):
+                state = move_air.advance_air(
+                    state,
+                    atmosphere=atmosphere,
+                    time_step=move_air.MAX_TIME_STEP,
+                )
+                top_speed = max(top_speed, state.velocity.max_speed)
+            top_speeds.append(top_speed)
+        self.assertLess(top_speeds[-1], 1.2 * top_speeds[0])
 
     def test_bubble_rises_and_conserves_water_and_heat(
         self,
