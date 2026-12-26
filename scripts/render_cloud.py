@@ -1,0 +1,79 @@
+## { SCRIPT
+"""
+Save the same cloud three times: lit by one scattering, by the usual shortcut, and by light that scatters freely.
+
+Run it with `uv run scripts/render_cloud.py`. It takes a minute or two.
+"""
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from pathlib import Path
+
+## personal
+from hlidskjalf import render_pictures
+from hlidskjalf.scene_types import OrbitCamera, Scene
+from huginn import manage_log
+
+## local
+from cloud_renderer import make_noise_clouds, marched_cloud, shine_daylight, traced_cloud
+
+##
+## === GLOBAL PARAMS
+##
+
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "figures"
+
+##
+## === PROGRAM MAIN
+##
+
+
+def main() -> None:
+    manage_log.set_log_file_path(log_file_path=None)
+    cloud = make_noise_clouds.make_cumulus(
+        shape=make_noise_clouds.CumulusShape(),
+        cell_width=15.0,
+        seed=3,
+    )
+    camera = OrbitCamera(
+        target=(0.0, 0.0, 1150.0),
+        distance=4200.0,
+        azimuth=0.3,
+        elevation=-0.15,
+        field_of_view=0.6,
+        num_pixels_x=800,
+        num_pixels_z=600,
+    )
+    renders: list[tuple[str, Scene, int]] = [
+        ("one_scattering", marched_cloud.MarchedCloudScene(cloud), 4),
+        ("shortcut", marched_cloud.MarchedCloudScene(cloud, num_octaves=8), 4),
+        ("free_scattering", traced_cloud.TracedCloudScene(cloud), 100),
+    ]
+    for name, scene, num_passes in renders:
+        manage_log.log_task(f"rendering the cloud with {name.replace('_', ' ')}")
+        light = render_pictures.render_picture(
+            scene,
+            camera=camera,
+            num_passes=num_passes,
+        )
+        render_pictures.save_picture(
+            shine_daylight.convert_to_colors(light),
+            file_path=OUTPUT_DIR / f"cumulus_{name}.png",
+        )
+    manage_log.log_outcome(
+        f"saved the pictures in {OUTPUT_DIR}",
+        status=manage_log.OutcomeStatus.SUCCESS,
+    )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    main()
+
+## } SCRIPT

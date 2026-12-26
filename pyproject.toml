@@ -40,7 +40,7 @@ pythonpath = ["src"]
 testpaths = ["utests"]
 
 [tool.pyright]
-include = ["src", "scripts", "utests"]
+include = ["src", "scripts", "utests", "vtests"]
 extraPaths = ["src"]
 
 ## --- rules to enforce

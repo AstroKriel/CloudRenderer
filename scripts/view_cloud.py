@@ -2,7 +2,7 @@
 """
 Open a window on a cumulus made from noise; drag to rotate it, scroll to zoom, and press escape to stop.
 
-Run it with `uv run scripts/view_cloud.py`.
+Run it with `uv run scripts/view_cloud.py`. It starts noisy, and clears up while the mouse rests.
 """
 
 ##
@@ -15,13 +15,13 @@ from hlidskjalf.scene_types import OrbitCamera
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_noise_clouds, marched_cloud, shine_daylight
+from cloud_renderer import make_noise_clouds, shine_daylight, traced_cloud
 
 ##
 ## === GLOBAL PARAMS
 ##
 
-NUM_PASSES: int = 16
+NUM_PASSES: int = 400
 
 ##
 ## === PROGRAM MAIN
@@ -37,10 +37,7 @@ def main() -> None:
         seed=3,
     )
     viewer = view_scenes.SceneViewer(
-        marched_cloud.MarchedCloudScene(
-            cloud,
-            num_octaves=8,
-        ),
+        traced_cloud.TracedCloudScene(cloud),
         camera=OrbitCamera(
             target=(0.0, 0.0, 1150.0),
             distance=4200.0,
