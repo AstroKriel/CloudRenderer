@@ -10,6 +10,13 @@ The camera, the window, and saving pictures come from [`hlidskjalf`](https://git
 uv sync
 ```
 
+Grow a type of cloud (`small_puffs`, `heaps`, or `towers`), then look at it after 12 minutes:
+
+```bash
+uv run scripts/grow_cloud.py towers  # takes a few minutes
+uv run scripts/view_grown_cloud.py datasets/towers_12min.npz
+```
+
 Open a window on a cumulus made from noise; drag to rotate, scroll to zoom, and press escape to stop:
 
 ```bash
@@ -42,6 +49,16 @@ uv run vtests/test_steady_vortices.py  # air that should not change
 uv run vtests/test_gravity_waves.py  # air that bobs up and down
 ```
 
+## Types of cloud
+
+A type is an instance of `CloudConditions`, which holds the physical conditions that a cloud grows in. To change one condition, copy a type:
+
+```python
+leaning_towers = dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.004)
+```
+
+What changes only the picture, such as the size of the droplets or the place of the sun, is in `CloudAppearance`. Trying other values of those needs no new simulation.
+
 ## How it works
 
 Light:
@@ -53,12 +70,14 @@ Light:
 
 Air:
 
+- `cloud_conditions.py` holds the types of cloud, and turns their conditions into air.
 - `make_atmospheres.py` works out the still air that a cloud grows in, from temperature and moisture at a few heights.
 - `start_bubbles.py` puts a warm, moist bubble in it.
 - `condense_water.py` works out how much water is liquid, and how strongly each cell is lifted.
 - `carry_fields.py` moves heat, water, and momentum from cell to cell, without losing any.
 - `remove_divergence.py` finds the pressure that stops air from piling up.
 - `move_air.py` puts these together into a time step.
+- `show_grown_clouds.py` turns liquid water into something that scatters light.
 
 ## License
 
