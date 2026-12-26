@@ -14,6 +14,7 @@ from hlidskjalf.scene_types import FloatArray
 ## local
 from cloud_renderer import condense_water, make_atmospheres, remove_divergence, start_bubbles
 from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.start_bubbles import Bubble
 
@@ -49,19 +50,25 @@ class CloudConditions:
     - `wind_shear`:
         How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
 
+    - `ground_heating`, `ground_evaporation`, `recovery_time`:
+        What keeps clouds coming, once `make_drive` puts it to work; see `Drive`.
+
     - `bubble`:
-        The warm air that sets the cloud off.
+        The warm air that sets off a single cloud.
     """
 
     surface_theta: float = 299.0
-    surface_water: float = 14.5e-3
-    mixed_depth: float = 600.0
+    surface_water: float = 15.5e-3
+    mixed_depth: float = 700.0
     theta_gradient: float = 4.5e-3
     humidity: float = 0.8
     lid_height: float = 3000.0
     lid_strength: float = 6.0
     wind_shear: float = 0.0
     surface_pressure: float = 101_500.0
+    ground_heating: float = 120.0
+    ground_evaporation: float = 350.0
+    recovery_time: float = 3600.0
     bubble: Bubble = Bubble(
         center_height=450.0,
         radius=550.0,
@@ -86,10 +93,14 @@ class CloudConditions:
 ## === TYPES OF CLOUD
 ##
 
-## these differ only in how stable the air is; the values are chosen to look typical, not taken from soundings
+## these differ in how stable the air is; the values are chosen to look typical, not taken from soundings
 SMALL_PUFFS: CloudConditions = CloudConditions(theta_gradient=6.5e-3)  # cumulus humilis
 HEAPS: CloudConditions = CloudConditions(theta_gradient=4.5e-3)  # cumulus mediocris
-TOWERS: CloudConditions = CloudConditions(theta_gradient=3.0e-3)  # cumulus congestus
+## towers pump up so much water that they need drier air around them, or they soon cover the whole sky
+TOWERS: CloudConditions = CloudConditions(  # cumulus congestus
+    theta_gradient=3.0e-3,
+    humidity=0.6,
+)
 
 CLOUD_TYPES: dict[str, CloudConditions] = {
     "small_puffs": SMALL_PUFFS,
@@ -101,7 +112,8 @@ CLOUD_TYPES: dict[str, CloudConditions] = {
 ## === CONDITIONS TO AIR
 ##
 
-LID_THICKNESS: float = 300.0
+LID_THICKNESS: float = 300.0  # m
+THETA_UNEVENNESS: float = 0.1  # K
 
 
 def _compute_theta(
@@ -165,6 +177,28 @@ def make_atmosphere(
     )
 
 
+def _compute_mean_wind(
+    conditions: CloudConditions,
+    *,
+    heights: FloatArray,
+) -> FloatArray:
+    return conditions.wind_shear * (heights - numpy.mean(heights))
+
+
+def make_drive(
+    conditions: CloudConditions,
+    *,
+    atmosphere: Atmosphere,
+) -> Drive:
+    """Collect what keeps clouds coming, for `move_air.advance_until`."""
+    return Drive(
+        ground_heating=conditions.ground_heating,
+        ground_evaporation=conditions.ground_evaporation,
+        recovery_time=conditions.recovery_time,
+        mean_wind=_compute_mean_wind(conditions, heights=atmosphere.heights),
+    )
+
+
 def start_air(
     conditions: CloudConditions,
     *,
@@ -181,7 +215,7 @@ def start_air(
         num_cells_y=num_cells_y,
         seed=seed,
     )
-    wind = conditions.wind_shear * (atmosphere.heights - numpy.mean(atmosphere.heights))
+    wind = _compute_mean_wind(conditions, heights=atmosphere.heights)
     return AirState(
         velocity=remove_divergence.remove_divergence(
             Velocity(
@@ -194,6 +228,39 @@ def start_air(
         liquid_theta=state.liquid_theta,
         total_water=state.total_water,
         time=state.time,
+    )
+
+
+def start_uneven_air(
+    conditions: CloudConditions,
+    *,
+    atmosphere: Atmosphere,
+    num_cells_x: int,
+    num_cells_y: int,
+    seed: int = 0,
+) -> AirState:
+    """
+    Set the wind blowing, with no bubble; the mixed layer is only slightly uneven from cell to cell.
+
+    Heat from the ground needs some unevenness to grow from. Perfectly even air would warm evenly, and never rise.
+    """
+    num_cells = (num_cells_x, num_cells_y, atmosphere.heights.shape[0])
+    random_generator = numpy.random.default_rng(seed)
+    theta_changes = numpy.where(
+        atmosphere.heights < conditions.mixed_depth,
+        THETA_UNEVENNESS * random_generator.normal(size=num_cells),
+        0.0,
+    )
+    wind = _compute_mean_wind(conditions, heights=atmosphere.heights)
+    return AirState(
+        velocity=Velocity(
+            x_faces=numpy.broadcast_to(wind, num_cells).copy(),
+            y_faces=numpy.zeros(num_cells),
+            z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
+        ),
+        liquid_theta=atmosphere.theta + theta_changes,
+        total_water=numpy.broadcast_to(atmosphere.total_water, num_cells).copy(),
+        time=0.0,
     )
 
 
