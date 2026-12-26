@@ -9,14 +9,12 @@ import dataclasses
 
 ## third-party
 import numba
-import numpy
-from hlidskjalf.scene_types import FloatArray
-from numpy.typing import NDArray
 
 ## local
 from cloud_renderer import carry_fields, combine_grids, condense_water, drive_air, remove_divergence
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
+from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -38,8 +36,8 @@ MAX_TIME_STEP: float = 5.0
     error_model="numpy",
 )
 def _add_lift(
-    z_rates: NDArray[numpy.float64],
-    buoyancy: NDArray[numpy.float64],
+    z_rates: AirArray,
+    buoyancy: AirArray,
 ) -> None:
     """Add the buoyancy between two cells to the face that they share; no air goes through the ground or the lid."""
     num_cells_x, num_cells_y, num_cells_z = buoyancy.shape
@@ -56,7 +54,7 @@ def _add_lift(
 def _compute_velocity_rates(
     velocity: Velocity,
     *,
-    buoyancy: FloatArray,
+    buoyancy: AirArray,
     cell_width: float,
 ) -> Velocity:
     """

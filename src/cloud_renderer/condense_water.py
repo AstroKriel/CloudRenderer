@@ -7,11 +7,10 @@
 ## third-party
 import numba
 import numpy
-from hlidskjalf.scene_types import FloatArray
-from numpy.typing import NDArray
 
 ## local
 from cloud_renderer import make_atmospheres
+from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -73,13 +72,13 @@ def compute_liquid_water(
     error_model="numpy",
 )
 def _condense_cells(
-    liquid_theta: NDArray[numpy.float64],
-    total_water: NDArray[numpy.float64],
-    exner: NDArray[numpy.float64],
-    pressure: NDArray[numpy.float64],
-) -> NDArray[numpy.float64]:
+    liquid_theta: AirArray,
+    total_water: AirArray,
+    exner: AirArray,
+    pressure: AirArray,
+) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_theta.shape
-    liquid_water = numpy.empty((num_cells_x, num_cells_y, num_cells_z))
+    liquid_water = numpy.empty_like(liquid_theta)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
@@ -96,14 +95,14 @@ def _condense_cells(
     error_model="numpy",
 )
 def _lift_cells(
-    liquid_theta: NDArray[numpy.float64],
-    total_water: NDArray[numpy.float64],
-    cloud_water: NDArray[numpy.float64],
-    exner: NDArray[numpy.float64],
-    virtual_theta: NDArray[numpy.float64],
-) -> NDArray[numpy.float64]:
+    liquid_theta: AirArray,
+    total_water: AirArray,
+    cloud_water: AirArray,
+    exner: AirArray,
+    virtual_theta: AirArray,
+) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_theta.shape
-    buoyancy = numpy.empty((num_cells_x, num_cells_y, num_cells_z))
+    buoyancy = numpy.empty_like(liquid_theta)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
@@ -124,25 +123,25 @@ def _lift_cells(
 
 def compute_cloud_water(
     *,
-    liquid_theta: FloatArray,
-    total_water: FloatArray,
+    liquid_theta: AirArray,
+    total_water: AirArray,
     atmosphere: Atmosphere,
-) -> FloatArray:
+) -> AirArray:
     """Compute the liquid water in each cell, in kg per kg of air."""
     return _condense_cells(
         liquid_theta=liquid_theta,
         total_water=total_water,
-        exner=atmosphere.exner,
-        pressure=atmosphere.pressure,
+        exner=atmosphere.exner.astype(liquid_theta.dtype),
+        pressure=atmosphere.pressure.astype(liquid_theta.dtype),
     )
 
 
 def compute_buoyancy(
     *,
-    liquid_theta: FloatArray,
-    total_water: FloatArray,
+    liquid_theta: AirArray,
+    total_water: AirArray,
     atmosphere: Atmosphere,
-) -> FloatArray:
+) -> AirArray:
     """
     Compute the upward push on each cell, in m/s^2.
 
@@ -157,8 +156,8 @@ def compute_buoyancy(
         liquid_theta=liquid_theta,
         total_water=total_water,
         cloud_water=cloud_water,
-        exner=atmosphere.exner,
-        virtual_theta=atmosphere.virtual_theta,
+        exner=atmosphere.exner.astype(liquid_theta.dtype),
+        virtual_theta=atmosphere.virtual_theta.astype(liquid_theta.dtype),
     )
 
 

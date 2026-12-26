@@ -105,7 +105,7 @@ class TestCloudConditions(unittest.TestCase):
             num_cells_y=8,
         )
         wind_differences = numpy.diff(state.velocity.x_faces, axis=2)
-        numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH)
+        numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
 
     def test_cloudy_mixed_layer_is_rejected(
         self,

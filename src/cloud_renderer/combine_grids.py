@@ -7,7 +7,9 @@
 ## third-party
 import numba
 import numpy
-from numpy.typing import NDArray
+
+## local
+from cloud_renderer.grid_types import AirArray
 
 ## These are one-line sums that numpy could do too. Numpy uses one core, and makes a new grid for every step of a
 ## sum; a compiled loop uses all cores, and goes over the grid once.
@@ -22,8 +24,8 @@ from numpy.typing import NDArray
     error_model="numpy",
 )
 def average_with_left_x(
-    values: NDArray[numpy.float64],
-) -> NDArray[numpy.float64]:
+    values: AirArray,
+) -> AirArray:
     """Average each cell with the one before it along x; the sides are periodic."""
     num_cells_x, num_cells_y, num_cells_z = values.shape
     averages = numpy.empty_like(values)
@@ -32,8 +34,10 @@ def average_with_left_x(
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 averages[
-                    index_x, index_y,
-                    index_z] = 0.5 * (values[index_x, index_y, index_z] + values[left_x, index_y, index_z])
+                    index_x,
+                    index_y,
+                    index_z,
+                ] = 0.5 * (values[index_x, index_y, index_z] + values[left_x, index_y, index_z])
     return averages
 
 
@@ -42,8 +46,8 @@ def average_with_left_x(
     error_model="numpy",
 )
 def average_with_left_y(
-    values: NDArray[numpy.float64],
-) -> NDArray[numpy.float64]:
+    values: AirArray,
+) -> AirArray:
     """Average each cell with the one before it along y; the sides are periodic."""
     num_cells_x, num_cells_y, num_cells_z = values.shape
     averages = numpy.empty_like(values)
@@ -52,8 +56,10 @@ def average_with_left_y(
             left_y = index_y - 1
             for index_z in range(num_cells_z):
                 averages[
-                    index_x, index_y,
-                    index_z] = 0.5 * (values[index_x, index_y, index_z] + values[index_x, left_y, index_z])
+                    index_x,
+                    index_y,
+                    index_z,
+                ] = 0.5 * (values[index_x, index_y, index_z] + values[index_x, left_y, index_z])
     return averages
 
 
@@ -62,9 +68,9 @@ def average_with_left_y(
     error_model="numpy",
 )
 def average_neighbouring_layers(
-    values: NDArray[numpy.float64],
+    values: AirArray,
     has_still_edges: bool,
-) -> NDArray[numpy.float64]:
+) -> AirArray:
     """
     Average each layer with the one below it; there is one more average than there are layers.
 
@@ -93,9 +99,9 @@ def average_neighbouring_layers(
     error_model="numpy",
 )
 def average_grids(
-    first_values: NDArray[numpy.float64],
-    second_values: NDArray[numpy.float64],
-) -> NDArray[numpy.float64]:
+    first_values: AirArray,
+    second_values: AirArray,
+) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = first_values.shape
     averages = numpy.empty_like(first_values)
     for index_x in numba.prange(num_cells_x):
@@ -117,18 +123,20 @@ def average_grids(
     error_model="numpy",
 )
 def apply_rates(
-    values: NDArray[numpy.float64],
-    rates: NDArray[numpy.float64],
+    values: AirArray,
+    rates: AirArray,
     time_step: float,
-) -> NDArray[numpy.float64]:
+) -> AirArray:
     """Compute `values + time_step * rates`."""
     num_cells_x, num_cells_y, num_cells_z = values.shape
     new_values = numpy.empty_like(values)
+    ## one 64-bit number would make the whole sum 64-bit
+    typed_step = values.dtype.type(time_step)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 new_values[index_x, index_y, index_z] = (
-                    values[index_x, index_y, index_z] + time_step * rates[index_x, index_y, index_z]
+                    values[index_x, index_y, index_z] + typed_step * rates[index_x, index_y, index_z]
                 )
     return new_values
 
@@ -138,14 +146,15 @@ def apply_rates(
     error_model="numpy",
 )
 def compute_net_outflow(
-    x_faces: NDArray[numpy.float64],
-    y_faces: NDArray[numpy.float64],
-    z_faces: NDArray[numpy.float64],
+    x_faces: AirArray,
+    y_faces: AirArray,
+    z_faces: AirArray,
     cell_width: float,
-) -> NDArray[numpy.float64]:
+) -> AirArray:
     """Add up what leaves each cell through its six faces, per volume; the faces are laid out as in `Velocity`."""
     num_cells_x, num_cells_y, num_cells_z = x_faces.shape
     net_outflow = numpy.empty_like(x_faces)
+    typed_width = x_faces.dtype.type(cell_width)
     for index_x in numba.prange(num_cells_x):
         right_x = (index_x + 1) % num_cells_x
         for index_y in range(num_cells_y):
@@ -155,7 +164,7 @@ def compute_net_outflow(
                     x_faces[right_x, index_y, index_z] - x_faces[index_x, index_y, index_z] +
                     y_faces[index_x, right_y, index_z] - y_faces[index_x, index_y, index_z] +
                     z_faces[index_x, index_y, index_z + 1] - z_faces[index_x, index_y, index_z]
-                ) / cell_width
+                ) / typed_width
     return net_outflow
 
 
