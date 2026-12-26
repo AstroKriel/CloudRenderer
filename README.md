@@ -29,6 +29,12 @@ Save pictures of it to `figures/`:
 uv run scripts/render_cloud.py
 ```
 
+Open a window on clouds that keep forming and vanishing by themselves; to change the weather, edit `CONDITIONS` in the script:
+
+```bash
+uv run scripts/view_live_clouds.py
+```
+
 Let a warm bubble rise in two dimensions, and save how its water moves and condenses:
 
 ```bash
@@ -65,7 +71,7 @@ Light:
 
 - `make_noise_clouds.py` heaps up balls on a flat base, and lets noise that looks like packed billows eat into them.
 - `prepare_grids.py` works out how much sunlight reaches each cell, and how far a ray can jump through clear air.
-- `marched_cloud.py` lets light scatter once on its way to you. It is quick, but the cloud is almost black.
+- `marched_cloud.py` lets light scatter once on its way to you. It is quick, but the cloud is almost black. It can also imitate light that scatters many times, and light from the sky, which is what the live window uses.
 - `traced_cloud.py` follows random paths that scatter as often as they like, which makes the cloud white. Each picture is noisy, so many are averaged.
 
 Air:
@@ -79,6 +85,7 @@ Air:
 - `move_air.py` puts these together into a time step.
 - `drive_air.py` warms and moistens the air from the ground, and slowly pulls it back to the weather it started with, so that clouds keep forming.
 - `show_grown_clouds.py` turns liquid water into something that scatters light.
+- `grow_in_background.py` keeps the air moving in another process, so that the window never waits for it.
 
 ## License
 

@@ -1,0 +1,186 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import multiprocessing
+import os
+import queue
+import time
+from dataclasses import dataclass
+from multiprocessing.process import BaseProcess
+from multiprocessing.queues import Queue
+from types import TracebackType
+from typing import Self
+
+## third-party
+import numba
+import numpy
+from hlidskjalf.scene_types import FloatArray
+
+## local
+from cloud_renderer import cloud_conditions, condense_water, move_air, show_grown_clouds
+from cloud_renderer.cloud_conditions import CloudConditions
+
+##
+## === GLOBAL PARAMS
+##
+
+## the air may be this many frames ahead of the viewer, and then waits
+MAX_WAITING_FRAMES: int = 2
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class GrowthPlan:
+    """
+    The size of the scene, and how quickly time passes in it.
+
+    Fields
+    ---
+    - `cell_width`:
+        In m. Halving it, with twice as many cells along each side, takes about 16 times as long.
+
+    - `frame_time`:
+        How much time passes between two frames, for the clouds, in s.
+
+    - `speed_up`:
+        How many times faster than real clouds they should change; a slow computer may not reach it.
+    """
+
+    cell_width: float = 100.0
+    num_cells_x: int = 64
+    num_cells_z: int = 48
+    frame_time: float = 10.0
+    speed_up: float = 60.0
+
+
+@dataclass(frozen=True)
+class CloudFrame:
+    """The liquid water in each cell at one time, in kg per kg of air; `time` is in s."""
+
+    time: float
+    cloud_water: FloatArray
+
+
+##
+## === GROWING
+##
+
+
+def _grow_forever(
+    conditions: CloudConditions,
+    plan: GrowthPlan,
+    frames: "Queue[CloudFrame]",
+) -> None:
+    """Keep the air moving, and hand over a frame at a time; runs in a process of its own until it is stopped."""
+    ## leave half of the computer to whoever draws the pictures
+    numba.set_num_threads(
+        max(
+            numba.get_num_threads() // 2,
+            1,
+        ),
+    )
+    atmosphere = cloud_conditions.make_atmosphere(
+        conditions,
+        num_cells_z=plan.num_cells_z,
+        cell_width=plan.cell_width,
+    )
+    drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
+    state = cloud_conditions.start_uneven_air(
+        conditions,
+        atmosphere=atmosphere,
+        num_cells_x=plan.num_cells_x,
+        num_cells_y=plan.num_cells_x,
+        seed=int.from_bytes(os.urandom(4)),
+    )
+    has_started = False
+    ready_seconds = time.perf_counter()
+    while True:
+        state = move_air.advance_until(
+            state,
+            atmosphere=atmosphere,
+            end_time=state.time + plan.frame_time,
+            drive=drive,
+        )
+        cloud_water = condense_water.compute_cloud_water(
+            liquid_theta=state.liquid_theta,
+            total_water=state.total_water,
+            atmosphere=atmosphere,
+        )
+        ## hurry through the clear sky before the first cloud
+        has_started = has_started or float(numpy.max(cloud_water)) > show_grown_clouds.MIN_CLOUD_WATER
+        if not has_started:
+            continue
+        ready_seconds += plan.frame_time / plan.speed_up
+        time.sleep(
+            max(
+                ready_seconds - time.perf_counter(),
+                0.0,
+            ),
+        )
+        ## when running late, do not rush the next frames to catch up
+        ready_seconds = max(ready_seconds, time.perf_counter())
+        frames.put(
+            CloudFrame(
+                time=state.time,
+                cloud_water=cloud_water,
+            ),
+        )
+
+
+class BackgroundClouds:
+    """
+    Clouds that keep growing in another process, so that a window never has to wait for the air.
+
+    Use it in a `with` block, which stops the growing at the end.
+    """
+
+    def __init__(
+        self,
+        conditions: CloudConditions,
+        *,
+        plan: GrowthPlan,
+    ) -> None:
+        ## a fresh process, because copying one that has already opened a window or started threads can hang
+        context = multiprocessing.get_context("spawn")
+        self._frames: Queue[CloudFrame] = context.Queue(maxsize=MAX_WAITING_FRAMES)
+        self._process: BaseProcess = context.Process(
+            target=_grow_forever,
+            args=(conditions, plan, self._frames),
+            daemon=True,
+        )
+
+    def __enter__(
+        self,
+    ) -> Self:
+        self._process.start()
+        return self
+
+    def __exit__(
+        self,
+        error_type: type[BaseException] | None,
+        error: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        self._process.terminate()
+        self._process.join()
+
+    def take_frame(
+        self,
+    ) -> CloudFrame | None:
+        """Return the next frame, or `None` if it is not ready; raise if the growing has failed."""
+        try:
+            return self._frames.get_nowait()
+        except queue.Empty:
+            if not self._process.is_alive():
+                raise RuntimeError("the clouds stopped growing; see the error printed above.") from None
+            return None
+
+
+## } MODULE
