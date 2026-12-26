@@ -1,0 +1,99 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from typing import NamedTuple
+
+## third-party
+import numba
+import numpy
+from hlidskjalf.scene_types import FloatArray
+
+## local
+from cloud_renderer.cloud_types import Daylight, Vector
+
+##
+## === GLOBAL PARAMS
+##
+
+## how quickly the sky darkens away from the horizon
+SKY_FALLOFF: float = 3.5
+
+##
+## === LIGHT THAT RAYS READ
+##
+
+
+class LightParams(NamedTuple):
+    """The fields of `Daylight`, in a form that compiled loops can read; the rows of `colors` are named below."""
+
+    sun_x: float
+    sun_y: float
+    sun_z: float
+    colors: FloatArray
+
+
+SUN_ROW: int = 0
+ZENITH_ROW: int = 1
+HORIZON_ROW: int = 2
+GROUND_ROW: int = 3
+
+
+def make_light_params(
+    daylight: Daylight,
+) -> LightParams:
+    sun_x, sun_y, sun_z = daylight.sun_direction
+    return LightParams(
+        sun_x=sun_x,
+        sun_y=sun_y,
+        sun_z=sun_z,
+        colors=numpy.array(
+            [
+                daylight.sun_color,
+                daylight.zenith_color,
+                daylight.horizon_color,
+                daylight.ground_color,
+            ],
+            dtype=numpy.float64,
+        ),
+    )
+
+
+@numba.njit(error_model="numpy")
+def compute_background_color(
+    direction: Vector,
+    light_params: LightParams,
+) -> Vector:
+    """Compute the colour of the sky or the ground in one direction; the disc of the sun is left out."""
+    colors = light_params.colors
+    if direction[2] < 0.0:
+        return (colors[GROUND_ROW, 0], colors[GROUND_ROW, 1], colors[GROUND_ROW, 2])
+    horizon_weight = numpy.exp(-SKY_FALLOFF * direction[2])
+    return (
+        colors[ZENITH_ROW, 0] + horizon_weight * (colors[HORIZON_ROW, 0] - colors[ZENITH_ROW, 0]),
+        colors[ZENITH_ROW, 1] + horizon_weight * (colors[HORIZON_ROW, 1] - colors[ZENITH_ROW, 1]),
+        colors[ZENITH_ROW, 2] + horizon_weight * (colors[HORIZON_ROW, 2] - colors[ZENITH_ROW, 2]),
+    )
+
+
+##
+## === LIGHT TO SCREEN COLOURS
+##
+
+
+def convert_to_colors(
+    light: FloatArray,
+) -> FloatArray:
+    """
+    Turn light of any brightness into colours between 0 and 1.
+
+    A cloud is many times brighter than the sky behind it. The curve (a fit by Narkowicz to the ACES film standard) squeezes the bright end instead of cutting it off, and the last step undoes the brightness curve of a screen.
+    """
+    squeezed_light = light * (2.51 * light + 0.03) / (light * (2.43 * light + 0.59) + 0.14)
+    return numpy.clip(squeezed_light, 0.0, 1.0)**(1.0 / 2.2)
+
+
+## } MODULE
