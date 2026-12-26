@@ -11,6 +11,9 @@ from numpy.typing import NDArray
 
 ## These are one-line sums that numpy could do too. Numpy uses one core, and makes a new grid for every step of a
 ## sum; a compiled loop uses all cores, and goes over the grid once.
+##
+## Compiling them takes about a second each, so `cache=True` keeps the result for the next run. That is only safe for
+## loops that use nothing from other modules: numba compiles again when this file changes, but does not notice others.
 
 ##
 ## === AVERAGES
@@ -20,6 +23,7 @@ from numpy.typing import NDArray
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_with_left_x(
     values: NDArray[numpy.float64],
@@ -32,14 +36,17 @@ def average_with_left_x(
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 averages[
-                    index_x, index_y,
-                    index_z] = 0.5 * (values[index_x, index_y, index_z] + values[left_x, index_y, index_z])
+                    index_x,
+                    index_y,
+                    index_z,
+                ] = 0.5 * (values[index_x, index_y, index_z] + values[left_x, index_y, index_z])
     return averages
 
 
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_with_left_y(
     values: NDArray[numpy.float64],
@@ -52,14 +59,17 @@ def average_with_left_y(
             left_y = index_y - 1
             for index_z in range(num_cells_z):
                 averages[
-                    index_x, index_y,
-                    index_z] = 0.5 * (values[index_x, index_y, index_z] + values[index_x, left_y, index_z])
+                    index_x,
+                    index_y,
+                    index_z,
+                ] = 0.5 * (values[index_x, index_y, index_z] + values[index_x, left_y, index_z])
     return averages
 
 
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_neighbouring_layers(
     values: NDArray[numpy.float64],
@@ -91,6 +101,7 @@ def average_neighbouring_layers(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_grids(
     first_values: NDArray[numpy.float64],
@@ -115,6 +126,7 @@ def average_grids(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def apply_rates(
     values: NDArray[numpy.float64],
@@ -136,6 +148,7 @@ def apply_rates(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def compute_net_outflow(
     x_faces: NDArray[numpy.float64],

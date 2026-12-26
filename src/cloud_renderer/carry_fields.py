@@ -48,6 +48,7 @@ def _compute_flux(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,  # safe here, see `combine_grids.py`
 )
 def compute_carrying_rates(
     values: NDArray[numpy.float64],
