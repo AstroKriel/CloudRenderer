@@ -10,14 +10,23 @@ The camera, the window, and saving pictures come from [`hlidskjalf`](https://git
 uv sync
 ```
 
-Grow a type of cloud (`small_puffs`, `heaps`, or `towers`), then look at it after 12 minutes:
+Then run the tool from this folder. `--help` lists the commands, and `<command> --help` lists what a command takes:
 
 ```bash
-uv run scripts/grow_cloud.py towers  # takes a few minutes
-uv run scripts/view_grown_cloud.py datasets/towers_12min.npz
+uv run cloud_renderer --help
 ```
 
-Open a window on a cumulus made from noise; drag to rotate, scroll to zoom, and press escape to stop:
+| Command | What it does |
+|---|---|
+| `cloud_renderer view-scene [--cloud-type NAME]` | opens a window on clouds that keep forming and vanishing by themselves |
+| `cloud_renderer grow-cloud [--cloud-type NAME]` | grows one cloud, which takes a few minutes, and saves it every minute in a folder inside the current one |
+| `cloud_renderer view-cloud --file-path PATH` | opens a window on a saved cloud, without growing it again |
+
+The cloud type is `small_puffs`, `heaps`, or `towers`, and is towers if you leave it out. In a window, drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop.
+
+Everything else is set in the code. The size of the grid and of the window are at the top of each file in `commands/`, or in the call that opens the window.
+
+Some experiments are scripts of their own. Open a window on a cumulus made from noise; drag to rotate, scroll to zoom, and press escape to stop:
 
 ```bash
 uv run scripts/view_cloud.py
@@ -27,12 +36,6 @@ Save pictures of it to `figures/`:
 
 ```bash
 uv run scripts/render_cloud.py
-```
-
-Open a window on clouds that keep forming and vanishing by themselves; to change the weather, edit `CONDITIONS` in the script:
-
-```bash
-uv run scripts/view_live_clouds.py
 ```
 
 Let a warm bubble rise in two dimensions, and save how its water moves and condenses:

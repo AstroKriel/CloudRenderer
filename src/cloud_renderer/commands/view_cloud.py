@@ -1,16 +1,10 @@
-## { SCRIPT
-"""
-Open a window on a cloud saved by `grow_cloud.py`; drag to rotate it, scroll to zoom, and press escape to stop.
-
-Run it with `uv run scripts/view_grown_cloud.py datasets/towers_12min.npz`.
-"""
+## { MODULE
 
 ##
 ## === DEPENDENCIES
 ##
 
 ## stdlib
-import argparse
 from pathlib import Path
 
 ## third-party
@@ -29,10 +23,11 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 ## === GLOBAL PARAMS
 ##
 
+## each picture of the accurate light is noisy, so many are averaged while the mouse rests
 NUM_PASSES: int = 400
 
 ##
-## === PROGRAM MAIN
+## === COMMAND
 ##
 
 
@@ -53,11 +48,11 @@ def load_scene(
         )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Look at a cloud that was grown before.")
-    parser.add_argument("file_path", type=Path)
-    file_path: Path = parser.parse_args().file_path
-    manage_log.set_log_file_path(log_file_path=None)
+def view_cloud(
+    *,
+    file_path: Path,
+) -> None:
+    """Open a window on a cloud that `grow-cloud` saved, and wait until it is closed."""
     manage_log.log_task(f"opening {file_path}; press escape to stop")
     scene = load_scene(file_path)
     viewer = view_scenes.SceneViewer(
@@ -82,11 +77,4 @@ def main() -> None:
     )
 
 
-##
-## === ENTRY POINT
-##
-
-if __name__ == "__main__":
-    main()
-
-## } SCRIPT
+## } MODULE

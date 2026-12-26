@@ -1,9 +1,4 @@
-## { SCRIPT
-"""
-Open a window on clouds that keep forming and vanishing by themselves, for as long as it stays open.
-
-Run it with `uv run scripts/view_live_clouds.py`. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. To change the weather, edit `CONDITIONS` below. The sky is clear at first, until the first cloud forms.
-"""
+## { MODULE
 
 ##
 ## === DEPENDENCIES
@@ -19,8 +14,8 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import cloud_conditions, shine_daylight, show_grown_clouds
-from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
+from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
 
@@ -28,47 +23,57 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## === GLOBAL PARAMS
 ##
 
-## to change one condition, use for example `dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.002)`
-CONDITIONS: CloudConditions = cloud_conditions.TOWERS
 PLAN: GrowthPlan = GrowthPlan()
 APPEARANCE: CloudAppearance = CloudAppearance()
+## clouds are rounded off over this many cells at the sides of the scene
 NUM_EDGE_CELLS: int = 6
 
 ##
-## === PROGRAM MAIN
+## === COMMAND
 ##
 
 
 def make_scene(
     cloud_water: FloatArray,
+    *,
+    atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
     return show_grown_clouds.make_quick_scene(
         show_grown_clouds.round_off_sides(
             cloud_water,
             num_edge_cells=NUM_EDGE_CELLS,
         ),
-        atmosphere=cloud_conditions.make_atmosphere(
-            CONDITIONS,
-            num_cells_z=PLAN.num_cells_z,
-            cell_width=PLAN.cell_width,
-        ),
+        atmosphere=atmosphere,
         appearance=APPEARANCE,
     )
 
 
-def main() -> None:
-    manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task("growing clouds; press escape to stop")
-    with BackgroundClouds(CONDITIONS, plan=PLAN) as clouds:
+def view_scene(
+    *,
+    cloud_type: str,
+) -> None:
+    """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
+    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
+    manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
+    conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
+    atmosphere = cloud_conditions.make_atmosphere(
+        conditions,
+        num_cells_z=PLAN.num_cells_z,
+        cell_width=PLAN.cell_width,
+    )
+    with BackgroundClouds(conditions, plan=PLAN) as clouds:
 
         def update_scene() -> MarchedCloudScene | None:
             frame = clouds.take_frame()
             if frame is None:
                 return None
-            return make_scene(frame.cloud_water)
+            return make_scene(frame.cloud_water, atmosphere=atmosphere)
 
         viewer = view_scenes.SceneViewer(
-            make_scene(numpy.zeros((PLAN.num_cells_x, PLAN.num_cells_x, PLAN.num_cells_z))),
+            make_scene(
+                numpy.zeros((PLAN.num_cells_x, PLAN.num_cells_x, PLAN.num_cells_z)),
+                atmosphere=atmosphere,
+            ),
             camera=OrbitCamera(
                 target=(0.0, 0.0, 0.4 * PLAN.num_cells_z * PLAN.cell_width),
                 distance=1.6 * PLAN.num_cells_x * PLAN.cell_width,
@@ -80,7 +85,7 @@ def main() -> None:
             ),
             display_fn=shine_daylight.convert_to_colors,
             update_fn=update_scene,
-            title="clouds",
+            title=cloud_type.replace("_", " "),
         )
         viewer.run()
     manage_log.log_outcome(
@@ -89,11 +94,4 @@ def main() -> None:
     )
 
 
-##
-## === ENTRY POINT
-##
-
-if __name__ == "__main__":
-    main()
-
-## } SCRIPT
+## } MODULE

@@ -1,23 +1,17 @@
-## { SCRIPT
-"""
-Grow one type of cloud in three dimensions, and save its water every minute to `datasets/`.
-
-Run it with `uv run scripts/grow_cloud.py towers`, or another name from `cloud_conditions.CLOUD_TYPES`. It takes a few minutes. Then look at it with `view_grown_cloud.py`.
-"""
+## { MODULE
 
 ##
 ## === DEPENDENCIES
 ##
 
 ## stdlib
-import argparse
 from pathlib import Path
 
 ## third-party
 import numpy
 
 ## personal
-from huginn import manage_log
+from huginn import manage_log, manage_shell
 
 ## local
 from cloud_renderer import cloud_conditions, condense_water, move_air
@@ -30,20 +24,17 @@ CELL_WIDTH: float = 40.0
 NUM_CELLS_X: int = 88
 NUM_CELLS_Z: int = 96
 NUM_MINUTES: int = 18
-DATASETS_DIR: Path = Path(__file__).parent.parent / "datasets"
 
 ##
-## === PROGRAM MAIN
+## === COMMAND
 ##
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Grow one type of cloud.")
-    parser.add_argument("cloud_type", choices=list(cloud_conditions.CLOUD_TYPES))
-    cloud_type: str = parser.parse_args().cloud_type
-    manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}")
-    ## to change a condition, wrap this in `dataclasses.replace`
+def grow_and_save_cloud(
+    *,
+    cloud_type: str,
+    output_dir: Path,
+) -> None:
     conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
@@ -56,7 +47,7 @@ def main() -> None:
         num_cells_x=NUM_CELLS_X,
         num_cells_y=NUM_CELLS_X,
     )
-    DATASETS_DIR.mkdir(exist_ok=True)
+    output_dir.mkdir(exist_ok=True)
     for minute in range(1, NUM_MINUTES + 1):
         state = move_air.advance_until(
             state,
@@ -69,7 +60,7 @@ def main() -> None:
             atmosphere=atmosphere,
         )
         numpy.savez_compressed(
-            DATASETS_DIR / f"{cloud_type}_{minute:02d}min.npz",
+            output_dir / f"cloud_{minute:02d}min.npz",
             cloud_water=cloud_water,
             theta=atmosphere.theta,
             total_water=atmosphere.total_water,
@@ -80,17 +71,32 @@ def main() -> None:
             f"{minute} min: fastest updraft {float(numpy.max(state.velocity.z_faces)):.1f} m/s,"
             f" most cloud water {1000.0 * float(numpy.max(cloud_water)):.2f} g/kg",
         )
+
+
+def grow_cloud(
+    *,
+    cloud_type: str,
+) -> None:
+    """
+    Grow a single cloud from a warm bubble, and save it every minute, in a folder inside the current one.
+
+    The folder is named after the cloud type; growing the same type again replaces its files.
+    """
+    output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
+    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
+    manage_shell.run_fn(
+        fn=grow_and_save_cloud,
+        fn_kwargs={
+            "cloud_type": cloud_type,
+            "output_dir": output_dir,
+        },
+        purpose="grow the cloud, and save it every minute",
+        items={"folder": output_dir.name},
+    )
     manage_log.log_outcome(
-        f"saved the cloud in {DATASETS_DIR}",
+        "finished; look at a file with `cloud_renderer view-cloud`",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
 
-##
-## === ENTRY POINT
-##
-
-if __name__ == "__main__":
-    main()
-
-## } SCRIPT
+## } MODULE
