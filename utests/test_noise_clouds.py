@@ -1,0 +1,107 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import unittest
+
+## third-party
+import numpy
+
+## local
+from cloud_renderer import make_noise_clouds, prepare_grids
+
+##
+## === HELPERS
+##
+
+SHAPE: make_noise_clouds.CumulusShape = make_noise_clouds.CumulusShape()
+
+##
+## === TEST SUITE
+##
+
+
+class TestNoiseClouds(unittest.TestCase):
+
+    def test_base_is_flat_and_cloud_fits_in_box(
+        self,
+    ) -> None:
+        cloud = make_noise_clouds.make_cumulus(
+            shape=SHAPE,
+            cell_width=60.0,
+            seed=3,
+        )
+        num_cells_below_base = round((SHAPE.base_height - cloud.box.lower_corner[2]) / 60.0)
+        self.assertGreater(num_cells_below_base, 0)
+        self.assertGreater(float(numpy.max(cloud.extinctions)), 0.0)
+        self.assertEqual(float(numpy.max(cloud.extinctions[:, :, :num_cells_below_base])), 0.0)
+        for axis_index in range(3):
+            edge_values = numpy.take(cloud.extinctions, [0, -1], axis=axis_index)
+            numpy.testing.assert_array_equal(edge_values, 0.0)
+
+    def test_same_seed_makes_same_cloud(
+        self,
+    ) -> None:
+        cloud = make_noise_clouds.make_cumulus(
+            shape=SHAPE,
+            cell_width=100.0,
+            seed=3,
+        )
+        same_cloud = make_noise_clouds.make_cumulus(
+            shape=SHAPE,
+            cell_width=100.0,
+            seed=3,
+        )
+        other_cloud = make_noise_clouds.make_cumulus(
+            shape=SHAPE,
+            cell_width=100.0,
+            seed=4,
+        )
+        numpy.testing.assert_array_equal(cloud.extinctions, same_cloud.extinctions)
+        self.assertFalse(
+            numpy.array_equal(
+                cloud.extinctions,
+                other_cloud.extinctions,
+            ),
+        )
+
+    def test_jumps_never_cross_cloud(
+        self,
+    ) -> None:
+        cloud = make_noise_clouds.make_cumulus(
+            shape=SHAPE,
+            cell_width=60.0,
+            seed=3,
+        )
+        grids = prepare_grids.make_cloud_grids(cloud)
+        random_generator = numpy.random.default_rng(1)
+        points = random_generator.uniform(cloud.box.lower_corner, cloud.box.upper_corner, size=(3000, 3))
+        directions = random_generator.normal(size=(3000, 3))
+        directions /= numpy.linalg.norm(
+            directions,
+            axis=1,
+            keepdims=True,
+        )
+        num_jumps = 0
+        for point, direction in zip(points, directions, strict=True):
+            clear_distance = prepare_grids.get_clear_distance(tuple(point), grids)
+            for fraction in [0.0, 0.5, 1.0]:
+                passed_point = tuple(point + fraction * clear_distance * direction)
+                if clear_distance > 0.0 and prepare_grids.get_clear_distance(passed_point, grids) >= 0.0:
+                    num_jumps += 1
+                    extinction = prepare_grids.interpolate_at_point(grids.extinctions, passed_point, grids)
+                    self.assertEqual(extinction, 0.0)
+        self.assertGreater(num_jumps, 1000)
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
