@@ -1,0 +1,133 @@
+## { V-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from pathlib import Path
+
+## third-party
+import matplotlib.pyplot as mpl_plot
+import numpy
+
+## local
+from cloud_renderer import make_atmospheres, move_air
+from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.make_atmospheres import Atmosphere
+
+##
+## === STILL ATMOSPHERE
+##
+
+## dry, with the same potential temperature everywhere, so buoyancy is zero
+NEUTRAL: make_atmospheres.Sounding = make_atmospheres.Sounding(
+    heights=(0.0, 10_000.0),
+    theta=(300.0, 300.0),
+    total_water=(0.0, 0.0),
+)
+
+##
+## === VORTEX TEST
+##
+
+
+class TestSteadyVortices:
+    """
+    A row of vortices that turn against each other between the ground and the lid.
+
+    The pressure holds them in place for ever (Taylor and Green, 1937), so any change is an error.
+    """
+
+    def __init__(
+        self,
+    ) -> None:
+        self.box_width: float = 1000.0
+        self.max_speed: float = 10.0
+        self.end_time: float = 50.0
+        self.cell_counts: list[int] = [16, 32, 64, 128]
+        self.min_order: float = 1.8
+
+    def _make_state(
+        self,
+        atmosphere: Atmosphere,
+    ) -> AirState:
+        num_cells = len(atmosphere.heights)
+        wavenumber = 2.0 * numpy.pi / self.box_width
+        face_positions = numpy.arange(num_cells + 1) * atmosphere.cell_width
+        ## the flow comes from a stream function, so its divergence is exactly zero on the grid
+        x_corners, z_corners = numpy.meshgrid(
+            face_positions,
+            face_positions,
+            indexing="ij",
+        )
+        stream_values = self.max_speed / wavenumber * numpy.sin(wavenumber * x_corners) * numpy.sin(
+            wavenumber * z_corners,
+        )
+        x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.cell_width
+        z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.cell_width
+        shape = (num_cells, 1, num_cells)
+        return AirState(
+            velocity=Velocity(
+                x_faces=x_faces[:, numpy.newaxis, :],
+                y_faces=numpy.zeros(shape),
+                z_faces=z_faces[:, numpy.newaxis, :],
+            ),
+            liquid_theta=numpy.full(shape, 300.0),
+            total_water=numpy.zeros(shape),
+            time=0.0,
+        )
+
+    def _compute_error(
+        self,
+        num_cells: int,
+    ) -> float:
+        atmosphere = make_atmospheres.make_atmosphere(
+            NEUTRAL,
+            num_cells_z=num_cells,
+            cell_width=self.box_width / num_cells,
+        )
+        start_state = self._make_state(atmosphere)
+        end_state = move_air.advance_until(
+            start_state,
+            atmosphere=atmosphere,
+            end_time=self.end_time,
+        )
+        velocity_change = end_state.velocity.x_faces - start_state.velocity.x_faces
+        return float(numpy.mean(numpy.abs(velocity_change))) / self.max_speed
+
+    def _save_figure(
+        self,
+        errors: list[float],
+    ) -> None:
+        figure_path = Path(__file__).parent.parent / "figures" / "steady_vortices.png"
+        figure_path.parent.mkdir(exist_ok=True)
+        fig, ax = mpl_plot.subplots()
+        ax.loglog(self.cell_counts, errors, "o-", label="measured")
+        reference_errors = [errors[0] * (self.cell_counts[0] / _count)**2 for _count in self.cell_counts]
+        ax.loglog(self.cell_counts, reference_errors, "k--", label="second order")
+        ax.set_xlabel("number of cells along each axis")
+        ax.set_ylabel("mean change in velocity / fastest velocity")
+        ax.legend()
+        fig.savefig(figure_path, dpi=200)
+        mpl_plot.close(fig)
+
+    def run(
+        self,
+    ) -> None:
+        errors = [self._compute_error(_num_cells) for _num_cells in self.cell_counts]
+        self._save_figure(errors)
+        measured_order = float(numpy.log2(errors[-2] / errors[-1]))
+        assert measured_order > self.min_order, (
+            f"expected an order of at least {self.min_order}; got {measured_order:.3f} from errors of {errors}."
+        )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    TestSteadyVortices().run()
+
+## } V-TEST
