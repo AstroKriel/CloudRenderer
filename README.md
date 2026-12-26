@@ -66,14 +66,14 @@ A type is an instance of `CloudConditions`, which holds the physical conditions 
 leaning_towers = dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.004)
 ```
 
-What changes only the picture, such as the size of the droplets or the place of the sun, is in `CloudAppearance`. Trying other values of those needs no new simulation.
+What changes only the picture, such as the size of the droplets or the place of the light source, is in `CloudAppearance`. Trying other values of those needs no new simulation.
 
 ## How it works
 
 Light:
 
 - `make_noise_clouds.py` heaps up balls on a flat base, and lets noise that looks like packed billows eat into them.
-- `prepare_grids.py` works out how much sunlight reaches each cell, and how far a ray can jump through clear air.
+- `prepare_grids.py` works out how much light from the source reaches each cell, and how far a ray can jump through clear air.
 - `marched_cloud.py` lets light scatter once on its way to you. It is quick, but the cloud is almost black. It can also imitate light that scatters many times, and light from the sky, which is what the live window uses.
 - `traced_cloud.py` follows random paths that scatter as often as they like, which makes the cloud white. Each picture is noisy, so many are averaged.
 

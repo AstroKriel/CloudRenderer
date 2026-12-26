@@ -15,7 +15,7 @@ from hlidskjalf.scene_types import Box, OrbitCamera
 
 ## local
 from cloud_renderer import compute_phases
-from cloud_renderer.cloud_types import Cloud, Daylight
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.traced_cloud import TracedCloudScene
 
@@ -34,11 +34,11 @@ CLOUD: Cloud = Cloud(
         upper_corner=(50.0, 50.0, 100.0),
     ),
 )
-## the sun is straight behind a viewer who looks along +x
-SUN_ONLY: Daylight = Daylight(
-    sun_azimuth=math.pi,
-    sun_elevation=0.0,
-    sun_color=WHITE,
+## the light source is straight behind a viewer who looks along +x
+LIGHT_SOURCE_ONLY: Lighting = Lighting(
+    light_azimuth=math.pi,
+    light_elevation=0.0,
+    light_color=WHITE,
     zenith_color=BLACK,
     horizon_color=BLACK,
     ground_color=BLACK,
@@ -56,7 +56,7 @@ class TestMarchedCloudScene(unittest.TestCase):
     ) -> None:
         scene = MarchedCloudScene(
             cloud=CLOUD,
-            daylight=SUN_ONLY,
+            lighting=LIGHT_SOURCE_ONLY,
             asymmetry=0.3,
         )
         ray_colors = scene.compute_ray_colors(
@@ -80,7 +80,7 @@ class TestMarchedCloudScene(unittest.TestCase):
             ray_origin=numpy.array([-200.0, 0.0, 50.0]),
             ray_directions=numpy.array([[1.0, 0.0, 0.0]]),
         )
-        numpy.testing.assert_allclose(ray_colors[0], scene.daylight.horizon_color)
+        numpy.testing.assert_allclose(ray_colors[0], scene.lighting.horizon_color)
 
     def test_quick_light_is_as_bright_as_accurate_light(
         self,

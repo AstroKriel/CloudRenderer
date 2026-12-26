@@ -16,10 +16,10 @@ from hlidskjalf.scene_types import FloatArray
 from numpy.typing import NDArray
 
 ## local
-from cloud_renderer import compute_phases, prepare_grids, shine_daylight
-from cloud_renderer.cloud_types import Cloud, Daylight
+from cloud_renderer import compute_phases, prepare_grids, shine_light
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.prepare_grids import CloudGrids
-from cloud_renderer.shine_daylight import LightParams
+from cloud_renderer.shine_light import LightParams
 
 ##
 ## === GLOBAL PARAMS
@@ -42,24 +42,24 @@ STEP_FRACTION: float = 0.5
 
 
 @numba.njit(error_model="numpy")
-def _compute_sun_source(
-    sun_depth: float,
-    cos_sun_angle: float,
+def _compute_scattered_fraction(
+    light_depth: float,
+    cos_light_angle: float,
     asymmetry: float,
     num_octaves: int,
 ) -> float:
-    """Compute the fraction of sunlight that a point sends along the ray, per steradian."""
-    sun_source = 0.0
+    """Compute the fraction of the light from the source that a point sends along the ray, per steradian."""
+    scattered_fraction = 0.0
     octave_factor = 1.0
     octave_weight = 1.0
     for _ in range(num_octaves):
-        sun_source += (
-            octave_weight * numpy.exp(-octave_factor * sun_depth) *
-            compute_phases.compute_phase(cos_sun_angle, octave_factor * asymmetry)
+        scattered_fraction += (
+            octave_weight * numpy.exp(-octave_factor * light_depth) *
+            compute_phases.compute_phase(cos_light_angle, octave_factor * asymmetry)
         )
         octave_factor *= OCTAVE_FALLOFF
         octave_weight *= OCTAVE_STRENGTH
-    return sun_source
+    return scattered_fraction
 
 
 @numba.njit(error_model="numpy")
@@ -85,7 +85,7 @@ def _march_rays(
     enter_distances: NDArray[numpy.float64],
     exit_distances: NDArray[numpy.float64],
     grids: CloudGrids,
-    sun_depths: NDArray[numpy.float64],
+    light_depths: NDArray[numpy.float64],
     sky_depths: NDArray[numpy.float64],
     ground_depths: NDArray[numpy.float64],
     light_params: LightParams,
@@ -97,7 +97,7 @@ def _march_rays(
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.zeros((num_rays, 3))
     step_length = STEP_FRACTION * min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
-    sky_color = shine_daylight.compute_mean_sky_color(light_params)
+    sky_color = shine_light.compute_mean_sky_color(light_params)
     for ray_index in numba.prange(num_rays):
         origin = (ray_origin[0], ray_origin[1], ray_origin[2])
         direction = (
@@ -105,14 +105,14 @@ def _march_rays(
             ray_directions[ray_index, 1],
             ray_directions[ray_index, 2],
         )
-        ## light travels from the sun to the point and then to the viewer, against the ray
-        cos_sun_angle = (
-            direction[0] * light_params.sun_x + direction[1] * light_params.sun_y +
-            direction[2] * light_params.sun_z
+        ## light travels from the light source to the point and then to the viewer, against the ray
+        cos_light_angle = (
+            direction[0] * light_params.light_x + direction[1] * light_params.light_y +
+            direction[2] * light_params.light_z
         )
         distance = enter_distances[ray_index]
         transmittance = 1.0
-        scattered_sunlight = 0.0
+        scattered_direct_light = 0.0
         scattered_skylight = 0.0
         scattered_groundlight = 0.0
         while distance < exit_distances[ray_index] and transmittance > MIN_TRANSMITTANCE:
@@ -127,11 +127,11 @@ def _march_rays(
             extinction = prepare_grids.interpolate_at_point(grids.extinctions, middle_point, grids)
             if extinction == 0.0:
                 continue
-            sun_depth = prepare_grids.interpolate_at_point(sun_depths, middle_point, grids)
+            light_depth = prepare_grids.interpolate_at_point(light_depths, middle_point, grids)
             step_opacity = 1.0 - numpy.exp(-extinction * step_size)
-            scattered_sunlight += transmittance * step_opacity * _compute_sun_source(
-                sun_depth,
-                cos_sun_angle,
+            scattered_direct_light += transmittance * step_opacity * _compute_scattered_fraction(
+                light_depth,
+                cos_light_angle,
                 asymmetry,
                 num_octaves,
             )
@@ -143,12 +143,12 @@ def _march_rays(
                 scattered_skylight += half_opacity * _compute_diffuse_fraction(sky_depth, asymmetry)
                 scattered_groundlight += half_opacity * _compute_diffuse_fraction(ground_depth, asymmetry)
             transmittance *= 1.0 - step_opacity
-        background_color = shine_daylight.compute_background_color(direction, light_params)
+        background_color = shine_light.compute_background_color(direction, light_params)
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = (
-                scattered_sunlight * light_params.colors[shine_daylight.SUN_ROW, channel_index] +
+                scattered_direct_light * light_params.colors[shine_light.LIGHT_ROW, channel_index] +
                 scattered_skylight * sky_color[channel_index] +
-                scattered_groundlight * light_params.colors[shine_daylight.GROUND_ROW, channel_index] +
+                scattered_groundlight * light_params.colors[shine_light.GROUND_ROW, channel_index] +
                 transmittance * background_color[channel_index]
             )
     return ray_colors
@@ -162,7 +162,7 @@ def _march_rays(
 @dataclass(frozen=True)
 class MarchedCloudScene:
     """
-    A cloud lit by the sun, where light reaches the viewer after one scattering; quick enough to drag around.
+    A cloud lit by a light source, where light reaches the viewer after one scattering; quick enough to drag around.
 
     With more than one octave, it imitates light that scatters many times by adding weaker and softer copies of the first (Wrenninge, Kulla, and Lundqvist, 2013). That is a trick that looks right, not a solution.
 
@@ -179,7 +179,7 @@ class MarchedCloudScene:
     """
 
     cloud: Cloud
-    daylight: Daylight = field(default_factory=Daylight)
+    lighting: Lighting = field(default_factory=Lighting)
     asymmetry: float = 0.85
     num_octaves: int = 1
     has_skylight: bool = False
@@ -199,10 +199,10 @@ class MarchedCloudScene:
         return prepare_grids.make_cloud_grids(self.cloud)
 
     @cached_property
-    def sun_depths(
+    def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.daylight.sun_direction, self.grids)
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
 
     @cached_property
     def sky_depths(
@@ -234,10 +234,10 @@ class MarchedCloudScene:
             enter_distances=enter_distances,
             exit_distances=exit_distances,
             grids=self.grids,
-            sun_depths=self.sun_depths,
+            light_depths=self.light_depths,
             sky_depths=self.sky_depths,
             ground_depths=self.ground_depths,
-            light_params=shine_daylight.make_light_params(self.daylight),
+            light_params=shine_light.make_light_params(self.lighting),
             asymmetry=self.asymmetry,
             num_octaves=self.num_octaves,
             has_skylight=self.has_skylight,

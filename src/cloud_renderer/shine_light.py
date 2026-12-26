@@ -13,7 +13,7 @@ import numpy
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer.cloud_types import Daylight, Vector
+from cloud_renderer.cloud_types import Lighting, Vector
 
 ##
 ## === GLOBAL PARAMS
@@ -28,34 +28,34 @@ SKY_FALLOFF: float = 3.5
 
 
 class LightParams(NamedTuple):
-    """The fields of `Daylight`, in a form that compiled loops can read; the rows of `colors` are named below."""
+    """The fields of `Lighting`, in a form that compiled loops can read; the rows of `colors` are named below."""
 
-    sun_x: float
-    sun_y: float
-    sun_z: float
+    light_x: float
+    light_y: float
+    light_z: float
     colors: FloatArray
 
 
-SUN_ROW: int = 0
+LIGHT_ROW: int = 0
 ZENITH_ROW: int = 1
 HORIZON_ROW: int = 2
 GROUND_ROW: int = 3
 
 
 def make_light_params(
-    daylight: Daylight,
+    lighting: Lighting,
 ) -> LightParams:
-    sun_x, sun_y, sun_z = daylight.sun_direction
+    light_x, light_y, light_z = lighting.light_direction
     return LightParams(
-        sun_x=sun_x,
-        sun_y=sun_y,
-        sun_z=sun_z,
+        light_x=light_x,
+        light_y=light_y,
+        light_z=light_z,
         colors=numpy.array(
             [
-                daylight.sun_color,
-                daylight.zenith_color,
-                daylight.horizon_color,
-                daylight.ground_color,
+                lighting.light_color,
+                lighting.zenith_color,
+                lighting.horizon_color,
+                lighting.ground_color,
             ],
             dtype=numpy.float64,
         ),
@@ -67,7 +67,7 @@ def compute_background_color(
     direction: Vector,
     light_params: LightParams,
 ) -> Vector:
-    """Compute the colour of the sky or the ground in one direction; the disc of the sun is left out."""
+    """Compute the colour of the sky or the ground in one direction; the disc of the light source is left out."""
     colors = light_params.colors
     if direction[2] < 0.0:
         return (colors[GROUND_ROW, 0], colors[GROUND_ROW, 1], colors[GROUND_ROW, 2])

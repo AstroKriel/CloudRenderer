@@ -13,7 +13,7 @@ from hlidskjalf.scene_types import FloatArray, OrbitCamera
 from huginn import manage_log
 
 ## local
-from cloud_renderer import cloud_conditions, shine_daylight, show_grown_clouds
+from cloud_renderer import cloud_conditions, shine_light, show_grown_clouds
 from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
@@ -83,7 +83,7 @@ def view_scene(
                 num_pixels_x=800,
                 num_pixels_z=600,
             ),
-            display_fn=shine_daylight.convert_to_colors,
+            display_fn=shine_light.convert_to_colors,
             update_fn=update_scene,
             title=cloud_type.replace("_", " "),
         )

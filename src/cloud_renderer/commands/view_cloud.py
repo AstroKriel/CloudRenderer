@@ -16,7 +16,7 @@ from hlidskjalf.scene_types import OrbitCamera
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_atmospheres, shine_daylight, show_grown_clouds
+from cloud_renderer import make_atmospheres, shine_light, show_grown_clouds
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -67,7 +67,7 @@ def view_cloud(
             num_pixels_z=600,
         ),
         num_passes=NUM_PASSES,
-        display_fn=shine_daylight.convert_to_colors,
+        display_fn=shine_light.convert_to_colors,
         title=file_path.stem,
     )
     viewer.run()

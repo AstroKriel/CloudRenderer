@@ -16,10 +16,10 @@ from hlidskjalf.scene_types import FloatArray
 from numpy.typing import NDArray
 
 ## local
-from cloud_renderer import compute_phases, prepare_grids, sample_directions, shine_daylight
-from cloud_renderer.cloud_types import Cloud, Daylight, Vector
+from cloud_renderer import compute_phases, prepare_grids, sample_directions, shine_light
+from cloud_renderer.cloud_types import Cloud, Lighting, Vector
 from cloud_renderer.prepare_grids import CloudGrids
-from cloud_renderer.shine_daylight import LightParams
+from cloud_renderer.shine_light import LightParams
 
 ##
 ## === COMPILED LOOPS
@@ -59,7 +59,7 @@ def _trace_path(
     point: Vector,
     direction: Vector,
     grids: CloudGrids,
-    sun_depths: NDArray[numpy.float64],
+    light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
     max_extinction: float,
@@ -68,29 +68,29 @@ def _trace_path(
     """
     Follow one random path backwards from the viewer, and return the light that it finds.
 
-    Light runs the same way in both directions, so starting at the viewer wastes no paths. At each droplet, the path collects the sunlight that gets there directly. When it leaves the cloud, it collects the sky or the ground.
+    Light runs the same way in both directions, so starting at the viewer wastes no paths. At each droplet, the path collects the light that gets there directly from the source. When it leaves the cloud, it collects the sky or the ground.
     """
-    collected_sunlight = 0.0
+    collected_light = 0.0
     background_color = (0.0, 0.0, 0.0)
     for scattering_index in range(max_scatterings + 1):
         point, is_scattered = _find_scattering(point, direction, grids, max_extinction)
         if not is_scattered:
-            background_color = shine_daylight.compute_background_color(direction, light_params)
+            background_color = shine_light.compute_background_color(direction, light_params)
             break
         if scattering_index == max_scatterings:
             break
-        cos_sun_angle = (
-            direction[0] * light_params.sun_x + direction[1] * light_params.sun_y +
-            direction[2] * light_params.sun_z
+        cos_light_angle = (
+            direction[0] * light_params.light_x + direction[1] * light_params.light_y +
+            direction[2] * light_params.light_z
         )
-        sun_depth = prepare_grids.interpolate_at_point(sun_depths, point, grids)
-        collected_sunlight += numpy.exp(-sun_depth) * compute_phases.compute_phase(cos_sun_angle, asymmetry)
+        light_depth = prepare_grids.interpolate_at_point(light_depths, point, grids)
+        collected_light += numpy.exp(-light_depth) * compute_phases.compute_phase(cos_light_angle, asymmetry)
         direction = sample_directions.sample_scattered_direction(direction, asymmetry)
-    sun_row = shine_daylight.SUN_ROW
+    light_row = shine_light.LIGHT_ROW
     return (
-        background_color[0] + collected_sunlight * light_params.colors[sun_row, 0],
-        background_color[1] + collected_sunlight * light_params.colors[sun_row, 1],
-        background_color[2] + collected_sunlight * light_params.colors[sun_row, 2],
+        background_color[0] + collected_light * light_params.colors[light_row, 0],
+        background_color[1] + collected_light * light_params.colors[light_row, 1],
+        background_color[2] + collected_light * light_params.colors[light_row, 2],
     )
 
 
@@ -105,7 +105,7 @@ def _trace_rays(
     exit_distances: NDArray[numpy.float64],
     ray_seeds: NDArray[numpy.int64],
     grids: CloudGrids,
-    sun_depths: NDArray[numpy.float64],
+    light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
     max_extinction: float,
@@ -131,14 +131,14 @@ def _trace_rays(
                 prepare_grids.move_point(origin, direction, start_distance),
                 direction,
                 grids,
-                sun_depths,
+                light_depths,
                 light_params,
                 asymmetry,
                 max_extinction,
                 max_scatterings,
             )
         else:
-            ray_color = shine_daylight.compute_background_color(direction, light_params)
+            ray_color = shine_light.compute_background_color(direction, light_params)
         ray_colors[ray_index, 0] = ray_color[0]
         ray_colors[ray_index, 1] = ray_color[1]
         ray_colors[ray_index, 2] = ray_color[2]
@@ -153,7 +153,7 @@ def _trace_rays(
 @dataclass(frozen=True)
 class TracedCloudScene:
     """
-    A cloud in daylight, where light scatters as often as it does in a real one; each picture is noisy.
+    A cloud where light scatters as often as it does in a real one; each picture is noisy.
 
     One random path is followed for each ray, so the average of many pictures is the answer. Droplets absorb nothing, which is nearly true of water in visible light.
 
@@ -167,7 +167,7 @@ class TracedCloudScene:
     """
 
     cloud: Cloud
-    daylight: Daylight = field(default_factory=Daylight)
+    lighting: Lighting = field(default_factory=Lighting)
     asymmetry: float = 0.85
     max_scatterings: int = 1000
     random_generator: numpy.random.Generator = field(default_factory=lambda: numpy.random.default_rng(0))
@@ -187,10 +187,10 @@ class TracedCloudScene:
         return prepare_grids.make_cloud_grids(self.cloud)
 
     @cached_property
-    def sun_depths(
+    def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.daylight.sun_direction, self.grids)
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
 
     def compute_ray_colors(
         self,
@@ -215,8 +215,8 @@ class TracedCloudScene:
                 size=ray_directions.shape[0],
             ),
             grids=self.grids,
-            sun_depths=self.sun_depths,
-            light_params=shine_daylight.make_light_params(self.daylight),
+            light_depths=self.light_depths,
+            light_params=shine_light.make_light_params(self.lighting),
             asymmetry=self.asymmetry,
             max_extinction=float(numpy.max(self.cloud.extinctions)),
             max_scatterings=self.max_scatterings,

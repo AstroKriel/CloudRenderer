@@ -14,7 +14,7 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import compute_phases
-from cloud_renderer.cloud_types import Cloud, Daylight
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -32,17 +32,17 @@ CLOUD: Cloud = Cloud(
         upper_corner=(50.0, 50.0, 100.0),
     ),
 )
-## the sun is straight behind a viewer who looks along +x
-SUN_ONLY: Daylight = Daylight(
-    sun_azimuth=math.pi,
-    sun_elevation=0.0,
-    sun_color=WHITE,
+## the light source is straight behind a viewer who looks along +x
+LIGHT_SOURCE_ONLY: Lighting = Lighting(
+    light_azimuth=math.pi,
+    light_elevation=0.0,
+    light_color=WHITE,
     zenith_color=BLACK,
     horizon_color=BLACK,
     ground_color=BLACK,
 )
-UNIFORM_LIGHT: Daylight = Daylight(
-    sun_color=BLACK,
+UNIFORM_LIGHT: Lighting = Lighting(
+    light_color=BLACK,
     zenith_color=WHITE,
     horizon_color=WHITE,
     ground_color=WHITE,
@@ -73,7 +73,7 @@ class TestTracedCloudScene(unittest.TestCase):
     ) -> None:
         scene = TracedCloudScene(
             cloud=CLOUD,
-            daylight=SUN_ONLY,
+            lighting=LIGHT_SOURCE_ONLY,
             asymmetry=0.3,
             max_scatterings=1,
         )
@@ -88,7 +88,7 @@ class TestTracedCloudScene(unittest.TestCase):
         ## droplets absorb nothing, so every path ends outside, where all directions look the same
         scene = TracedCloudScene(
             cloud=CLOUD,
-            daylight=UNIFORM_LIGHT,
+            lighting=UNIFORM_LIGHT,
         )
         numpy.testing.assert_allclose(trace_one_ray(scene, num_paths=1000), 1.0)
 

@@ -13,7 +13,7 @@ import numpy
 from hlidskjalf.scene_types import Box
 
 ## local
-from cloud_renderer.cloud_types import Cloud, Daylight
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -67,8 +67,8 @@ class TestLayerTransmission:
                     upper_corner=(half_width, half_width, optical_depth),
                 ),
             ),
-            daylight=Daylight(
-                sun_color=(0.0, 0.0, 0.0),
+            lighting=Lighting(
+                light_color=(0.0, 0.0, 0.0),
                 zenith_color=(0.0, 0.0, 0.0),
                 horizon_color=(0.0, 0.0, 0.0),
                 ground_color=(1.0, 1.0, 1.0),
