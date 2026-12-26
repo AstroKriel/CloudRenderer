@@ -22,24 +22,43 @@ Save pictures of it to `figures/`:
 uv run scripts/render_cloud.py
 ```
 
+Let a warm bubble rise in two dimensions, and save how its water moves and condenses:
+
+```bash
+uv run scripts/grow_flat_cloud.py
+```
+
 Run the unit tests:
 
 ```bash
 uv run pytest
 ```
 
-Compare light through a layer with a known answer, and save a plot to `figures/`:
+Compare with exact answers, and save plots to `figures/`:
 
 ```bash
-uv run vtests/test_layer_transmission.py
+uv run vtests/test_layer_transmission.py  # light through a thick layer
+uv run vtests/test_steady_vortices.py  # air that should not change
+uv run vtests/test_gravity_waves.py  # air that bobs up and down
 ```
 
 ## How it works
+
+Light:
 
 - `make_noise_clouds.py` heaps up balls on a flat base, and lets noise that looks like packed billows eat into them.
 - `prepare_grids.py` works out how much sunlight reaches each cell, and how far a ray can jump through clear air.
 - `marched_cloud.py` lets light scatter once on its way to you. It is quick, but the cloud is almost black.
 - `traced_cloud.py` follows random paths that scatter as often as they like, which makes the cloud white. Each picture is noisy, so many are averaged.
+
+Air:
+
+- `make_atmospheres.py` works out the still air that a cloud grows in, from temperature and moisture at a few heights.
+- `start_bubbles.py` puts a warm, moist bubble in it.
+- `condense_water.py` works out how much water is liquid, and how strongly each cell is lifted.
+- `carry_fields.py` moves heat, water, and momentum from cell to cell, without losing any.
+- `remove_divergence.py` finds the pressure that stops air from piling up.
+- `move_air.py` puts these together into a time step.
 
 ## License
 

@@ -1,0 +1,163 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import unittest
+
+## third-party
+import numpy
+
+## local
+from cloud_renderer import carry_fields, make_atmospheres, move_air, remove_divergence, start_bubbles
+from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.make_atmospheres import Atmosphere
+
+##
+## === HELPERS
+##
+
+CELL_WIDTH: float = 100.0
+
+
+def make_random_velocity(
+    num_cells: tuple[int, int, int],
+) -> Velocity:
+    """Make a flow without any pattern, that still stops at the ground and at the lid."""
+    random_generator = numpy.random.default_rng(1)
+    z_faces = random_generator.normal(size=(num_cells[0], num_cells[1], num_cells[2] + 1))
+    z_faces[:, :, 0] = 0.0
+    z_faces[:, :, -1] = 0.0
+    return Velocity(
+        x_faces=random_generator.normal(size=num_cells),
+        y_faces=random_generator.normal(size=num_cells),
+        z_faces=z_faces,
+    )
+
+
+def grow_small_bubble(
+    num_cells_y: int,
+) -> tuple[Atmosphere, AirState, AirState]:
+    """Let a bubble rise for five minutes; return the air before and after."""
+    atmosphere = make_atmospheres.make_atmosphere(
+        make_atmospheres.FAIR_WEATHER,
+        num_cells_z=24,
+        cell_width=CELL_WIDTH,
+    )
+    start_state = start_bubbles.start_bubble(
+        start_bubbles.Bubble(
+            center_height=500.0,
+            radius=450.0,
+            extra_theta=1.0,
+            extra_water=1.5e-3,
+        ),
+        atmosphere=atmosphere,
+        num_cells_x=20,
+        num_cells_y=num_cells_y,
+    )
+    end_state = move_air.advance_until(
+        start_state,
+        atmosphere=atmosphere,
+        end_time=300.0,
+    )
+    return atmosphere, start_state, end_state
+
+
+##
+## === TEST SUITE
+##
+
+
+class TestMoveAir(unittest.TestCase):
+
+    def test_divergence_is_removed(
+        self,
+    ) -> None:
+        for num_cells in [(8, 1, 6), (8, 10, 6), (7, 9, 5)]:
+            velocity = remove_divergence.remove_divergence(
+                make_random_velocity(num_cells),
+                cell_width=CELL_WIDTH,
+            )
+            numpy.testing.assert_allclose(velocity.compute_divergence(CELL_WIDTH), 0.0, atol=1e-15)
+            numpy.testing.assert_array_equal(velocity.z_faces[:, :, [0, -1]], 0.0)
+
+    def test_even_field_stays_even(
+        self,
+    ) -> None:
+        velocity = remove_divergence.remove_divergence(
+            make_random_velocity((8, 10, 6)),
+            cell_width=CELL_WIDTH,
+        )
+        rates = carry_fields.compute_carrying_rates(
+            values=numpy.full((8, 10, 6), 3.0),
+            face_velocities_x=velocity.x_faces,
+            face_velocities_y=velocity.y_faces,
+            face_velocities_z=velocity.z_faces,
+            cell_width=CELL_WIDTH,
+        )
+        numpy.testing.assert_allclose(rates, 0.0, atol=1e-14)
+
+    def test_still_air_stays_still(
+        self,
+    ) -> None:
+        atmosphere = make_atmospheres.make_atmosphere(
+            make_atmospheres.FAIR_WEATHER,
+            num_cells_z=24,
+            cell_width=CELL_WIDTH,
+        )
+        state = start_bubbles.start_bubble(
+            start_bubbles.Bubble(
+                center_height=500.0,
+                radius=450.0,
+                extra_theta=0.0,
+                extra_water=0.0,
+            ),
+            atmosphere=atmosphere,
+            num_cells_x=8,
+            num_cells_y=8,
+        )
+        end_state = move_air.advance_until(
+            state,
+            atmosphere=atmosphere,
+            end_time=60.0,
+        )
+        self.assertLess(end_state.velocity.max_speed, 1e-10)
+
+    def test_bubble_rises_and_conserves_water_and_heat(
+        self,
+    ) -> None:
+        for num_cells_y in [1, 20]:
+            _, start_state, end_state = grow_small_bubble(num_cells_y)
+            self.assertEqual(end_state.time, 300.0)
+            self.assertGreater(float(numpy.max(end_state.velocity.z_faces)), 1.0)
+            water_ratio = float(numpy.sum(end_state.total_water) / numpy.sum(start_state.total_water))
+            heat_ratio = float(numpy.sum(end_state.liquid_theta) / numpy.sum(start_state.liquid_theta))
+            self.assertAlmostEqual(water_ratio, 1.0, places=12)
+            self.assertAlmostEqual(heat_ratio, 1.0, places=12)
+
+    def test_round_bubble_looks_the_same_from_both_sides(
+        self,
+    ) -> None:
+        _, _, end_state = grow_small_bubble(20)
+        numpy.testing.assert_allclose(
+            end_state.total_water,
+            end_state.total_water.swapaxes(0, 1),
+            rtol=1e-10,
+        )
+        numpy.testing.assert_allclose(
+            end_state.total_water,
+            end_state.total_water[::-1],
+            rtol=1e-10,
+        )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
