@@ -13,6 +13,9 @@ from cloud_renderer.grid_types import AirArray
 
 ## These are one-line sums that numpy could do too. Numpy uses one core, and makes a new grid for every step of a
 ## sum; a compiled loop uses all cores, and goes over the grid once.
+##
+## Compiling them takes about a second each, so `cache=True` keeps the result for the next run. That is only safe for
+## loops that use nothing from other modules: numba compiles again when this file changes, but does not notice others.
 
 ##
 ## === AVERAGES
@@ -22,6 +25,7 @@ from cloud_renderer.grid_types import AirArray
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_with_left_x(
     values: AirArray,
@@ -44,6 +48,7 @@ def average_with_left_x(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_with_left_y(
     values: AirArray,
@@ -66,6 +71,7 @@ def average_with_left_y(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_neighbouring_layers(
     values: AirArray,
@@ -97,6 +103,7 @@ def average_neighbouring_layers(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def average_grids(
     first_values: AirArray,
@@ -121,6 +128,7 @@ def average_grids(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def apply_rates(
     values: AirArray,
@@ -144,6 +152,7 @@ def apply_rates(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,
 )
 def compute_net_outflow(
     x_faces: AirArray,

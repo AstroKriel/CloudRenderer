@@ -46,6 +46,7 @@ def _compute_wave_factors(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,  # safe here, see `combine_grids.py`
 )
 def _push_air(
     x_faces: AirArray,
