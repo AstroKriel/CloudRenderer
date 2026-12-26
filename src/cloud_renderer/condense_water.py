@@ -91,6 +91,32 @@ def _condense_cells(
     return liquid_water
 
 
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def _lift_cells(
+    liquid_theta: NDArray[numpy.float64],
+    total_water: NDArray[numpy.float64],
+    cloud_water: NDArray[numpy.float64],
+    exner: NDArray[numpy.float64],
+    virtual_theta: NDArray[numpy.float64],
+) -> NDArray[numpy.float64]:
+    num_cells_x, num_cells_y, num_cells_z = liquid_theta.shape
+    buoyancy = numpy.empty((num_cells_x, num_cells_y, num_cells_z))
+    for index_x in numba.prange(num_cells_x):
+        for index_y in range(num_cells_y):
+            for index_z in range(num_cells_z):
+                liquid = cloud_water[index_x, index_y, index_z]
+                vapour = total_water[index_x, index_y, index_z] - liquid
+                theta = liquid_theta[index_x, index_y, index_z] + HEATING_PER_WATER * liquid / exner[index_z]
+                virtual_factor = 1.0 + make_atmospheres.VAPOUR_LIGHTNESS * vapour - liquid
+                buoyancy[index_x, index_y, index_z] = make_atmospheres.GRAVITY * (
+                    theta * virtual_factor / virtual_theta[index_z] - 1.0
+                )
+    return buoyancy
+
+
 ##
 ## === CLOUD WATER AND LIFT
 ##
@@ -127,9 +153,13 @@ def compute_buoyancy(
         total_water=total_water,
         atmosphere=atmosphere,
     )
-    theta = liquid_theta + HEATING_PER_WATER * cloud_water / atmosphere.exner
-    virtual_factor = 1.0 + make_atmospheres.VAPOUR_LIGHTNESS * (total_water - cloud_water) - cloud_water
-    return make_atmospheres.GRAVITY * (theta * virtual_factor / atmosphere.virtual_theta - 1.0)
+    return _lift_cells(
+        liquid_theta=liquid_theta,
+        total_water=total_water,
+        cloud_water=cloud_water,
+        exner=atmosphere.exner,
+        virtual_theta=atmosphere.virtual_theta,
+    )
 
 
 ## } MODULE

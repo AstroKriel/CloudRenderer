@@ -11,6 +11,9 @@ from dataclasses import dataclass
 import numpy
 from hlidskjalf.scene_types import FloatArray
 
+## local
+from cloud_renderer import combine_grids
+
 ##
 ## === VELOCITY
 ##
@@ -41,10 +44,12 @@ class Velocity:
         cell_width: float,
     ) -> FloatArray:
         """Compute how much more air leaves each cell than enters it, per volume, in 1/s."""
-        return (
-            numpy.roll(self.x_faces, -1, axis=0) - self.x_faces + numpy.roll(self.y_faces, -1, axis=1) -
-            self.y_faces + numpy.diff(self.z_faces, axis=2)
-        ) / cell_width
+        return combine_grids.compute_net_outflow(
+            x_faces=self.x_faces,
+            y_faces=self.y_faces,
+            z_faces=self.z_faces,
+            cell_width=cell_width,
+        )
 
     @property
     def max_speed(
