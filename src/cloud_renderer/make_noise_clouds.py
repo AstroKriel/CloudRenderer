@@ -1,0 +1,201 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from dataclasses import dataclass
+from typing import Any
+
+## third-party
+import numba
+import numpy
+from hlidskjalf.scene_types import Box, FloatArray
+from numpy.typing import NDArray
+
+## local
+from cloud_renderer.cloud_types import Cloud
+
+##
+## === GLOBAL PARAMS
+##
+
+## a fixed number of droplets has a total surface area that goes as their total volume to this power
+SURFACE_EXPONENT: float = 2.0 / 3.0
+
+##
+## === CELLULAR NOISE
+##
+
+
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def _compute_nearest_distances(
+    num_cells: tuple[int, int, int],
+    points_per_cell: float,
+    feature_points: NDArray[numpy.float64],
+) -> NDArray[numpy.float64]:
+    """Compute the distance from each cell to its nearest feature point, in units of the spacing between points."""
+    num_features = feature_points.shape[0]
+    distances = numpy.empty(num_cells)
+    for index_x in numba.prange(num_cells[0]):
+        for index_y in range(num_cells[1]):
+            for index_z in range(num_cells[2]):
+                x = (index_x + 0.5) * points_per_cell
+                y = (index_y + 0.5) * points_per_cell
+                z = (index_z + 0.5) * points_per_cell
+                min_squared_distance = numpy.inf
+                ## there is one point in each unit cube, so the nearest is in this cube or one next to it
+                for cube_x in range(int(x) - 1, int(x) + 2):
+                    for cube_y in range(int(y) - 1, int(y) + 2):
+                        for cube_z in range(int(z) - 1, int(z) + 2):
+                            offset = feature_points[
+                                cube_x % num_features,
+                                cube_y % num_features,
+                                cube_z % num_features,
+                            ]
+                            squared_distance = (
+                                (cube_x + offset[0] - x)**2 + (cube_y + offset[1] - y)**2 +
+                                (cube_z + offset[2] - z)**2
+                            )
+                            min_squared_distance = min(min_squared_distance, squared_distance)
+                distances[index_x, index_y, index_z] = numpy.sqrt(min_squared_distance)
+    return distances
+
+
+def generate_billows(
+    *,
+    num_cells: tuple[int, int, int],
+    cells_per_billow: float,
+    num_layers: int,
+    seed: int,
+) -> FloatArray:
+    """
+    Generate noise that looks like packed round billows (Worley noise), between 0 and 1.
+
+    One minus the distance to the nearest random point makes a round lump about each point. Each further layer has lumps half the size and half as strong, which gives small bumps on large ones.
+    """
+    random_generator = numpy.random.default_rng(seed)
+    summed_noise = numpy.zeros(num_cells)
+    summed_weight = 0.0
+    for layer_index in range(num_layers):
+        layer_weight = 0.5**layer_index
+        nearest_distances = _compute_nearest_distances(
+            num_cells=num_cells,
+            points_per_cell=2.0**layer_index / cells_per_billow,
+            feature_points=random_generator.uniform(size=(16, 16, 16, 3)),
+        )
+        summed_noise += layer_weight * numpy.clip(1.0 - nearest_distances, 0.0, 1.0)
+        summed_weight += layer_weight
+    return summed_noise / summed_weight
+
+
+##
+## === CUMULUS
+##
+
+
+@dataclass(frozen=True)
+class CumulusShape:
+    """
+    The size and strength of a fair-weather cumulus; lengths are in metres.
+
+    Fields
+    ---
+    - `base_height`:
+        Where rising air has cooled enough for water to condense, so the bottom is flat.
+
+    - `max_extinction`:
+        The extinction at the very top, in 1/m.
+
+    - `raggedness`:
+        How deeply the noise eats into the smooth shape, as a fraction of a puff.
+    """
+
+    base_height: float = 600.0
+    thickness: float = 1200.0
+    radius: float = 900.0
+    num_puffs: int = 40
+    max_extinction: float = 0.08
+    raggedness: float = 0.9
+
+
+def _compute_puff_depths(
+    *,
+    cell_centers: tuple[NDArray[Any], NDArray[Any], NDArray[Any]],
+    shape: CumulusShape,
+    seed: int,
+) -> FloatArray:
+    """Compute how deep each cell is inside a heap of overlapping balls: 1 at a centre, 0 on an edge, and less outside."""
+    random_generator = numpy.random.default_rng(seed)
+    x_positions, y_positions, z_positions = cell_centers
+    puff_depths = numpy.full(x_positions.shape, -numpy.inf)
+    for _ in range(shape.num_puffs):
+        ## the heap is narrower, and its balls are smaller, towards the top
+        height_fraction = random_generator.uniform(0.0, 0.8)**1.5
+        puff_radius = shape.radius * random_generator.uniform(0.25, 0.5) * (1.0 - 0.5 * height_fraction)
+        max_offset = (shape.radius - puff_radius) * (1.0 - 0.7 * height_fraction)
+        offset = max_offset * numpy.sqrt(random_generator.uniform())
+        angle = random_generator.uniform(0.0, 2.0 * numpy.pi)
+        distances = numpy.sqrt(
+            (x_positions - offset * numpy.cos(angle))**2 + (y_positions - offset * numpy.sin(angle))**2 +
+            (z_positions - shape.base_height - height_fraction * shape.thickness)**2,
+        )
+        puff_depths = numpy.maximum(puff_depths, 1.0 - distances / puff_radius)
+    return puff_depths
+
+
+def make_cumulus(
+    *,
+    shape: CumulusShape,
+    cell_width: float,
+    seed: int,
+) -> Cloud:
+    """Make a still cumulus by letting noise eat into a heap of balls that sits on a flat base."""
+    half_width = 1.3 * shape.radius
+    height = shape.base_height + 1.4 * shape.thickness
+    lower_z = shape.base_height - 4.0 * cell_width
+    num_cells_x = int(numpy.ceil(2.0 * half_width / cell_width))
+    num_cells_z = int(numpy.ceil((height - lower_z) / cell_width))
+    num_cells = (num_cells_x, num_cells_x, num_cells_z)
+    centers_x = (numpy.arange(num_cells_x) + 0.5) * cell_width - 0.5 * num_cells_x * cell_width
+    centers_z = lower_z + (numpy.arange(num_cells_z) + 0.5) * cell_width
+    x_positions, y_positions, z_positions = numpy.meshgrid(
+        centers_x,
+        centers_x,
+        centers_z,
+        indexing="ij",
+    )
+    puff_depths = _compute_puff_depths(
+        cell_centers=(x_positions, y_positions, z_positions),
+        shape=shape,
+        seed=seed,
+    )
+    billows = generate_billows(
+        num_cells=num_cells,
+        cells_per_billow=0.35 * shape.radius / cell_width,
+        num_layers=5,
+        seed=seed + 1,
+    )
+    cloud_depths = puff_depths - shape.raggedness * (1.0 - billows) + 0.35
+    ## rising air keeps cooling, so there is more liquid water higher up
+    height_fractions = numpy.clip((z_positions - shape.base_height) / shape.thickness, 0.0, 1.0)
+    edge_factors = numpy.clip(8.0 * cloud_depths, 0.0, 1.0)
+    extinctions = shape.max_extinction * height_fractions**SURFACE_EXPONENT * edge_factors
+    return Cloud(
+        extinctions=extinctions,
+        box=Box(
+            lower_corner=(-0.5 * num_cells_x * cell_width, -0.5 * num_cells_x * cell_width, lower_z),
+            upper_corner=(
+                0.5 * num_cells_x * cell_width,
+                0.5 * num_cells_x * cell_width,
+                lower_z + num_cells_z * cell_width,
+            ),
+        ),
+    )
+
+
+## } MODULE
