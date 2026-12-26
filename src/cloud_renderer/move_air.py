@@ -4,13 +4,17 @@
 ## === DEPENDENCIES
 ##
 
+## stdlib
+import dataclasses
+
 ## third-party
 import numpy
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import carry_fields, condense_water, remove_divergence
+from cloud_renderer import carry_fields, condense_water, drive_air, remove_divergence
 from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -177,28 +181,30 @@ def advance_until(
     *,
     atmosphere: Atmosphere,
     end_time: float,
+    drive: Drive | None = None,
 ) -> AirState:
-    """Take as many steps as it takes to land on `end_time`."""
+    """Take as many steps as it takes to land on `end_time`; without a `drive`, nothing feeds the air."""
     while state.time < end_time:
         time_step = compute_time_step(state, cell_width=atmosphere.cell_width)
         remaining_time = end_time - state.time
-        if remaining_time <= time_step * (1.0 + 1e-9):
-            final_state = advance_air(
-                state,
-                atmosphere=atmosphere,
-                time_step=remaining_time,
-            )
-            return AirState(
-                velocity=final_state.velocity,
-                liquid_theta=final_state.liquid_theta,
-                total_water=final_state.total_water,
-                time=end_time,
-            )
+        is_last_step = remaining_time <= time_step * (1.0 + 1e-9)
+        if is_last_step:
+            time_step = remaining_time
         state = advance_air(
             state,
             atmosphere=atmosphere,
             time_step=time_step,
         )
+        if drive is not None:
+            state = drive_air.apply_drive(
+                state,
+                drive=drive,
+                atmosphere=atmosphere,
+                time_step=time_step,
+            )
+        if is_last_step:
+            ## land exactly, whatever rounding did
+            return dataclasses.replace(state, time=end_time)
     return state
 
 
