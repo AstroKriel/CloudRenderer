@@ -16,7 +16,7 @@ dependencies = [
 
 ## personal libraries are pinned to a commit until their first tagged release
 [tool.uv.sources]
-hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "e5d68d70036863adeaf739d265e5c075bfb767cf" }
+hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "cd99ee2aad357047b2b473fb25dac59dacbe6e4c" }
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
 
 [build-system]
@@ -53,3 +53,4 @@ reportAny = "none"  # cascade from numpy reductions, which return Any
 reportUnusedCallResult = "none"  # tests call for the error that is raised, not the result
 reportUnknownMemberType = "none"  # cascade from untyped scipy and matplotlib members
 reportUnknownArgumentType = "none"  # cascade from `numpy.random.Generator.integers`
+reportImplicitStringConcatenation = "none"  # valid style for long error messages
