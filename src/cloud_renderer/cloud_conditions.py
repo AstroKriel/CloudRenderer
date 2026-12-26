@@ -1,0 +1,200 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from dataclasses import dataclass
+
+## third-party
+import numpy
+from hlidskjalf.scene_types import FloatArray
+
+## local
+from cloud_renderer import condense_water, make_atmospheres, remove_divergence, start_bubbles
+from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.start_bubbles import Bubble
+
+##
+## === CONDITIONS
+##
+
+
+@dataclass(frozen=True)
+class CloudConditions:
+    """
+    The physical conditions that a cloud grows in; what kind of cloud appears follows from them.
+
+    From the ground up, the air has a mixed layer, a layer that clouds grow through, and a warm lid. To change one condition of a type below, use `dataclasses.replace(TOWERS, wind_shear=0.004)`.
+
+    Fields
+    ---
+    - `surface_theta`, `surface_water`:
+        Potential temperature in K and vapour in kg per kg of air, both the same throughout the mixed layer. Together they set the height of the cloud base.
+
+    - `mixed_depth`:
+        How deep the layer that the sun has stirred is, in m.
+
+    - `theta_gradient`:
+        How quickly potential temperature rises with height above the mixed layer, in K/m. This is the stability of the air. Condensing warms rising cloud by just under 0.006 K/m, and by less where dry air mixes in. With a much smaller gradient, the cloud stays warmer than its surroundings and shoots up; with a larger one, it soon stops.
+
+    - `humidity`:
+        The relative humidity above the mixed layer, from 0 to 1. Dry air evaporates the edges of a cloud as it mixes in.
+
+    - `lid_height`, `lid_strength`:
+        Where a warm layer stops the clouds, in m, and how much warmer it is, in K.
+
+    - `wind_shear`:
+        How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
+
+    - `bubble`:
+        The warm air that sets the cloud off.
+    """
+
+    surface_theta: float = 299.0
+    surface_water: float = 14.5e-3
+    mixed_depth: float = 600.0
+    theta_gradient: float = 4.5e-3
+    humidity: float = 0.8
+    lid_height: float = 3000.0
+    lid_strength: float = 6.0
+    wind_shear: float = 0.0
+    surface_pressure: float = 101_500.0
+    bubble: Bubble = Bubble(
+        center_height=450.0,
+        radius=550.0,
+        extra_theta=0.8,
+        extra_water=1.2e-3,
+        unevenness=0.4,
+    )
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not 0.0 <= self.humidity < 1.0:
+            raise ValueError(f"`humidity` must be at least 0 and below 1; got {self.humidity}.")
+        if not 0.0 < self.mixed_depth < self.lid_height:
+            raise ValueError(
+                "`mixed_depth` must be above 0 and below `lid_height`;"
+                f" got {self.mixed_depth} and {self.lid_height}.",
+            )
+
+
+##
+## === TYPES OF CLOUD
+##
+
+## these differ only in how stable the air is; the values are chosen to look typical, not taken from soundings
+SMALL_PUFFS: CloudConditions = CloudConditions(theta_gradient=6.5e-3)  # cumulus humilis
+HEAPS: CloudConditions = CloudConditions(theta_gradient=4.5e-3)  # cumulus mediocris
+TOWERS: CloudConditions = CloudConditions(theta_gradient=3.0e-3)  # cumulus congestus
+
+CLOUD_TYPES: dict[str, CloudConditions] = {
+    "small_puffs": SMALL_PUFFS,
+    "heaps": HEAPS,
+    "towers": TOWERS,
+}
+
+##
+## === CONDITIONS TO AIR
+##
+
+LID_THICKNESS: float = 300.0
+
+
+def _compute_theta(
+    conditions: CloudConditions,
+    *,
+    heights: FloatArray,
+) -> FloatArray:
+    heights_above_mixed = numpy.maximum(heights - conditions.mixed_depth, 0.0)
+    lid_fractions = numpy.clip((heights - conditions.lid_height) / LID_THICKNESS, 0.0, 1.0)
+    return (
+        conditions.surface_theta + conditions.theta_gradient * heights_above_mixed +
+        conditions.lid_strength * lid_fractions
+    )
+
+
+def make_atmosphere(
+    conditions: CloudConditions,
+    *,
+    num_cells_z: int,
+    cell_width: float,
+) -> Atmosphere:
+    """Work out the still air for some conditions; raise if the air would already be cloudy before anything rises."""
+    heights = make_atmospheres.compute_layer_heights(
+        num_cells_z=num_cells_z,
+        cell_width=cell_width,
+    )
+    theta = _compute_theta(conditions, heights=heights)
+    ## vapour changes the pressure by so little that dry air is close enough for the humidity
+    dry_atmosphere = make_atmospheres.balance_atmosphere(
+        theta=theta,
+        total_water=numpy.zeros(num_cells_z),
+        surface_pressure=conditions.surface_pressure,
+        cell_width=cell_width,
+    )
+    saturation_water = numpy.array(
+        [
+            condense_water.compute_saturation_water(_temperature, _pressure)
+            for _temperature, _pressure in zip(
+                theta * dry_atmosphere.exner,
+                dry_atmosphere.pressure,
+                strict=True,
+            )
+        ],
+    )
+    total_water = numpy.where(
+        heights < conditions.mixed_depth,
+        conditions.surface_water,
+        numpy.minimum(conditions.humidity * saturation_water, conditions.surface_water),
+    )
+    is_cloudy = bool(numpy.any(total_water >= saturation_water))
+    if is_cloudy:
+        raise ValueError(
+            "the mixed layer is already cloudy at the top; lower `surface_water` or `mixed_depth`,"
+            " or raise `surface_theta`.",
+        )
+    return make_atmospheres.balance_atmosphere(
+        theta=theta,
+        total_water=total_water,
+        surface_pressure=conditions.surface_pressure,
+        cell_width=cell_width,
+    )
+
+
+def start_air(
+    conditions: CloudConditions,
+    *,
+    atmosphere: Atmosphere,
+    num_cells_x: int,
+    num_cells_y: int,
+    seed: int = 0,
+) -> AirState:
+    """Set the wind blowing, and put the warm bubble in the mixed layer."""
+    state = start_bubbles.start_bubble(
+        conditions.bubble,
+        atmosphere=atmosphere,
+        num_cells_x=num_cells_x,
+        num_cells_y=num_cells_y,
+        seed=seed,
+    )
+    wind = conditions.wind_shear * (atmosphere.heights - numpy.mean(atmosphere.heights))
+    return AirState(
+        velocity=remove_divergence.remove_divergence(
+            Velocity(
+                x_faces=state.velocity.x_faces + wind,
+                y_faces=state.velocity.y_faces,
+                z_faces=state.velocity.z_faces,
+            ),
+            cell_width=atmosphere.cell_width,
+        ),
+        liquid_theta=state.liquid_theta,
+        total_water=state.total_water,
+        time=state.time,
+    )
+
+
+## } MODULE
