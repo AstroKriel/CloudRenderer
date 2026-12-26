@@ -30,6 +30,11 @@ MIN_TRANSMITTANCE: float = 1e-3
 ## each further octave stands for light that has scattered more often: it is weaker, it has got deeper into
 ## the cloud, and it has forgotten more of the direction that it came from
 OCTAVE_FALLOFF: float = 0.5
+## how much weaker each octave is than the one before; chosen so that thick clouds come out about as bright, on
+## average, as in `traced_cloud.py`
+OCTAVE_STRENGTH: float = 0.7
+## the length of a step, as a fraction of a cell; longer steps show up as bands
+STEP_FRACTION: float = 0.5
 
 ##
 ## === COMPILED LOOPS
@@ -46,13 +51,28 @@ def _compute_sun_source(
     """Compute the fraction of sunlight that a point sends along the ray, per steradian."""
     sun_source = 0.0
     octave_factor = 1.0
+    octave_weight = 1.0
     for _ in range(num_octaves):
         sun_source += (
-            octave_factor * numpy.exp(-octave_factor * sun_depth) *
+            octave_weight * numpy.exp(-octave_factor * sun_depth) *
             compute_phases.compute_phase(cos_sun_angle, octave_factor * asymmetry)
         )
         octave_factor *= OCTAVE_FALLOFF
+        octave_weight *= OCTAVE_STRENGTH
     return sun_source
+
+
+@numba.njit(error_model="numpy")
+def _compute_diffuse_fraction(
+    optical_depth: float,
+    asymmetry: float,
+) -> float:
+    """
+    Compute the fraction of light that gets through a layer of cloud when it may scatter any number of times.
+
+    It falls far more slowly than the light that gets through untouched. Most scatterings barely turn the light, and nothing absorbs it, so it seeps through (the two-stream approximation).
+    """
+    return 1.0 / (1.0 + 0.75 * (1.0 - asymmetry) * optical_depth)
 
 
 @numba.njit(
@@ -66,14 +86,18 @@ def _march_rays(
     exit_distances: NDArray[numpy.float64],
     grids: CloudGrids,
     sun_depths: NDArray[numpy.float64],
+    sky_depths: NDArray[numpy.float64],
+    ground_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
     num_octaves: int,
+    has_skylight: bool,
 ) -> NDArray[numpy.float64]:
-    """Add up the sunlight that is scattered towards the viewer along each ray, front to back."""
+    """Add up the light that is scattered towards the viewer along each ray, front to back."""
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.zeros((num_rays, 3))
-    step_length = min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
+    step_length = STEP_FRACTION * min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
+    sky_color = shine_daylight.compute_mean_sky_color(light_params)
     for ray_index in numba.prange(num_rays):
         origin = (ray_origin[0], ray_origin[1], ray_origin[2])
         direction = (
@@ -89,6 +113,8 @@ def _march_rays(
         distance = enter_distances[ray_index]
         transmittance = 1.0
         scattered_sunlight = 0.0
+        scattered_skylight = 0.0
+        scattered_groundlight = 0.0
         while distance < exit_distances[ray_index] and transmittance > MIN_TRANSMITTANCE:
             point = prepare_grids.move_point(origin, direction, distance)
             clear_distance = prepare_grids.get_clear_distance(point, grids)
@@ -109,11 +135,20 @@ def _march_rays(
                 asymmetry,
                 num_octaves,
             )
+            if has_skylight:
+                ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
+                sky_depth = prepare_grids.interpolate_at_point(sky_depths, middle_point, grids)
+                ground_depth = prepare_grids.interpolate_at_point(ground_depths, middle_point, grids)
+                half_opacity = 0.5 * transmittance * step_opacity
+                scattered_skylight += half_opacity * _compute_diffuse_fraction(sky_depth, asymmetry)
+                scattered_groundlight += half_opacity * _compute_diffuse_fraction(ground_depth, asymmetry)
             transmittance *= 1.0 - step_opacity
         background_color = shine_daylight.compute_background_color(direction, light_params)
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = (
                 scattered_sunlight * light_params.colors[shine_daylight.SUN_ROW, channel_index] +
+                scattered_skylight * sky_color[channel_index] +
+                scattered_groundlight * light_params.colors[shine_daylight.GROUND_ROW, channel_index] +
                 transmittance * background_color[channel_index]
             )
     return ray_colors
@@ -138,12 +173,16 @@ class MarchedCloudScene:
 
     - `num_octaves`:
         1 for a single scattering, which is exact up to the size of the cells.
+
+    - `has_skylight`:
+        Whether light from the sky and the ground also brightens the cloud. Without it, the shaded side is almost black. It is worked out from how much cloud is straight above and below each point, which is another approximation.
     """
 
     cloud: Cloud
     daylight: Daylight = field(default_factory=Daylight)
     asymmetry: float = 0.85
     num_octaves: int = 1
+    has_skylight: bool = False
 
     def __post_init__(
         self,
@@ -165,6 +204,18 @@ class MarchedCloudScene:
     ) -> FloatArray:
         return prepare_grids.compute_depths_towards(self.daylight.sun_direction, self.grids)
 
+    @cached_property
+    def sky_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.grids)
+
+    @cached_property
+    def ground_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.grids)
+
     def compute_ray_colors(
         self,
         *,
@@ -184,9 +235,12 @@ class MarchedCloudScene:
             exit_distances=exit_distances,
             grids=self.grids,
             sun_depths=self.sun_depths,
+            sky_depths=self.sky_depths,
+            ground_depths=self.ground_depths,
             light_params=shine_daylight.make_light_params(self.daylight),
             asymmetry=self.asymmetry,
             num_octaves=self.num_octaves,
+            has_skylight=self.has_skylight,
         )
 
 

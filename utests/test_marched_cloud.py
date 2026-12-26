@@ -10,12 +10,14 @@ import unittest
 
 ## third-party
 import numpy
-from hlidskjalf.scene_types import Box
+from hlidskjalf import render_pictures
+from hlidskjalf.scene_types import Box, OrbitCamera
 
 ## local
 from cloud_renderer import compute_phases
 from cloud_renderer.cloud_types import Cloud, Daylight
 from cloud_renderer.marched_cloud import MarchedCloudScene
+from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
 ## === HELPERS
@@ -79,6 +81,48 @@ class TestMarchedCloudScene(unittest.TestCase):
             ray_directions=numpy.array([[1.0, 0.0, 0.0]]),
         )
         numpy.testing.assert_allclose(ray_colors[0], scene.daylight.horizon_color)
+
+    def test_quick_light_is_as_bright_as_accurate_light(
+        self,
+    ) -> None:
+        offsets = numpy.linspace(-1.0, 1.0, 24)
+        distances = numpy.sqrt(
+            offsets[:, numpy.newaxis, numpy.newaxis]**2 + offsets[numpy.newaxis, :, numpy.newaxis]**2 +
+            offsets[numpy.newaxis, numpy.newaxis, :]**2,
+        )
+        ## a ball with an optical depth of 32 through the middle
+        ball = Cloud(
+            extinctions=numpy.where(distances < 0.8, 0.4, 0.0),
+            box=CLOUD.box,
+        )
+        camera = OrbitCamera(
+            target=(0.0, 0.0, 50.0),
+            distance=300.0,
+            azimuth=0.3,
+            elevation=0.0,
+            field_of_view=0.2,
+            num_pixels_x=24,
+            num_pixels_z=24,
+        )
+        quick_picture = render_pictures.render_picture(
+            MarchedCloudScene(
+                cloud=ball,
+                num_octaves=8,
+                has_skylight=True,
+            ),
+            camera=camera,
+        )
+        accurate_picture = render_pictures.render_picture(
+            TracedCloudScene(ball),
+            camera=camera,
+            num_passes=60,
+        )
+        ## the quick light is a trick, so only the overall brightness has to agree
+        self.assertAlmostEqual(
+            float(numpy.mean(quick_picture)) / float(numpy.mean(accurate_picture)),
+            1.0,
+            delta=0.25,
+        )
 
     def test_negative_extinction_is_rejected(
         self,

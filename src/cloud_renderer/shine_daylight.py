@@ -79,6 +79,21 @@ def compute_background_color(
     )
 
 
+@numba.njit(error_model="numpy")
+def compute_mean_sky_color(
+    light_params: LightParams,
+) -> Vector:
+    """Average the colour of the sky over every direction above the horizon."""
+    colors = light_params.colors
+    ## equal steps in height on a sphere cover equal areas, so this is the mean of the weights above over heights 0 to 1
+    horizon_weight = (1.0 - numpy.exp(-SKY_FALLOFF)) / SKY_FALLOFF
+    return (
+        colors[ZENITH_ROW, 0] + horizon_weight * (colors[HORIZON_ROW, 0] - colors[ZENITH_ROW, 0]),
+        colors[ZENITH_ROW, 1] + horizon_weight * (colors[HORIZON_ROW, 1] - colors[ZENITH_ROW, 1]),
+        colors[ZENITH_ROW, 2] + horizon_weight * (colors[HORIZON_ROW, 2] - colors[ZENITH_ROW, 2]),
+    )
+
+
 ##
 ## === LIGHT TO SCREEN COLOURS
 ##
