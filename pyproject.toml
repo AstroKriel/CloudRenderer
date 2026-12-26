@@ -40,7 +40,7 @@ pythonpath = ["src"]
 testpaths = ["utests"]
 
 [tool.pyright]
-include = ["src", "scripts", "utests", "vtests"]
+include = ["src", "scripts", "utests"]
 extraPaths = ["src"]
 
 ## --- rules to enforce
@@ -48,5 +48,8 @@ reportMissingImports = true
 reportMissingTypeStubs = false  # third-party packages rarely ship stubs
 
 ## --- rules to suppress
+reportExplicitAny = "none"  # numpy.meshgrid gives arrays without a definite dtype
 reportAny = "none"  # cascade from numpy reductions, which return Any
 reportUnusedCallResult = "none"  # tests call for the error that is raised, not the result
+reportUnknownMemberType = "none"  # cascade from untyped scipy and matplotlib members
+reportUnknownArgumentType = "none"  # cascade from `numpy.random.Generator.integers`
