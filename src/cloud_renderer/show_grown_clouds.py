@@ -15,6 +15,7 @@ from hlidskjalf.scene_types import Box, FloatArray
 from cloud_renderer import make_atmospheres
 from cloud_renderer.cloud_types import Cloud, Daylight
 from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -24,6 +25,7 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 WATER_DENSITY: float = 1000.0  # kg/m^3
 ## less than this is haze that cannot be seen, in kg per kg of air
 MIN_CLOUD_WATER: float = 1e-5
+NUM_QUICK_OCTAVES: int = 8
 
 ##
 ## === APPEARANCE
@@ -54,6 +56,40 @@ class CloudAppearance:
 ##
 ## === WATER TO SCENE
 ##
+
+
+def round_off_sides(
+    cloud_water: FloatArray,
+    *,
+    num_edge_cells: int,
+) -> FloatArray:
+    """
+    Take water away near the sides, more of it the closer they are, so that no cloud ends in a flat wall.
+
+    A cloud that drifts out of one side comes back in at the other, so the picture would show it cut in two. Taking away the same amount from every cell at some distance wears a cloud down from its thin edges, as if it were evaporating.
+    """
+    num_cells_x, num_cells_y, _ = cloud_water.shape
+    if not 0 < num_edge_cells <= min(num_cells_x, num_cells_y) // 2:
+        raise ValueError(
+            f"`num_edge_cells` must be above 0 and at most half of the grid; got {num_edge_cells}.",
+        )
+    ## 1 at the sides, falling smoothly to 0 at `num_edge_cells` from them
+    side_weights = [
+        numpy.clip(
+            1.0 - (numpy.minimum(
+                numpy.arange(_num_cells),
+                numpy.arange(_num_cells)[::-1],
+            )) / num_edge_cells,
+            0.0,
+            1.0,
+        )**2 for _num_cells in (num_cells_x, num_cells_y)
+    ]
+    weights = numpy.maximum(
+        side_weights[0][:, numpy.newaxis],
+        side_weights[1][numpy.newaxis, :],
+    )
+    removed_water = float(numpy.max(cloud_water)) * weights[:, :, numpy.newaxis]
+    return numpy.maximum(cloud_water - removed_water, 0.0)
 
 
 def make_cloud(
@@ -95,6 +131,25 @@ def make_scene(
             droplet_radius=appearance.droplet_radius,
         ),
         daylight=appearance.daylight,
+    )
+
+
+def make_quick_scene(
+    cloud_water: FloatArray,
+    *,
+    atmosphere: Atmosphere,
+    appearance: CloudAppearance,
+) -> MarchedCloudScene:
+    """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated."""
+    return MarchedCloudScene(
+        cloud=make_cloud(
+            cloud_water,
+            atmosphere=atmosphere,
+            droplet_radius=appearance.droplet_radius,
+        ),
+        daylight=appearance.daylight,
+        num_octaves=NUM_QUICK_OCTAVES,
+        has_skylight=True,
     )
 
 
