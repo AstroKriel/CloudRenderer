@@ -65,38 +65,38 @@ class Cloud:
 
 
 @dataclass(frozen=True)
-class Daylight:
+class Lighting:
     """
-    The sun, the sky, and the ground; colours are red, green, and blue, and may be brighter than 1.
+    What lights the scene: a distant light source such as the sun, the sky, and the ground. Colours are red, green, and blue, and may be brighter than 1.
 
     Fields
     ---
-    - `sun_azimuth`, `sun_elevation`:
-        Where the sun is, in radians. Azimuth is measured anticlockwise from +x, seen from above.
+    - `light_azimuth`, `light_elevation`:
+        Where the light source is, in radians. Azimuth is measured anticlockwise from +x, seen from above.
 
-    - `sun_color`:
-        The power that arrives from the sun, per area facing it.
+    - `light_color`:
+        The power that arrives from the light source, per area facing it.
 
     - `zenith_color`, `horizon_color`, `ground_color`:
         How bright each direction looks.
     """
 
-    sun_azimuth: float = -2.6
-    sun_elevation: float = 0.6
-    sun_color: Vector = (3.2, 3.0, 2.7)
+    light_azimuth: float = -2.6
+    light_elevation: float = 0.6
+    light_color: Vector = (3.2, 3.0, 2.7)
     zenith_color: Vector = (0.07, 0.17, 0.42)
     horizon_color: Vector = (0.43, 0.57, 0.75)
     ground_color: Vector = (0.06, 0.09, 0.12)
 
     @property
-    def sun_direction(
+    def light_direction(
         self,
     ) -> Vector:
-        """The unit vector towards the sun."""
+        """The unit vector towards the light source."""
         return (
-            math.cos(self.sun_elevation) * math.cos(self.sun_azimuth),
-            math.cos(self.sun_elevation) * math.sin(self.sun_azimuth),
-            math.sin(self.sun_elevation),
+            math.cos(self.light_elevation) * math.cos(self.light_azimuth),
+            math.cos(self.light_elevation) * math.sin(self.light_azimuth),
+            math.sin(self.light_elevation),
         )
 
 

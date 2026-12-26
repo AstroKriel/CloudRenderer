@@ -15,7 +15,7 @@ from hlidskjalf.scene_types import OrbitCamera
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_noise_clouds, shine_daylight, traced_cloud
+from cloud_renderer import make_noise_clouds, shine_light, traced_cloud
 
 ##
 ## === GLOBAL PARAMS
@@ -48,7 +48,7 @@ def main() -> None:
             num_pixels_z=600,
         ),
         num_passes=NUM_PASSES,
-        display_fn=shine_daylight.convert_to_colors,
+        display_fn=shine_light.convert_to_colors,
         title="cumulus",
     )
     viewer.run()

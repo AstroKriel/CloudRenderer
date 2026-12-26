@@ -162,7 +162,7 @@ def compute_depths_towards(
     """
     Compute the optical depth from each cell centre to the edge of the grid, along one direction.
 
-    Every ray needs to know how much sunlight reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the sun from every point.
+    Every ray needs to know how much light from the source reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the source from every point.
     """
     num_cells_x, num_cells_y, num_cells_z = grids.extinctions.shape
     step_length = min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)

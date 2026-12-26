@@ -1,0 +1,114 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import contextlib
+import inspect
+import io
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+## personal
+from huginn import manage_cli, manage_log
+
+## local
+from cloud_renderer import cloud_conditions, user_interface
+from cloud_renderer.commands import grow_cloud, view_cloud
+
+##
+## === HELPERS
+##
+
+
+def run_tool(
+    *argv: str,
+) -> str:
+    """Run the tool, and return everything it prints."""
+    output = io.StringIO()
+    manage_log.set_log_file_path(log_file_path=None)
+    with (
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+            contextlib.suppress(SystemExit),
+    ):
+        manage_cli.run_cli(
+            command_line_tool=user_interface.COMMAND_LINE_TOOL,
+            argv=argv,
+        )
+    return output.getvalue()
+
+
+##
+## === TEST SUITE
+##
+
+
+class TestUserInterface(unittest.TestCase):
+
+    def test_every_cmd_fn_takes_exactly_its_args(
+        self,
+    ) -> None:
+        for cmd in user_interface.COMMAND_LINE_TOOL.all_cmds:
+            fn_param_names = set(inspect.signature(cmd.fn).parameters)
+            self.assertEqual(fn_param_names, {_arg.param_name for _arg in cmd.args}, cmd.name)
+
+    def test_help_lists_every_cloud_type(
+        self,
+    ) -> None:
+        for cmd_name in ("view-scene", "grow-cloud"):
+            help_text = run_tool(cmd_name, "--help")
+            for cloud_type in cloud_conditions.CLOUD_TYPES:
+                self.assertIn(cloud_type, help_text)
+
+    def test_wrong_name_lists_the_options(
+        self,
+    ) -> None:
+        output = run_tool("grow-cloud", "--cloud-type", "tower")
+        self.assertIn("cloud type must be one of small_puffs, heaps, towers; got `tower`.", output)
+
+    def test_missing_file_is_rejected(
+        self,
+    ) -> None:
+        output = run_tool("view-cloud", "--file-path", "nowhere.npz")
+        self.assertIn("got `nowhere.npz`.", output)
+
+    def test_grown_cloud_can_be_loaded_again(
+        self,
+    ) -> None:
+        with (
+                tempfile.TemporaryDirectory() as temporary_dir,
+                contextlib.chdir(temporary_dir),
+                mock.patch.multiple(
+                    grow_cloud,
+                    CELL_WIDTH=200.0,
+                    NUM_CELLS_X=8,
+                    NUM_CELLS_Z=16,
+                    NUM_MINUTES=2,
+                ),
+        ):
+            run_tool("--dry-run", "grow-cloud", "--cloud-type", "heaps")
+            self.assertEqual(list(Path(temporary_dir).iterdir()), [])
+            run_tool("grow-cloud", "--cloud-type", "heaps")
+            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=heaps"
+            file_paths = sorted(output_dir.iterdir())
+            self.assertEqual(
+                [_file_path.name for _file_path in file_paths],
+                ["cloud_01min.npz", "cloud_02min.npz"],
+            )
+            scene = view_cloud.load_scene(file_paths[-1])
+            self.assertEqual(scene.cloud.extinctions.shape, (8, 8, 16))
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST

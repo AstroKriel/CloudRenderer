@@ -13,7 +13,7 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import make_atmospheres
-from cloud_renderer.cloud_types import Cloud, Daylight
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.traced_cloud import TracedCloudScene
@@ -44,7 +44,7 @@ class CloudAppearance:
     """
 
     droplet_radius: float = 10.0e-6
-    daylight: Daylight = field(default_factory=Daylight)
+    lighting: Lighting = field(default_factory=Lighting)
 
     def __post_init__(
         self,
@@ -130,7 +130,7 @@ def make_scene(
             atmosphere=atmosphere,
             droplet_radius=appearance.droplet_radius,
         ),
-        daylight=appearance.daylight,
+        lighting=appearance.lighting,
     )
 
 
@@ -147,7 +147,7 @@ def make_quick_scene(
             atmosphere=atmosphere,
             droplet_radius=appearance.droplet_radius,
         ),
-        daylight=appearance.daylight,
+        lighting=appearance.lighting,
         num_octaves=NUM_QUICK_OCTAVES,
         has_skylight=True,
     )

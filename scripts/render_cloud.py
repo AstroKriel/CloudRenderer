@@ -18,7 +18,7 @@ from hlidskjalf.scene_types import OrbitCamera, Scene
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_noise_clouds, marched_cloud, shine_daylight, traced_cloud
+from cloud_renderer import make_noise_clouds, marched_cloud, shine_light, traced_cloud
 
 ##
 ## === GLOBAL PARAMS
@@ -60,7 +60,7 @@ def main() -> None:
             num_passes=num_passes,
         )
         render_pictures.save_picture(
-            shine_daylight.convert_to_colors(light),
+            shine_light.convert_to_colors(light),
             file_path=OUTPUT_DIR / f"cumulus_{name}.png",
         )
     manage_log.log_outcome(
