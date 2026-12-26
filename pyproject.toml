@@ -1,0 +1,52 @@
+[project]
+name = "cloud_renderer"
+version = "0.1.0"
+description = "Render clouds that evolve, to learn about light and cloud dynamics."
+readme = "README.md"
+authors = [{ name = "Neco Kriel", email = "necokriel@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = [
+  "hlidskjalf",
+  "huginn",
+  "numba>=0.68.1",
+  "matplotlib>=3.10",
+  "numpy>=2.2",
+  "scipy>=1.15",
+]
+
+## personal libraries are pinned to a commit until their first tagged release
+[tool.uv.sources]
+hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "e5d68d70036863adeaf739d265e5c075bfb767cf" }
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+sources = ["src"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cloud_renderer"]
+
+[dependency-groups]
+dev = [
+  "basedpyright>=1.0",
+  "pytest>=9.0.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["utests"]
+
+[tool.pyright]
+include = ["src", "scripts", "utests", "vtests"]
+extraPaths = ["src"]
+
+## --- rules to enforce
+reportMissingImports = true
+reportMissingTypeStubs = false  # third-party packages rarely ship stubs
+
+## --- rules to suppress
+reportAny = "none"  # cascade from numpy reductions, which return Any
+reportUnusedCallResult = "none"  # tests call for the error that is raised, not the result
