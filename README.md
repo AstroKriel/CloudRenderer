@@ -1,4 +1,4 @@
-# CloudRenderer (`cloud_renderer`)
+# CloudRenderer
 
 This project grows clouds and renders them, to learn how air and light behave inside one. The ground warms and moistens the air, the air rises and cools, and clouds form and vanish by themselves. It is a hobby project, not a weather forecast.
 
