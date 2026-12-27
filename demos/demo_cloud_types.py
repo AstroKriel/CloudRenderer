@@ -2,7 +2,7 @@
 """
 Let the ground warm the air until clouds form by themselves, and save an animation for each type of cloud.
 
-Run it with `uv run demos/demo_cloud_types.py`; the animations are saved next to it. It takes a few minutes. To make the animations in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about five minutes.
+Run it with `uv run demos/demo_cloud_types.py`; the animations are saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes too.
 """
 
 ##
@@ -33,8 +33,8 @@ from cloud_renderer.cloud_conditions import CloudConditions
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 CELL_WIDTH: float = 64.0 if SAVE_TO_GALLERY else 100.0
-## the types that README.md shows
-GALLERY_TYPES: tuple[str, ...] = ("small_puffs", "heaps")
+## the type that README.md shows
+GALLERY_TYPE: str = "small_puffs"
 NUM_PIXELS_X: int = 480 if SAVE_TO_GALLERY else 320
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
 SCENE_WIDTH: float = 6400.0
@@ -113,7 +113,7 @@ def render_frames(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    cloud_types = GALLERY_TYPES if SAVE_TO_GALLERY else tuple(cloud_conditions.CLOUD_TYPES)
+    cloud_types = (GALLERY_TYPE,) if SAVE_TO_GALLERY else tuple(cloud_conditions.CLOUD_TYPES)
     for cloud_type in cloud_types:
         manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}")
         frames = render_frames(cloud_conditions.CLOUD_TYPES[cloud_type])
