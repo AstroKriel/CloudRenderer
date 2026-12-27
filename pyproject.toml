@@ -19,7 +19,7 @@ cloud_renderer = "cloud_renderer.user_interface:main"
 
 ## personal libraries are pinned to a commit until their first tagged release
 [tool.uv.sources]
-hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "7d6e2fa8d3c7c9d5c2a117fc7e768a2cde8a9422" }
+hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "7965180b8b21b5d1f66898ef120e40b6ab4506f2" }
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "03b5b1a4bbee4771d985cd5d5de55309b5e18615" }
 
 [build-system]
