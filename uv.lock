@@ -23,7 +23,7 @@ name = "cloud-renderer"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "hlidskjalf" },
+    { name = "hlidskjalf", extra = ["interactive"] },
     { name = "huginn" },
     { name = "matplotlib" },
     { name = "numba" },
@@ -42,7 +42,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "hlidskjalf", git = "https://github.com/AstroKriel/SceneRenderer.git?rev=7965180b8b21b5d1f66898ef120e40b6ab4506f2" },
+    { name = "hlidskjalf", extras = ["interactive"], git = "https://github.com/AstroKriel/SceneRenderer.git?rev=f33b79b46dfd2677768a41de020b8e0105559447" },
     { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=03b5b1a4bbee4771d985cd5d5de55309b5e18615" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "numba", specifier = ">=0.68.1" },
@@ -318,12 +318,16 @@ wheels = [
 [[package]]
 name = "hlidskjalf"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/SceneRenderer.git?rev=7965180b8b21b5d1f66898ef120e40b6ab4506f2#7965180b8b21b5d1f66898ef120e40b6ab4506f2" }
+source = { git = "https://github.com/AstroKriel/SceneRenderer.git?rev=f33b79b46dfd2677768a41de020b8e0105559447#f33b79b46dfd2677768a41de020b8e0105559447" }
 dependencies = [
     { name = "matplotlib" },
     { name = "numba" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+
+[package.optional-dependencies]
+interactive = [
     { name = "pygame-ce" },
 ]
 
