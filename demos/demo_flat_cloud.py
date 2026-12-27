@@ -2,7 +2,7 @@
 """
 Let a warm, moist bubble rise in two dimensions, and save pictures of its water as cloud forms.
 
-Run it with `uv run scripts/grow_flat_cloud.py`. It takes about ten seconds.
+Run it with `uv run demos/demo_flat_cloud.py`; the picture is saved next to it. It takes about ten seconds.
 """
 
 ##
@@ -29,7 +29,7 @@ CELL_WIDTH: float = 25.0
 NUM_CELLS_X: int = 256
 NUM_CELLS_Z: int = 120
 PICTURE_TIMES: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)
-FIGURE_PATH: Path = Path(__file__).parent.parent / "figures" / "flat_cloud.png"
+FIGURE_PATH: Path = Path(__file__).parent / "flat_cloud.png"
 
 ##
 ## === PROGRAM MAIN
@@ -94,7 +94,6 @@ def main() -> None:
         axs[1, time_index].set_xlabel("x (km)")
     for row_index in range(2):
         axs[row_index, 0].set_ylabel("height (km)")
-    FIGURE_PATH.parent.mkdir(exist_ok=True)
     fig.savefig(FIGURE_PATH, dpi=150)
     mpl_plot.close(fig)
     manage_log.log_outcome(

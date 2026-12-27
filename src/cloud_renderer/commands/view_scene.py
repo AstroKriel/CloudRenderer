@@ -78,7 +78,7 @@ def view_scene(
                 target=(0.0, 0.0, 0.4 * PLAN.num_cells_z * PLAN.cell_width),
                 distance=1.6 * PLAN.num_cells_x * PLAN.cell_width,
                 azimuth=0.3,
-                elevation=-0.1,
+                elevation=-0.25,
                 field_of_view=0.6,
                 num_pixels_x=800,
                 num_pixels_z=600,

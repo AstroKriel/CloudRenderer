@@ -1,8 +1,20 @@
 # CloudRenderer (`cloud_renderer`)
 
-This project grows clouds and renders them, to learn how light and air behave inside one. It is a hobby project, not a weather forecast.
+This project grows clouds and renders them, to learn how air and light behave inside one. The ground warms and moistens the air, the air rises and cools, and clouds form and vanish by themselves. It is a hobby project, not a weather forecast.
 
-The camera, the window, and saving pictures come from [`hlidskjalf`](https://github.com/AstroKriel/SceneRenderer).
+A single tower, grown from a bubble of warm, moist air:
+
+| 6 minutes | 9 minutes | 13 minutes |
+|---|---|---|
+| ![a tower after 6 minutes](./gallery/tower_06min.png) | ![after 9 minutes](./gallery/tower_09min.png) | ![after 13 minutes](./gallery/tower_13min.png) |
+
+Fifty minutes of small puffs, which form and vanish above warm ground:
+
+<p align="center">
+  <img src="./gallery/type_small_puffs.gif" width="80%" alt="Small puffs of cloud forming and vanishing">
+</p>
+
+---
 
 ## Getting set up
 
@@ -26,23 +38,22 @@ The cloud type is `small_puffs`, `heaps`, or `towers`, and is towers if you leav
 
 Everything else is set in the code. The size of the grid and of the window are at the top of each file in `commands/`, or in the call that opens the window.
 
-Some experiments are scripts of their own. Open a window on a cumulus made from noise; drag to rotate, scroll to zoom, and press escape to stop:
+The demos save their figures next to themselves, where git ignores them:
+
+| Demo | What it shows |
+|---|---|
+| `demo_growing_tower.py` | one tower, at three moments of its life |
+| `demo_cloud_types.py` | an animation of each type of cloud |
+| `demo_light.py` | one cloud, lit by light that scatters once, by a quick imitation, and by light that scatters freely |
+| `demo_flat_cloud.py` | how water moves and condenses in a warm bubble, in two dimensions |
+| `demo_noise_cloud.py` | a window on a cumulus made from noise |
 
 ```bash
-uv run scripts/view_cloud.py
+uv run demos/demo_growing_tower.py
+uv run demos/demo_cloud_types.py
 ```
 
-Save pictures of it to `figures/`:
-
-```bash
-uv run scripts/render_cloud.py
-```
-
-Let a warm bubble rise in two dimensions, and save how its water moves and condenses:
-
-```bash
-uv run scripts/grow_flat_cloud.py
-```
+To renew the figures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_growing_tower.py` and `demo_cloud_types.py`, and run them again. The cells are then finer and the pictures larger.
 
 Run the unit tests:
 
@@ -58,6 +69,8 @@ uv run vtests/test_steady_vortices.py  # air that should not change
 uv run vtests/test_gravity_waves.py  # air that bobs up and down
 ```
 
+---
+
 ## Types of cloud
 
 A type is an instance of `CloudConditions`, which holds the physical conditions that a cloud grows in. To change one condition, copy a type:
@@ -68,7 +81,13 @@ leaning_towers = dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.004)
 
 What changes only the picture, such as the size of the droplets or the place of the light source, is in `CloudAppearance`. Trying other values of those needs no new simulation.
 
+The colours of the sky are in `Lighting`: blue overhead, fading to almost white at the horizon. Haze hides the ground, but light from it still reaches the clouds.
+
+---
+
 ## How it works
+
+The camera, the window, and saving pictures come from [`hlidskjalf`](https://github.com/AstroKriel/SceneRenderer).
 
 Light:
 
@@ -90,6 +109,8 @@ Air:
 - `drive_air.py` warms and moistens the air from the ground, and slowly pulls it back to the weather it started with, so that clouds keep forming.
 - `show_grown_clouds.py` turns liquid water into something that scatters light.
 - `grow_in_background.py` keeps the air moving in another process, so that the window never waits for it.
+
+---
 
 ## License
 

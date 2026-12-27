@@ -77,15 +77,18 @@ class Lighting:
     - `light_color`:
         The power that arrives from the light source, per area facing it.
 
-    - `zenith_color`, `horizon_color`, `ground_color`:
-        How bright each direction looks.
+    - `zenith_color`, `horizon_color`:
+        How bright the sky looks. Near the horizon it is almost white, but blue enough for a white cloud to stand out.
+
+    - `ground_color`:
+        The light that comes up from the ground onto the clouds. The ground itself is hidden by haze.
     """
 
     light_azimuth: float = -2.6
     light_elevation: float = 0.6
-    light_color: Vector = (3.2, 3.0, 2.7)
-    zenith_color: Vector = (0.07, 0.17, 0.42)
-    horizon_color: Vector = (0.43, 0.57, 0.75)
+    light_color: Vector = (5.0, 4.7, 4.2)
+    zenith_color: Vector = (0.03, 0.12, 0.42)
+    horizon_color: Vector = (0.60, 0.75, 0.95)
     ground_color: Vector = (0.06, 0.09, 0.12)
 
     @property

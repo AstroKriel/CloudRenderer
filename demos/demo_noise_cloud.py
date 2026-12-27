@@ -2,7 +2,7 @@
 """
 Open a window on a cumulus made from noise; drag to rotate it, scroll to zoom, and press escape to stop.
 
-Run it with `uv run scripts/view_cloud.py`. It starts noisy, and clears up while the mouse rests.
+Run it with `uv run demos/demo_noise_cloud.py`. It starts noisy, and clears up while the mouse rests.
 """
 
 ##
@@ -42,7 +42,7 @@ def main() -> None:
             target=(0.0, 0.0, 1150.0),
             distance=4200.0,
             azimuth=0.3,
-            elevation=-0.15,
+            elevation=-0.25,
             field_of_view=0.6,
             num_pixels_x=800,
             num_pixels_z=600,

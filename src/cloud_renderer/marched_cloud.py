@@ -238,7 +238,7 @@ def _march_rays(
                 scattered_skylight += half_opacity * _compute_diffuse_fraction(sky_depth, asymmetry)
                 scattered_groundlight += half_opacity * _compute_diffuse_fraction(ground_depth, asymmetry)
             transmittance *= 1.0 - step_opacity
-        background_color = shine_light.compute_background_color(direction, light_params)
+        background_color = shine_light.compute_visible_color(direction, light_params)
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = (
                 scattered_direct_light * light_params.colors[shine_light.LIGHT_ROW, channel_index] +

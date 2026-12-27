@@ -63,11 +63,11 @@ def make_light_params(
 
 
 @numba.njit(error_model="numpy")
-def compute_background_color(
+def compute_surrounding_color(
     direction: Vector,
     light_params: LightParams,
 ) -> Vector:
-    """Compute the colour of the sky or the ground in one direction; the disc of the light source is left out."""
+    """Compute the light that reaches a cloud from the sky or the ground in one direction, without the light source."""
     colors = light_params.colors
     if direction[2] < 0.0:
         return (colors[GROUND_ROW, 0], colors[GROUND_ROW, 1], colors[GROUND_ROW, 2])
@@ -76,6 +76,22 @@ def compute_background_color(
         colors[ZENITH_ROW, 0] + horizon_weight * (colors[HORIZON_ROW, 0] - colors[ZENITH_ROW, 0]),
         colors[ZENITH_ROW, 1] + horizon_weight * (colors[HORIZON_ROW, 1] - colors[ZENITH_ROW, 1]),
         colors[ZENITH_ROW, 2] + horizon_weight * (colors[HORIZON_ROW, 2] - colors[ZENITH_ROW, 2]),
+    )
+
+
+@numba.njit(error_model="numpy")
+def compute_visible_color(
+    direction: Vector,
+    light_params: LightParams,
+) -> Vector:
+    """
+    Compute what is seen behind the clouds in one direction; the disc of the light source is left out.
+
+    Haze hides the ground, so every direction below the horizon has the colour of the horizon.
+    """
+    return compute_surrounding_color(
+        (direction[0], direction[1], max(direction[2], 0.0)),
+        light_params,
     )
 
 

@@ -35,6 +35,7 @@ packages = ["src/cloud_renderer"]
 [dependency-groups]
 dev = [
   "basedpyright>=1.0",
+  "pillow>=13.0.0",
   "pytest>=9.0.2",
 ]
 
@@ -43,7 +44,7 @@ pythonpath = ["src"]
 testpaths = ["utests"]
 
 [tool.pyright]
-include = ["src", "scripts", "utests", "vtests"]
+include = ["src", "demos", "utests", "vtests"]
 extraPaths = ["src"]
 
 ## --- rules to enforce

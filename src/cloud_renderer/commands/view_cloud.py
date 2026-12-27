@@ -61,7 +61,7 @@ def view_cloud(
             target=(0.0, 0.0, 0.5 * scene.cloud.box.upper_corner[2]),
             distance=7000.0,
             azimuth=0.3,
-            elevation=-0.15,
+            elevation=-0.25,
             field_of_view=0.6,
             num_pixels_x=800,
             num_pixels_z=600,
