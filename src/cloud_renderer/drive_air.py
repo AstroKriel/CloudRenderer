@@ -14,6 +14,7 @@ from hlidskjalf.scene_types import FloatArray
 ## local
 from cloud_renderer import condense_water, make_atmospheres
 from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -58,14 +59,23 @@ class Drive:
 
 
 def _pull_layer_means(
-    values: FloatArray,
+    values: AirArray,
     *,
     target_means: FloatArray | float,
     fraction: float,
-) -> FloatArray:
+) -> AirArray:
     """Shift each layer as a whole, so that its mean moves by `fraction` of the way to the target."""
-    layer_means = numpy.mean(values, axis=(0, 1))
-    return values + fraction * (target_means - layer_means)
+    ## add up with 64-bit numbers, because rounding errors pile up in the sum over a whole layer
+    layer_means = numpy.mean(
+        values,
+        axis=(0, 1),
+        dtype=numpy.float64,
+    )
+    shifts = numpy.asarray(
+        fraction * (target_means - layer_means),
+        dtype=values.dtype,
+    )
+    return values + shifts
 
 
 def apply_drive(

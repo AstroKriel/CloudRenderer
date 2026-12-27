@@ -129,7 +129,7 @@ def _grow_forever(
         frames.put(
             CloudFrame(
                 time=state.time,
-                cloud_water=cloud_water,
+                cloud_water=cloud_water.astype(numpy.float64),  # which is what pictures are drawn with
             ),
         )
 

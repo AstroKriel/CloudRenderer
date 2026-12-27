@@ -11,11 +11,10 @@ import functools
 import numba
 import numpy
 import scipy.fft as scipy_fft
-from hlidskjalf.scene_types import FloatArray
-from numpy.typing import NDArray
 
 ## local
 from cloud_renderer.air_types import Velocity
+from cloud_renderer.grid_types import AirArray
 
 ##
 ## === PRESSURE
@@ -27,7 +26,7 @@ def _compute_wave_factors(
     num_cells: tuple[int, int, int],
     *,
     cell_width: float,
-) -> FloatArray:
+) -> AirArray:
     """Compute what taking differences of differences multiplies each wave by; remembered, since every step needs it."""
     num_cells_x, num_cells_y, num_cells_z = num_cells
     ## the waves along x are those of a real field, so half of them say it all
@@ -50,17 +49,18 @@ def _compute_wave_factors(
     cache=True,  # safe here, see `combine_grids.py`
 )
 def _push_air(
-    x_faces: NDArray[numpy.float64],
-    y_faces: NDArray[numpy.float64],
-    z_faces: NDArray[numpy.float64],
-    potential: NDArray[numpy.float64],
+    x_faces: AirArray,
+    y_faces: AirArray,
+    z_faces: AirArray,
+    potential: AirArray,
     cell_width: float,
-) -> tuple[NDArray[numpy.float64], NDArray[numpy.float64], NDArray[numpy.float64]]:
+) -> tuple[AirArray, AirArray, AirArray]:
     """Subtract the slope of the potential from the flow through each face."""
     num_cells_x, num_cells_y, num_cells_z = potential.shape
     new_x_faces = numpy.empty_like(x_faces)
     new_y_faces = numpy.empty_like(y_faces)
     new_z_faces = numpy.empty_like(z_faces)
+    typed_width = potential.dtype.type(cell_width)
     for index_x in numba.prange(num_cells_x):
         left_x = index_x - 1
         for index_y in range(num_cells_y):
@@ -72,25 +72,25 @@ def _push_air(
                 value = potential[index_x, index_y, index_z]
                 new_x_faces[index_x, index_y, index_z] = (
                     x_faces[index_x, index_y, index_z] -
-                    (value - potential[left_x, index_y, index_z]) / cell_width
+                    (value - potential[left_x, index_y, index_z]) / typed_width
                 )
                 new_y_faces[index_x, index_y, index_z] = (
                     y_faces[index_x, index_y, index_z] -
-                    (value - potential[index_x, left_y, index_z]) / cell_width
+                    (value - potential[index_x, left_y, index_z]) / typed_width
                 )
                 if index_z > 0:
                     new_z_faces[index_x, index_y, index_z] = (
                         z_faces[index_x, index_y, index_z] -
-                        (value - potential[index_x, index_y, index_z - 1]) / cell_width
+                        (value - potential[index_x, index_y, index_z - 1]) / typed_width
                     )
     return new_x_faces, new_y_faces, new_z_faces
 
 
 def _solve_poisson(
-    source: FloatArray,
+    source: AirArray,
     *,
     cell_width: float,
-) -> FloatArray:
+) -> AirArray:
     """
     Find the field whose differences of differences equal `source`; its mean is zero.
 
@@ -116,7 +116,7 @@ def _solve_poisson(
     wave_factors = _compute_wave_factors((num_cells_x, num_cells_y, num_cells_z), cell_width=cell_width)
     solution = numpy.asarray(
         scipy_fft.irfft2(
-            source_waves / wave_factors,
+            source_waves / wave_factors.astype(source.dtype),
             s=(num_cells_y, num_cells_x),
             axes=(1, 0),
             workers=-1,

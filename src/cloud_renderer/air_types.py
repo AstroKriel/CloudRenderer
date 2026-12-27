@@ -9,10 +9,10 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
-from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer import combine_grids
+from cloud_renderer.grid_types import AirArray
 
 ##
 ## === VELOCITY
@@ -35,14 +35,14 @@ class Velocity:
         Shape (num_cells_x, num_cells_y, num_cells_z + 1); zero at the ground and at the lid.
     """
 
-    x_faces: FloatArray
-    y_faces: FloatArray
-    z_faces: FloatArray
+    x_faces: AirArray
+    y_faces: AirArray
+    z_faces: AirArray
 
     def compute_divergence(
         self,
         cell_width: float,
-    ) -> FloatArray:
+    ) -> AirArray:
         """Compute how much more air leaves each cell than enters it, per volume, in 1/s."""
         return combine_grids.compute_net_outflow(
             x_faces=self.x_faces,
@@ -74,6 +74,8 @@ class AirState:
     """
     The air at one time, on a grid of cubic cells; a grid that is one cell deep in y is two-dimensional.
 
+    All grids should hold the same type of number. The simulation then computes with that type, and the next state holds it too.
+
     Fields
     ---
     - `liquid_theta`:
@@ -87,9 +89,25 @@ class AirState:
     """
 
     velocity: Velocity
-    liquid_theta: FloatArray
-    total_water: FloatArray
+    liquid_theta: AirArray
+    total_water: AirArray
     time: float
+
+    def convert_to(
+        self,
+        number_type: type[numpy.float32] | type[numpy.float64],
+    ) -> "AirState":
+        """Store every grid with 32-bit or 64-bit numbers; `time` stays as it is."""
+        return AirState(
+            velocity=Velocity(
+                x_faces=self.velocity.x_faces.astype(number_type),
+                y_faces=self.velocity.y_faces.astype(number_type),
+                z_faces=self.velocity.z_faces.astype(number_type),
+            ),
+            liquid_theta=self.liquid_theta.astype(number_type),
+            total_water=self.total_water.astype(number_type),
+            time=self.time,
+        )
 
 
 ## } MODULE
