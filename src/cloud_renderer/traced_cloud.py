@@ -75,7 +75,11 @@ def _trace_path(
     for scattering_index in range(max_scatterings + 1):
         point, is_scattered = _find_scattering(point, direction, grids, max_extinction)
         if not is_scattered:
-            background_color = shine_light.compute_background_color(direction, light_params)
+            ## a path that never met a droplet is looking straight past the cloud
+            if scattering_index == 0:
+                background_color = shine_light.compute_visible_color(direction, light_params)
+            else:
+                background_color = shine_light.compute_surrounding_color(direction, light_params)
             break
         if scattering_index == max_scatterings:
             break
@@ -138,7 +142,7 @@ def _trace_rays(
                 max_scatterings,
             )
         else:
-            ray_color = shine_light.compute_background_color(direction, light_params)
+            ray_color = shine_light.compute_visible_color(direction, light_params)
         ray_colors[ray_index, 0] = ray_color[0]
         ray_colors[ray_index, 1] = ray_color[1]
         ray_colors[ray_index, 2] = ray_color[2]

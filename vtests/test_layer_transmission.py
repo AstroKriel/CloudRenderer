@@ -56,7 +56,7 @@ class TestLayerTransmission:
         self,
         optical_depth: float,
     ) -> tuple[float, float]:
-        """Look down through a layer at bright ground under a black sky; return the brightness and its uncertainty."""
+        """Look up through a layer at a bright sky over black ground; return the brightness and its uncertainty."""
         ## wide enough that almost no path leaves through the sides
         half_width = 20.0 * optical_depth
         scene = TracedCloudScene(
@@ -69,16 +69,16 @@ class TestLayerTransmission:
             ),
             lighting=Lighting(
                 light_color=(0.0, 0.0, 0.0),
-                zenith_color=(0.0, 0.0, 0.0),
-                horizon_color=(0.0, 0.0, 0.0),
-                ground_color=(1.0, 1.0, 1.0),
+                zenith_color=(1.0, 1.0, 1.0),
+                horizon_color=(1.0, 1.0, 1.0),
+                ground_color=(0.0, 0.0, 0.0),
             ),
             asymmetry=0.0,
             max_scatterings=100_000,
         )
         ray_colors = scene.compute_ray_colors(
-            ray_origin=numpy.array([0.0, 0.0, 2.0 * optical_depth]),
-            ray_directions=numpy.tile([0.0, 0.0, -1.0], (self.num_paths, 1)),
+            ray_origin=numpy.array([0.0, 0.0, -optical_depth]),
+            ray_directions=numpy.tile([0.0, 0.0, 1.0], (self.num_paths, 1)),
         )
         transmission = float(numpy.mean(ray_colors[:, 0]))
         uncertainty = float(numpy.std(ray_colors[:, 0])) / self.num_paths**0.5
