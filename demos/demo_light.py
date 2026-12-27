@@ -2,7 +2,7 @@
 """
 Save the same cloud three times: lit by one scattering, by the usual shortcut, and by light that scatters freely.
 
-Run it with `uv run demos/demo_light.py`; the pictures are saved next to it. It takes about a minute. To make the pictures in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes.
+Run it with `uv run demos/demo_light.py`; the pictures are saved next to it. It takes about a minute.
 """
 
 ##
@@ -24,11 +24,9 @@ from cloud_renderer import make_noise_clouds, marched_cloud, shine_light, traced
 ## === GLOBAL PARAMS
 ##
 
-## larger pictures with less noise, for the gallery
-SAVE_TO_GALLERY: bool = False
-OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-NUM_PIXELS_X: int = 480 if SAVE_TO_GALLERY else 320
-NUM_PATHS: int = 800 if SAVE_TO_GALLERY else 50
+OUTPUT_DIR: Path = Path(__file__).parent
+NUM_PIXELS_X: int = 480
+NUM_PATHS: int = 100
 
 ##
 ## === PROGRAM MAIN
