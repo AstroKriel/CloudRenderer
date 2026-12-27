@@ -12,7 +12,7 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import carry_fields, cloud_conditions, make_atmospheres, move_air, remove_divergence, start_bubbles
+from cloud_renderer import carry_fields, cloud_conditions, drive_air, make_atmospheres, move_air, remove_divergence, start_bubbles
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -179,6 +179,43 @@ class TestMoveAir(unittest.TestCase):
             heat_ratio = float(numpy.sum(end_state.liquid_theta) / numpy.sum(start_state.liquid_theta))
             self.assertAlmostEqual(water_ratio, 1.0, places=12)
             self.assertAlmostEqual(heat_ratio, 1.0, places=12)
+
+    def test_32_bit_numbers_stay_32_bit_and_give_the_same_air(
+        self,
+    ) -> None:
+        atmosphere, start_state, precise_state = grow_small_bubble(20)
+        drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
+        rounded_state = move_air.advance_until(
+            start_state.convert_to(numpy.float32),
+            atmosphere=atmosphere,
+            end_time=300.0,
+        )
+        driven_state = drive_air.apply_drive(
+            rounded_state,
+            drive=drive,
+            atmosphere=atmosphere,
+            time_step=10.0,
+        )
+        for state in [rounded_state, driven_state]:
+            for values in [
+                    state.velocity.x_faces,
+                    state.velocity.y_faces,
+                    state.velocity.z_faces,
+                    state.liquid_theta,
+                    state.total_water,
+            ]:
+                self.assertEqual(values.dtype, numpy.float32)
+        ## the air rises at 4 m/s
+        numpy.testing.assert_allclose(
+            rounded_state.velocity.z_faces,
+            precise_state.velocity.z_faces,
+            atol=5e-3,
+        )
+        numpy.testing.assert_allclose(
+            rounded_state.liquid_theta,
+            precise_state.liquid_theta,
+            atol=1e-3,
+        )
 
     def test_round_bubble_looks_the_same_from_both_sides(
         self,

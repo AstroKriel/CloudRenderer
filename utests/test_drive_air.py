@@ -56,7 +56,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        state = start_air(atmosphere)
+        state = start_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
@@ -86,7 +86,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        state = start_air(atmosphere)
+        state = start_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(state, liquid_theta=state.liquid_theta + 2.0)
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),

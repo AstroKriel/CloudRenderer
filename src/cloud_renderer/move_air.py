@@ -8,13 +8,13 @@
 import dataclasses
 
 ## third-party
-import numpy
-from hlidskjalf.scene_types import FloatArray
+import numba
 
 ## local
-from cloud_renderer import carry_fields, condense_water, drive_air, remove_divergence
+from cloud_renderer import carry_fields, combine_grids, condense_water, drive_air, remove_divergence
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
+from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -31,18 +31,30 @@ MAX_TIME_STEP: float = 10.0
 ##
 
 
-def _average_with_left(
-    values: FloatArray,
-    *,
-    axis: int,
-) -> FloatArray:
-    return 0.5 * (values + numpy.roll(values, 1, axis=axis))
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def _add_lift(
+    z_rates: AirArray,
+    buoyancy: AirArray,
+) -> None:
+    """Add the buoyancy between two cells to the face that they share; no air goes through the ground or the lid."""
+    num_cells_x, num_cells_y, num_cells_z = buoyancy.shape
+    for index_x in numba.prange(num_cells_x):
+        for index_y in range(num_cells_y):
+            z_rates[index_x, index_y, 0] = 0.0
+            z_rates[index_x, index_y, num_cells_z] = 0.0
+            for index_z in range(1, num_cells_z):
+                z_rates[index_x, index_y, index_z] += 0.5 * (
+                    buoyancy[index_x, index_y, index_z] + buoyancy[index_x, index_y, index_z - 1]
+                )
 
 
 def _compute_velocity_rates(
     velocity: Velocity,
     *,
-    buoyancy: FloatArray,
+    buoyancy: AirArray,
     cell_width: float,
 ) -> Velocity:
     """
@@ -52,34 +64,26 @@ def _compute_velocity_rates(
     """
     x_rates = carry_fields.compute_carrying_rates(
         values=velocity.x_faces,
-        face_velocities_x=_average_with_left(velocity.x_faces, axis=0),
-        face_velocities_y=_average_with_left(velocity.y_faces, axis=0),
-        face_velocities_z=_average_with_left(velocity.z_faces, axis=0),
+        face_velocities_x=combine_grids.average_with_left_x(velocity.x_faces),
+        face_velocities_y=combine_grids.average_with_left_x(velocity.y_faces),
+        face_velocities_z=combine_grids.average_with_left_x(velocity.z_faces),
         cell_width=cell_width,
     )
     y_rates = carry_fields.compute_carrying_rates(
         values=velocity.y_faces,
-        face_velocities_x=_average_with_left(velocity.x_faces, axis=1),
-        face_velocities_y=_average_with_left(velocity.y_faces, axis=1),
-        face_velocities_z=_average_with_left(velocity.z_faces, axis=1),
+        face_velocities_x=combine_grids.average_with_left_y(velocity.x_faces),
+        face_velocities_y=combine_grids.average_with_left_y(velocity.y_faces),
+        face_velocities_z=combine_grids.average_with_left_y(velocity.z_faces),
         cell_width=cell_width,
     )
-    ## repeat the edge layers, so that there is one below the ground and one above the lid
-    padding = ((0, 0), (0, 0), (1, 1))
-    padded_x_faces = numpy.pad(velocity.x_faces, padding, mode="edge")
-    padded_y_faces = numpy.pad(velocity.y_faces, padding, mode="edge")
-    padded_z_faces = numpy.pad(velocity.z_faces, padding)
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity.z_faces,
-        face_velocities_x=0.5 * (padded_x_faces[:, :, 1:] + padded_x_faces[:, :, :-1]),
-        face_velocities_y=0.5 * (padded_y_faces[:, :, 1:] + padded_y_faces[:, :, :-1]),
-        face_velocities_z=0.5 * (padded_z_faces[:, :, 1:] + padded_z_faces[:, :, :-1]),
+        face_velocities_x=combine_grids.average_neighbouring_layers(velocity.x_faces, has_still_edges=False),
+        face_velocities_y=combine_grids.average_neighbouring_layers(velocity.y_faces, has_still_edges=False),
+        face_velocities_z=combine_grids.average_neighbouring_layers(velocity.z_faces, has_still_edges=True),
         cell_width=cell_width,
     )
-    z_rates[:, :, 1:-1] += 0.5 * (buoyancy[:, :, 1:] + buoyancy[:, :, :-1])
-    ## no air goes through the ground or the lid
-    z_rates[:, :, 0] = 0.0
-    z_rates[:, :, -1] = 0.0
+    _add_lift(z_rates, buoyancy=buoyancy)
     return Velocity(
         x_faces=x_rates,
         y_faces=y_rates,
@@ -122,14 +126,34 @@ def _take_euler_step(
     return AirState(
         velocity=remove_divergence.remove_divergence(
             Velocity(
-                x_faces=velocity.x_faces + time_step * velocity_rates.x_faces,
-                y_faces=velocity.y_faces + time_step * velocity_rates.y_faces,
-                z_faces=velocity.z_faces + time_step * velocity_rates.z_faces,
+                x_faces=combine_grids.apply_rates(
+                    velocity.x_faces,
+                    rates=velocity_rates.x_faces,
+                    time_step=time_step,
+                ),
+                y_faces=combine_grids.apply_rates(
+                    velocity.y_faces,
+                    rates=velocity_rates.y_faces,
+                    time_step=time_step,
+                ),
+                z_faces=combine_grids.apply_rates(
+                    velocity.z_faces,
+                    rates=velocity_rates.z_faces,
+                    time_step=time_step,
+                ),
             ),
             cell_width=cell_width,
         ),
-        liquid_theta=state.liquid_theta + time_step * scalar_rates[0],
-        total_water=state.total_water + time_step * scalar_rates[1],
+        liquid_theta=combine_grids.apply_rates(
+            state.liquid_theta,
+            rates=scalar_rates[0],
+            time_step=time_step,
+        ),
+        total_water=combine_grids.apply_rates(
+            state.total_water,
+            rates=scalar_rates[1],
+            time_step=time_step,
+        ),
         time=state.time + time_step,
     )
 
@@ -166,12 +190,12 @@ def advance_air(
     ## the average of two flows without divergence has none either
     return AirState(
         velocity=Velocity(
-            x_faces=0.5 * (state.velocity.x_faces + second_state.velocity.x_faces),
-            y_faces=0.5 * (state.velocity.y_faces + second_state.velocity.y_faces),
-            z_faces=0.5 * (state.velocity.z_faces + second_state.velocity.z_faces),
+            x_faces=combine_grids.average_grids(state.velocity.x_faces, second_state.velocity.x_faces),
+            y_faces=combine_grids.average_grids(state.velocity.y_faces, second_state.velocity.y_faces),
+            z_faces=combine_grids.average_grids(state.velocity.z_faces, second_state.velocity.z_faces),
         ),
-        liquid_theta=0.5 * (state.liquid_theta + second_state.liquid_theta),
-        total_water=0.5 * (state.total_water + second_state.total_water),
+        liquid_theta=combine_grids.average_grids(state.liquid_theta, second_state.liquid_theta),
+        total_water=combine_grids.average_grids(state.total_water, second_state.total_water),
         time=state.time + time_step,
     )
 

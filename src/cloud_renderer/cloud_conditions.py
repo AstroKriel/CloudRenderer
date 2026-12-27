@@ -114,6 +114,9 @@ CLOUD_TYPES: dict[str, CloudConditions] = {
 
 LID_THICKNESS: float = 300.0  # m
 THETA_UNEVENNESS: float = 0.1  # K
+## 32-bit numbers have about seven digits; what they round off is tiny next to what a grid of 100 m cells leaves out,
+## and the computer gets through twice as many at a time
+AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
 
 
 def _compute_theta(
@@ -228,7 +231,7 @@ def start_air(
         liquid_theta=state.liquid_theta,
         total_water=state.total_water,
         time=state.time,
-    )
+    ).convert_to(AIR_NUMBER_TYPE)
 
 
 def start_uneven_air(
@@ -261,7 +264,7 @@ def start_uneven_air(
         liquid_theta=atmosphere.theta + theta_changes,
         total_water=numpy.broadcast_to(atmosphere.total_water, num_cells).copy(),
         time=0.0,
-    )
+    ).convert_to(AIR_NUMBER_TYPE)
 
 
 ## } MODULE

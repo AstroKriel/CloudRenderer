@@ -7,7 +7,9 @@
 ## third-party
 import numba
 import numpy
-from numpy.typing import NDArray
+
+## local
+from cloud_renderer.grid_types import AirArray
 
 ##
 ## === FLUXES
@@ -48,21 +50,23 @@ def _compute_flux(
 @numba.njit(
     parallel=True,
     error_model="numpy",
+    cache=True,  # safe here, see `combine_grids.py`
 )
 def compute_carrying_rates(
-    values: NDArray[numpy.float64],
-    face_velocities_x: NDArray[numpy.float64],
-    face_velocities_y: NDArray[numpy.float64],
-    face_velocities_z: NDArray[numpy.float64],
+    values: AirArray,
+    face_velocities_x: AirArray,
+    face_velocities_y: AirArray,
+    face_velocities_z: AirArray,
     cell_width: float,
-) -> NDArray[numpy.float64]:
+) -> AirArray:
     """
     Compute how fast each cell gains or loses a quantity that the flow carries along.
 
     What leaves one cell enters the next, so the total is conserved to rounding error. Face `i` is on the lower side of cell `i`. The sides are periodic; the vertical faces include the top one, so there is one more of them than there are cells.
     """
     num_cells_x, num_cells_y, num_cells_z = values.shape
-    rates = numpy.empty((num_cells_x, num_cells_y, num_cells_z))
+    rates = numpy.empty_like(values)
+    typed_width = values.dtype.type(cell_width)
     for index_x in numba.prange(num_cells_x):
         left_x, left_xx = index_x - 1, index_x - 2
         right_x, right_xx = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x
@@ -103,7 +107,7 @@ def compute_carrying_rates(
                 )
                 net_outflow += flux_above - flux_below
                 flux_below = flux_above
-                rates[index_x, index_y, index_z] = -net_outflow / cell_width
+                rates[index_x, index_y, index_z] = -net_outflow / typed_width
     return rates
 
 
