@@ -4,9 +4,9 @@ This project grows clouds and renders them, to learn how air and light behave in
 
 A single tower, grown from a bubble of warm, moist air:
 
-| 6 minutes | 9 minutes | 13 minutes |
-|---|---|---|
-| ![a tower after 6 minutes](./gallery/tower_06min.png) | ![after 9 minutes](./gallery/tower_09min.png) | ![after 13 minutes](./gallery/tower_13min.png) |
+<p align="center">
+  <img src="./gallery/growing_tower.png" width="100%" alt="A tower of cloud after 6, 9, and 13 minutes">
+</p>
 
 Fifty minutes of small puffs, which form and vanish above warm ground:
 

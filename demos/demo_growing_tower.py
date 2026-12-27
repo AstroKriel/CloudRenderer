@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Grow a single tower from a warm bubble, and save what it looks like at three moments, with accurate light.
+Grow a single tower from a warm bubble, and save a figure of what it looks like at three moments, with accurate light.
 
-Run it with `uv run demos/demo_growing_tower.py`; the pictures are saved next to it. It takes about a minute. To make the pictures in `gallery/`, set `SAVE_TO_GALLERY` first; that takes several minutes.
+Run it with `uv run demos/demo_growing_tower.py`; the figure is saved next to it. It takes about a minute. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes several minutes.
 """
 
 ##
@@ -13,6 +13,7 @@ Run it with `uv run demos/demo_growing_tower.py`; the pictures are saved next to
 from pathlib import Path
 
 ## third-party
+import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## personal
@@ -37,6 +38,10 @@ NUM_PATHS: int = 200 if SAVE_TO_GALLERY else 50
 SCENE_WIDTH: float = 3600.0
 SCENE_HEIGHT: float = 3840.0
 PICTURE_MINUTES: tuple[int, ...] = (6, 9, 13)
+DOTS_PER_INCH: int = 100
+## as a fraction of the width of a panel
+LABEL_HEIGHT: float = 0.07
+LABEL_MARGIN: float = 0.04
 
 ##
 ## === PROGRAM MAIN
@@ -66,7 +71,19 @@ def main() -> None:
         num_pixels_x=NUM_PIXELS_X,
         num_pixels_z=NUM_PIXELS_X,
     )
-    for minute in PICTURE_MINUTES:
+    panel_inches = NUM_PIXELS_X / DOTS_PER_INCH
+    fig, axs = mpl_plot.subplots(
+        ncols=len(PICTURE_MINUTES),
+        figsize=(len(PICTURE_MINUTES) * panel_inches, panel_inches),
+        gridspec_kw={
+            "left": 0.0,
+            "right": 1.0,
+            "bottom": 0.0,
+            "top": 1.0,
+            "wspace": 0.0,
+        },
+    )
+    for ax, minute in zip(axs, PICTURE_MINUTES, strict=True):
         manage_log.log_task(f"growing a tower until it is {minute} minutes old")
         state = move_air.advance_until(
             state,
@@ -87,12 +104,23 @@ def main() -> None:
             camera=camera,
             num_passes=NUM_PATHS,
         )
-        render_pictures.save_picture(
-            shine_light.convert_to_colors(light),
-            file_path=OUTPUT_DIR / f"tower_{minute:02d}min.png",
+        ax.imshow(shine_light.convert_to_colors(light))
+        ax.axis("off")
+        ax.text(
+            LABEL_MARGIN,
+            1.0 - LABEL_MARGIN,
+            f"{minute} minutes",
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            color="white",
+            fontsize=72.0 * LABEL_HEIGHT * panel_inches,  # there are 72 points in an inch
         )
+    figure_path = OUTPUT_DIR / "growing_tower.png"
+    fig.savefig(figure_path, dpi=DOTS_PER_INCH)
+    mpl_plot.close(fig)
     manage_log.log_outcome(
-        f"saved the pictures in {OUTPUT_DIR}",
+        f"saved {figure_path}",
         status=manage_log.OutcomeStatus.SUCCESS,
     )
 
