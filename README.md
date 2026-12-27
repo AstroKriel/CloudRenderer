@@ -2,44 +2,11 @@
 
 This project grows clouds and renders them, to learn how air and light behave inside one. The ground warms and moistens the air, the air rises and cools, and clouds form and vanish by themselves. It is a hobby project, not a weather forecast.
 
-| small puffs | heaps | towers |
-|---|---|---|
-| ![small puffs](./gallery/type_small_puffs.gif) | ![heaps](./gallery/type_heaps.gif) | ![towers](./gallery/type_towers.gif) |
+| small puffs | heaps |
+|---|---|
+| ![small puffs](./gallery/type_small_puffs.gif) | ![heaps](./gallery/type_heaps.gif) |
 
-Each animation shows 50 minutes. The three types differ in how stable the air is, and towers also grow in drier air.
-
----
-
-## Gallery
-
-One tower, grown from a single bubble of warm air:
-
-| 6 minutes | 9 minutes | 13 minutes |
-|---|---|---|
-| ![6 minutes](./gallery/tower_06min.png) | ![9 minutes](./gallery/tower_09min.png) | ![13 minutes](./gallery/tower_13min.png) |
-
-Why clouds are white: light has to scatter many times before it reaches you. If it could scatter only once, a cloud would be nearly black. The quick imitation is what the live window uses. This cloud is made from noise, not grown:
-
-| one scattering | quick imitation | free scattering |
-|---|---|---|
-| ![one scattering](./gallery/light_one_scattering.png) | ![quick imitation](./gallery/light_shortcut.png) | ![free scattering](./gallery/light_free_scattering.png) |
-
-The demos make the pictures on this page. Each one saves a small, quick version next to itself, which git ignores:
-
-```bash
-uv run demos/demo_cloud_types.py
-uv run demos/demo_growing_tower.py
-uv run demos/demo_light.py
-```
-
-To renew the pictures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of a demo, and run it again. This makes larger pictures with less noise, and takes minutes instead of seconds.
-
-Two more demos are not on this page. The first opens a window on the cloud made from noise, and the second saves how water moves and condenses in a warm bubble in two dimensions:
-
-```bash
-uv run demos/demo_noise_cloud.py
-uv run demos/demo_flat_cloud.py
-```
+Each animation shows 50 minutes. The only difference between the two is how stable the air is. In stable air, a rising cloud soon stops.
 
 ---
 
@@ -64,6 +31,21 @@ uv run cloud_renderer --help
 The cloud type is `small_puffs`, `heaps`, or `towers`, and is towers if you leave it out. In a window, drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop.
 
 Everything else is set in the code. The size of the grid and of the window are at the top of each file in `commands/`, or in the call that opens the window.
+
+The demos save their figures next to themselves, where git ignores them:
+
+| Demo | What it shows |
+|---|---|
+| `demo_cloud_types.py` | an animation of each type of cloud |
+| `demo_light.py` | one cloud, lit by light that scatters once, by a quick imitation, and by light that scatters freely |
+| `demo_flat_cloud.py` | how water moves and condenses in a warm bubble, in two dimensions |
+| `demo_noise_cloud.py` | a window on a cumulus made from noise |
+
+```bash
+uv run demos/demo_cloud_types.py
+```
+
+To renew the animations in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_cloud_types.py`, and run it again. The cells are then finer and the pictures larger.
 
 Run the unit tests:
 
