@@ -2,11 +2,17 @@
 
 This project grows clouds and renders them, to learn how air and light behave inside one. The ground warms and moistens the air, the air rises and cools, and clouds form and vanish by themselves. It is a hobby project, not a weather forecast.
 
-| small puffs | heaps |
-|---|---|
-| ![small puffs](./gallery/type_small_puffs.gif) | ![heaps](./gallery/type_heaps.gif) |
+A single tower, grown from a bubble of warm, moist air:
 
-Each animation shows 50 minutes. The only difference between the two is how stable the air is. In stable air, a rising cloud soon stops.
+| 6 minutes | 9 minutes | 13 minutes |
+|---|---|---|
+| ![a tower after 6 minutes](./gallery/tower_06min.png) | ![after 9 minutes](./gallery/tower_09min.png) | ![after 13 minutes](./gallery/tower_13min.png) |
+
+Fifty minutes of small puffs, which form and vanish above warm ground:
+
+<p align="center">
+  <img src="./gallery/type_small_puffs.gif" width="80%" alt="Small puffs of cloud forming and vanishing">
+</p>
 
 ---
 
@@ -36,16 +42,18 @@ The demos save their figures next to themselves, where git ignores them:
 
 | Demo | What it shows |
 |---|---|
+| `demo_growing_tower.py` | one tower, at three moments of its life |
 | `demo_cloud_types.py` | an animation of each type of cloud |
 | `demo_light.py` | one cloud, lit by light that scatters once, by a quick imitation, and by light that scatters freely |
 | `demo_flat_cloud.py` | how water moves and condenses in a warm bubble, in two dimensions |
 | `demo_noise_cloud.py` | a window on a cumulus made from noise |
 
 ```bash
+uv run demos/demo_growing_tower.py
 uv run demos/demo_cloud_types.py
 ```
 
-To renew the animations in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_cloud_types.py`, and run it again. The cells are then finer and the pictures larger.
+To renew the figures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of `demo_growing_tower.py` and `demo_cloud_types.py`, and run them again. The cells are then finer and the pictures larger.
 
 Run the unit tests:
 
