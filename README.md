@@ -1,8 +1,47 @@
 # CloudRenderer (`cloud_renderer`)
 
-This project grows clouds and renders them, to learn how light and air behave inside one. It is a hobby project, not a weather forecast.
+This project grows clouds and renders them, to learn how air and light behave inside one. The ground warms and moistens the air, the air rises and cools, and clouds form and vanish by themselves. It is a hobby project, not a weather forecast.
 
-The camera, the window, and saving pictures come from [`hlidskjalf`](https://github.com/AstroKriel/SceneRenderer).
+| small puffs | heaps | towers |
+|---|---|---|
+| ![small puffs](./gallery/type_small_puffs.gif) | ![heaps](./gallery/type_heaps.gif) | ![towers](./gallery/type_towers.gif) |
+
+Each animation shows 50 minutes. The three types differ in how stable the air is, and towers also grow in drier air.
+
+---
+
+## Gallery
+
+One tower, grown from a single bubble of warm air:
+
+| 6 minutes | 9 minutes | 13 minutes |
+|---|---|---|
+| ![6 minutes](./gallery/tower_06min.png) | ![9 minutes](./gallery/tower_09min.png) | ![13 minutes](./gallery/tower_13min.png) |
+
+Why clouds are white: light has to scatter many times before it reaches you. If it could scatter only once, a cloud would be nearly black. The quick imitation is what the live window uses. This cloud is made from noise, not grown:
+
+| one scattering | quick imitation | free scattering |
+|---|---|---|
+| ![one scattering](./gallery/light_one_scattering.png) | ![quick imitation](./gallery/light_shortcut.png) | ![free scattering](./gallery/light_free_scattering.png) |
+
+The demos make the pictures on this page. Each one saves a small, quick version next to itself, which git ignores:
+
+```bash
+uv run demos/demo_cloud_types.py
+uv run demos/demo_growing_tower.py
+uv run demos/demo_light.py
+```
+
+To renew the pictures in `gallery/` after the look has changed, set `SAVE_TO_GALLERY` at the top of a demo, and run it again. This makes larger pictures with less noise, and takes minutes instead of seconds.
+
+Two more demos are not on this page. The first opens a window on the cloud made from noise, and the second saves how water moves and condenses in a warm bubble in two dimensions:
+
+```bash
+uv run demos/demo_noise_cloud.py
+uv run demos/demo_flat_cloud.py
+```
+
+---
 
 ## Getting set up
 
@@ -26,24 +65,6 @@ The cloud type is `small_puffs`, `heaps`, or `towers`, and is towers if you leav
 
 Everything else is set in the code. The size of the grid and of the window are at the top of each file in `commands/`, or in the call that opens the window.
 
-Some experiments are scripts of their own. Open a window on a cumulus made from noise; drag to rotate, scroll to zoom, and press escape to stop:
-
-```bash
-uv run scripts/view_cloud.py
-```
-
-Save pictures of it to `figures/`:
-
-```bash
-uv run scripts/render_cloud.py
-```
-
-Let a warm bubble rise in two dimensions, and save how its water moves and condenses:
-
-```bash
-uv run scripts/grow_flat_cloud.py
-```
-
 Run the unit tests:
 
 ```bash
@@ -58,6 +79,8 @@ uv run vtests/test_steady_vortices.py  # air that should not change
 uv run vtests/test_gravity_waves.py  # air that bobs up and down
 ```
 
+---
+
 ## Types of cloud
 
 A type is an instance of `CloudConditions`, which holds the physical conditions that a cloud grows in. To change one condition, copy a type:
@@ -68,7 +91,13 @@ leaning_towers = dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.004)
 
 What changes only the picture, such as the size of the droplets or the place of the light source, is in `CloudAppearance`. Trying other values of those needs no new simulation.
 
+The colours of the sky are in `Lighting`: blue overhead, fading to almost white at the horizon. Haze hides the ground, but light from it still reaches the clouds.
+
+---
+
 ## How it works
+
+The camera, the window, and saving pictures come from [`hlidskjalf`](https://github.com/AstroKriel/SceneRenderer).
 
 Light:
 
@@ -90,6 +119,8 @@ Air:
 - `drive_air.py` warms and moistens the air from the ground, and slowly pulls it back to the weather it started with, so that clouds keep forming.
 - `show_grown_clouds.py` turns liquid water into something that scatters light.
 - `grow_in_background.py` keeps the air moving in another process, so that the window never waits for it.
+
+---
 
 ## License
 
