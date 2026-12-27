@@ -84,6 +84,7 @@ Air:
 - `start_bubbles.py` puts a warm, moist bubble in it.
 - `condense_water.py` works out how much water is liquid, and how strongly each cell is lifted.
 - `carry_fields.py` moves heat, water, and momentum from cell to cell, without losing any.
+- `combine_grids.py` holds the plain sums and averages between those steps, compiled so that they use every core.
 - `remove_divergence.py` finds the pressure that stops air from piling up.
 - `move_air.py` puts these together into a time step.
 - `drive_air.py` warms and moistens the air from the ground, and slowly pulls it back to the weather it started with, so that clouds keep forming.
