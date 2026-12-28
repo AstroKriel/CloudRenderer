@@ -13,8 +13,8 @@ Run it with `uv run demos/demo_light.py`; the pictures are saved next to it. It 
 from pathlib import Path
 
 ## personal
-from hlidskjalf import render_pictures
 from hlidskjalf.scene_types import OrbitCamera, Scene
+from hlidskjalf.views import render_pictures
 from huginn import manage_log
 
 ## local
