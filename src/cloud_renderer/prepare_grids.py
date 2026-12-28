@@ -10,9 +10,11 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
-from hlidskjalf.scenes.volumes import interpolate_grids
 from numpy.typing import NDArray
 from scipy import ndimage as scipy_ndimage
+
+## personal
+from hlidskjalf.scenes.volumes import interpolate_grids
 
 ## local
 from cloud_renderer.cloud_types import Cloud, Vector

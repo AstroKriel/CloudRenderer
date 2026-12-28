@@ -9,10 +9,17 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import condense_water, make_atmospheres, remove_divergence, start_bubbles
+from cloud_renderer import (
+    condense_water,
+    make_atmospheres,
+    remove_divergence,
+    start_bubbles,
+)
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere

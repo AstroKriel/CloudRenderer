@@ -10,6 +10,8 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local

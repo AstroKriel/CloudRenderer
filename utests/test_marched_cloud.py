@@ -10,6 +10,8 @@ import unittest
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import Box, OrbitCamera
 from hlidskjalf.views import render_pictures
 

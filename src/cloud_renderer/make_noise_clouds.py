@@ -11,8 +11,10 @@ from typing import Any
 ## third-party
 import numba
 import numpy
-from hlidskjalf.scene_types import Box, FloatArray
 from numpy.typing import NDArray
+
+## personal
+from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer.cloud_types import Cloud

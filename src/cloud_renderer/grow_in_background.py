@@ -18,10 +18,17 @@ from typing import Self
 ## third-party
 import numba
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import cloud_conditions, condense_water, move_air, show_grown_clouds
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+    show_grown_clouds,
+)
 from cloud_renderer.cloud_conditions import CloudConditions
 
 ##

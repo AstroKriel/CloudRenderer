@@ -15,7 +15,11 @@ from hlidskjalf.views import view_scenes
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_noise_clouds, shine_light, traced_cloud
+from cloud_renderer import (
+    make_noise_clouds,
+    shine_light,
+    traced_cloud,
+)
 
 ##
 ## === GLOBAL PARAMS

@@ -12,7 +12,12 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import cloud_conditions, condense_water, move_air, show_grown_clouds
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+    show_grown_clouds,
+)
 from cloud_renderer.cloud_conditions import CloudConditions
 
 ##

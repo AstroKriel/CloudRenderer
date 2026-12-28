@@ -18,7 +18,11 @@ from huginn import (
 
 ## local
 from cloud_renderer import cloud_conditions
-from cloud_renderer.commands import grow_cloud, view_cloud, view_scene
+from cloud_renderer.commands import (
+    grow_cloud,
+    view_cloud,
+    view_scene,
+)
 
 ##
 ## === INPUT VALUE TYPES

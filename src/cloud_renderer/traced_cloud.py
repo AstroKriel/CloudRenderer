@@ -11,13 +11,24 @@ from functools import cached_property
 ## third-party
 import numba
 import numpy
-from hlidskjalf import compute_intersections
-from hlidskjalf.scene_types import FloatArray
 from numpy.typing import NDArray
 
+## personal
+from hlidskjalf import compute_intersections
+from hlidskjalf.scene_types import FloatArray
+
 ## local
-from cloud_renderer import compute_phases, prepare_grids, sample_directions, shine_light
-from cloud_renderer.cloud_types import Cloud, Lighting, Vector
+from cloud_renderer import (
+    compute_phases,
+    prepare_grids,
+    sample_directions,
+    shine_light,
+)
+from cloud_renderer.cloud_types import (
+    Cloud,
+    Lighting,
+    Vector,
+)
 from cloud_renderer.prepare_grids import CloudGrids
 from cloud_renderer.shine_light import LightParams
 

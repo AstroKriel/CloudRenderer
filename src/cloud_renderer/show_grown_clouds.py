@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local

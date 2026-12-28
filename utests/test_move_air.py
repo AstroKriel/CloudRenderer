@@ -12,7 +12,15 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import carry_fields, cloud_conditions, drive_air, make_atmospheres, move_air, remove_divergence, start_bubbles
+from cloud_renderer import (
+    carry_fields,
+    cloud_conditions,
+    drive_air,
+    make_atmospheres,
+    move_air,
+    remove_divergence,
+    start_bubbles,
+)
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.make_atmospheres import Atmosphere
 
