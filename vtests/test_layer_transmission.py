@@ -10,6 +10,8 @@ from pathlib import Path
 ## third-party
 import matplotlib.pyplot as mpl_plot
 import numpy
+
+## personal
 from hlidskjalf.scene_types import Box
 
 ## local

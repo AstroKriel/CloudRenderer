@@ -9,17 +9,24 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import condense_water, make_atmospheres, remove_divergence, start_bubbles
+from cloud_renderer import (
+    condense_water,
+    make_atmospheres,
+    remove_divergence,
+    start_bubbles,
+)
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.start_bubbles import Bubble
 
 ##
-## === CONDITIONS
+## === DATA TYPES
 ##
 
 
@@ -120,8 +127,8 @@ AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
 
 
 def _compute_theta(
-    conditions: CloudConditions,
     *,
+    conditions: CloudConditions,
     heights: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights - conditions.mixed_depth, 0.0)
@@ -143,7 +150,10 @@ def make_atmosphere(
         num_cells_z=num_cells_z,
         cell_width=cell_width,
     )
-    theta = _compute_theta(conditions, heights=heights)
+    theta = _compute_theta(
+        conditions=conditions,
+        heights=heights,
+    )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
     dry_atmosphere = make_atmospheres.balance_atmosphere(
         theta=theta,
@@ -181,8 +191,8 @@ def make_atmosphere(
 
 
 def _compute_mean_wind(
-    conditions: CloudConditions,
     *,
+    conditions: CloudConditions,
     heights: FloatArray,
 ) -> FloatArray:
     return conditions.wind_shear * (heights - numpy.mean(heights))
@@ -198,7 +208,10 @@ def make_drive(
         ground_heating=conditions.ground_heating,
         ground_evaporation=conditions.ground_evaporation,
         recovery_time=conditions.recovery_time,
-        mean_wind=_compute_mean_wind(conditions, heights=atmosphere.heights),
+        mean_wind=_compute_mean_wind(
+            conditions=conditions,
+            heights=atmosphere.heights,
+        ),
     )
 
 
@@ -218,7 +231,10 @@ def start_air(
         num_cells_y=num_cells_y,
         seed=seed,
     )
-    wind = _compute_mean_wind(conditions, heights=atmosphere.heights)
+    wind = _compute_mean_wind(
+        conditions=conditions,
+        heights=atmosphere.heights,
+    )
     return AirState(
         velocity=remove_divergence.remove_divergence(
             Velocity(
@@ -254,7 +270,10 @@ def start_uneven_air(
         THETA_UNEVENNESS * random_generator.normal(size=num_cells),
         0.0,
     )
-    wind = _compute_mean_wind(conditions, heights=atmosphere.heights)
+    wind = _compute_mean_wind(
+        conditions=conditions,
+        heights=atmosphere.heights,
+    )
     return AirState(
         velocity=Velocity(
             x_faces=numpy.broadcast_to(wind, num_cells).copy(),

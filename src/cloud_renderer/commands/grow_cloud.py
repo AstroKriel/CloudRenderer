@@ -14,7 +14,11 @@ import numpy
 from huginn import manage_log, manage_shell
 
 ## local
-from cloud_renderer import cloud_conditions, condense_water, move_air
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+)
 
 ##
 ## === GLOBAL PARAMS

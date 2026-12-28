@@ -12,11 +12,16 @@ import numpy
 
 ## personal
 from hlidskjalf.scene_types import OrbitCamera
-from hlidskjalf.views import view_scenes
+from hlidskjalf.views import choose_view
+from hlidskjalf.views.choose_view import Views
 from huginn import manage_log
 
 ## local
-from cloud_renderer import make_atmospheres, shine_light, show_grown_clouds
+from cloud_renderer import (
+    make_atmospheres,
+    shine_light,
+    show_grown_clouds,
+)
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -25,6 +30,8 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 
 ## each picture of the accurate light is noisy, so many are averaged while the mouse rests
 NUM_PASSES: int = 400
+## write the view in the top left corner
+SHOW_CAMERA_INFO: bool = False
 
 ##
 ## === COMMAND
@@ -55,7 +62,7 @@ def view_cloud(
     """Open a window on a cloud that `grow-cloud` saved, and wait until it is closed."""
     manage_log.log_task(f"opening {file_path}; press escape to stop")
     scene = load_scene(file_path)
-    viewer = view_scenes.SceneViewer(
+    choose_view.show_scene(
         scene,
         camera=OrbitCamera(
             target=(0.0, 0.0, 0.5 * scene.cloud.box.upper_corner[2]),
@@ -66,11 +73,13 @@ def view_cloud(
             num_pixels_x=800,
             num_pixels_z=600,
         ),
+        view=Views.INTERACTIVE,
+        output_dir=file_path.parent,  # the window saves nothing
+        scene_name=file_path.stem,
         num_passes=NUM_PASSES,
         display_fn=shine_light.convert_to_colors,
-        title=file_path.stem,
+        show_camera_info=SHOW_CAMERA_INFO,
     )
-    viewer.run()
     manage_log.log_outcome(
         "closed the window",
         status=manage_log.OutcomeStatus.SUCCESS,

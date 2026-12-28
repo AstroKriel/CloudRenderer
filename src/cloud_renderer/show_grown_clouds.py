@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
@@ -28,7 +30,7 @@ MIN_CLOUD_WATER: float = 1e-5
 NUM_QUICK_OCTAVES: int = 8
 
 ##
-## === APPEARANCE
+## === DATA TYPES
 ##
 
 

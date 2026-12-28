@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -18,7 +20,7 @@ from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
-## === DRIVE
+## === DATA TYPES
 ##
 
 
@@ -59,8 +61,8 @@ class Drive:
 
 
 def _pull_layer_means(
-    values: AirArray,
     *,
+    values: AirArray,
     target_means: FloatArray | float,
     fraction: float,
 ) -> AirArray:
@@ -88,12 +90,12 @@ def apply_drive(
     """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
     fraction = -float(numpy.expm1(-time_step / drive.recovery_time))
     liquid_theta = _pull_layer_means(
-        state.liquid_theta,
+        values=state.liquid_theta,
         target_means=atmosphere.theta,
         fraction=fraction,
     )
     total_water = _pull_layer_means(
-        state.total_water,
+        values=state.total_water,
         target_means=atmosphere.total_water,
         fraction=fraction,
     )
@@ -108,12 +110,12 @@ def apply_drive(
     return AirState(
         velocity=Velocity(
             x_faces=_pull_layer_means(
-                state.velocity.x_faces,
+                values=state.velocity.x_faces,
                 target_means=drive.mean_wind,
                 fraction=fraction,
             ),
             y_faces=_pull_layer_means(
-                state.velocity.y_faces,
+                values=state.velocity.y_faces,
                 target_means=0.0,
                 fraction=fraction,
             ),

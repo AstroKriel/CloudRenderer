@@ -8,8 +8,8 @@
 import numba
 import numpy
 
-## local
-from cloud_renderer.cloud_types import Vector
+## personal
+from hlidskjalf.vector_operators import Vector
 
 ##
 ## === RANDOM TURNS

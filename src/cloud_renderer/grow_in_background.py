@@ -18,10 +18,17 @@ from typing import Self
 ## third-party
 import numba
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import cloud_conditions, condense_water, move_air, show_grown_clouds
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+    show_grown_clouds,
+)
 from cloud_renderer.cloud_conditions import CloudConditions
 
 ##
@@ -74,6 +81,7 @@ class CloudFrame:
 
 
 def _grow_forever(
+    *,
     conditions: CloudConditions,
     plan: GrowthPlan,
     frames: "Queue[CloudFrame]",
@@ -152,7 +160,11 @@ class BackgroundClouds:
         self._frames: Queue[CloudFrame] = context.Queue(maxsize=MAX_WAITING_FRAMES)
         self._process: BaseProcess = context.Process(
             target=_grow_forever,
-            args=(conditions, plan, self._frames),
+            kwargs={
+                "conditions": conditions,
+                "plan": plan,
+                "frames": self._frames,
+            },
             daemon=True,
         )
 

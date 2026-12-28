@@ -10,10 +10,13 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
+
+## personal
 from hlidskjalf.scene_types import FloatArray
+from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer.cloud_types import Lighting, Vector
+from cloud_renderer.cloud_types import Lighting
 
 ##
 ## === GLOBAL PARAMS
@@ -23,7 +26,7 @@ from cloud_renderer.cloud_types import Lighting, Vector
 SKY_FALLOFF: float = 3.5
 
 ##
-## === LIGHT THAT RAYS READ
+## === DATA TYPES
 ##
 
 
@@ -35,6 +38,10 @@ class LightParams(NamedTuple):
     light_z: float
     colors: FloatArray
 
+
+##
+## === LIGHT THAT RAYS READ
+##
 
 LIGHT_ROW: int = 0
 ZENITH_ROW: int = 1

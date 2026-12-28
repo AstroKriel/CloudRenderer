@@ -23,8 +23,8 @@ from cloud_renderer.grid_types import AirArray
 
 @functools.lru_cache(maxsize=4)
 def _compute_wave_factors(
-    num_cells: tuple[int, int, int],
     *,
+    num_cells: tuple[int, int, int],
     cell_width: float,
 ) -> AirArray:
     """Compute what taking differences of differences multiplies each wave by; remembered, since every step needs it."""
@@ -87,8 +87,8 @@ def _push_air(
 
 
 def _solve_poisson(
-    source: AirArray,
     *,
+    source: AirArray,
     cell_width: float,
 ) -> AirArray:
     """
@@ -113,7 +113,10 @@ def _solve_poisson(
     )
     ## only the differences of the pressure matter, so its mean is free to choose
     source_waves[0, 0, 0] = 0.0
-    wave_factors = _compute_wave_factors((num_cells_x, num_cells_y, num_cells_z), cell_width=cell_width)
+    wave_factors = _compute_wave_factors(
+        num_cells=(num_cells_x, num_cells_y, num_cells_z),
+        cell_width=cell_width,
+    )
     solution = numpy.asarray(
         scipy_fft.irfft2(
             source_waves / wave_factors.astype(source.dtype),
@@ -142,7 +145,7 @@ def remove_divergence(
     Sound crosses a cloud in seconds, while the cloud grows over minutes. So let sound be infinitely fast: the pressure then adjusts at once, and the time step need not follow it.
     """
     potential = _solve_poisson(
-        velocity.compute_divergence(cell_width),
+        source=velocity.compute_divergence(cell_width),
         cell_width=cell_width,
     )
     x_faces, y_faces, z_faces = _push_air(

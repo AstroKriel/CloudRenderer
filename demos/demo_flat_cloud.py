@@ -19,7 +19,12 @@ import matplotlib.pyplot as mpl_plot
 from huginn import manage_log
 
 ## local
-from cloud_renderer import condense_water, make_atmospheres, move_air, start_bubbles
+from cloud_renderer import (
+    condense_water,
+    make_atmospheres,
+    move_air,
+    start_bubbles,
+)
 
 ##
 ## === GLOBAL PARAMS

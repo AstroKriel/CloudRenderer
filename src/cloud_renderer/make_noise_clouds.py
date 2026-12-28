@@ -11,8 +11,10 @@ from typing import Any
 ## third-party
 import numba
 import numpy
-from hlidskjalf.scene_types import Box, FloatArray
 from numpy.typing import NDArray
+
+## personal
+from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer.cloud_types import Cloud
@@ -23,6 +25,36 @@ from cloud_renderer.cloud_types import Cloud
 
 ## a fixed number of droplets has a total surface area that goes as their total volume to this power
 SURFACE_EXPONENT: float = 2.0 / 3.0
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class CumulusShape:
+    """
+    The size and strength of a fair-weather cumulus; lengths are in metres.
+
+    Fields
+    ---
+    - `base_height`:
+        Where rising air has cooled enough for water to condense, so the bottom is flat.
+
+    - `max_extinction`:
+        The extinction at the very top, in 1/m.
+
+    - `raggedness`:
+        How deeply the noise eats into the smooth shape, as a fraction of a puff.
+    """
+
+    base_height: float = 600.0
+    thickness: float = 1200.0
+    radius: float = 900.0
+    num_puffs: int = 40
+    max_extinction: float = 0.08
+    raggedness: float = 0.9
+
 
 ##
 ## === CELLULAR NOISE
@@ -96,31 +128,6 @@ def generate_billows(
 ##
 ## === CUMULUS
 ##
-
-
-@dataclass(frozen=True)
-class CumulusShape:
-    """
-    The size and strength of a fair-weather cumulus; lengths are in metres.
-
-    Fields
-    ---
-    - `base_height`:
-        Where rising air has cooled enough for water to condense, so the bottom is flat.
-
-    - `max_extinction`:
-        The extinction at the very top, in 1/m.
-
-    - `raggedness`:
-        How deeply the noise eats into the smooth shape, as a fraction of a puff.
-    """
-
-    base_height: float = 600.0
-    thickness: float = 1200.0
-    radius: float = 900.0
-    num_puffs: int = 40
-    max_extinction: float = 0.08
-    raggedness: float = 0.9
 
 
 def _compute_puff_depths(

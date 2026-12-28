@@ -11,7 +11,13 @@ import dataclasses
 import numba
 
 ## local
-from cloud_renderer import carry_fields, combine_grids, condense_water, drive_air, remove_divergence
+from cloud_renderer import (
+    carry_fields,
+    combine_grids,
+    condense_water,
+    drive_air,
+    remove_divergence,
+)
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.grid_types import AirArray
@@ -52,8 +58,8 @@ def _add_lift(
 
 
 def _compute_velocity_rates(
-    velocity: Velocity,
     *,
+    velocity: Velocity,
     buoyancy: AirArray,
     cell_width: float,
 ) -> Velocity:
@@ -97,8 +103,8 @@ def _compute_velocity_rates(
 
 
 def _take_euler_step(
-    state: AirState,
     *,
+    state: AirState,
     atmosphere: Atmosphere,
     time_step: float,
 ) -> AirState:
@@ -106,7 +112,7 @@ def _take_euler_step(
     cell_width = atmosphere.cell_width
     velocity = state.velocity
     velocity_rates = _compute_velocity_rates(
-        velocity,
+        velocity=velocity,
         buoyancy=condense_water.compute_buoyancy(
             liquid_theta=state.liquid_theta,
             total_water=state.total_water,
@@ -178,12 +184,12 @@ def advance_air(
 ) -> AirState:
     """Average the start with the result of two steps, which is accurate to second order (Heun's method)."""
     first_state = _take_euler_step(
-        state,
+        state=state,
         atmosphere=atmosphere,
         time_step=time_step,
     )
     second_state = _take_euler_step(
-        first_state,
+        state=first_state,
         atmosphere=atmosphere,
         time_step=time_step,
     )

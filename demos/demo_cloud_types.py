@@ -14,15 +14,20 @@ from pathlib import Path
 
 ## third-party
 import numpy
-from PIL import Image
 
 ## personal
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitCamera
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
 
 ## local
-from cloud_renderer import cloud_conditions, condense_water, move_air, shine_light, show_grown_clouds
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+    shine_light,
+    show_grown_clouds,
+)
 from cloud_renderer.cloud_conditions import CloudConditions
 
 ##
@@ -44,16 +49,16 @@ EDGE_WIDTH: float = 600.0
 ## the animation shows this stretch of time, with one frame a minute
 START_MINUTE: int = 60
 END_MINUTE: int = 110
-FRAME_MILLISECONDS: int = 100
+SECONDS_PER_FRAME: float = 0.1
 
 ##
 ## === ANIMATION
 ##
 
 
-def render_frames(
+def render_pictures_over_time(
     conditions: CloudConditions,
-) -> list[Image.Image]:
+) -> list[FloatArray]:
     num_cells_x = round(SCENE_WIDTH / CELL_WIDTH)
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
@@ -76,7 +81,7 @@ def render_frames(
         num_pixels_x=NUM_PIXELS_X,
         num_pixels_z=3 * NUM_PIXELS_X // 4,
     )
-    frames: list[Image.Image] = []
+    pictures: list[FloatArray] = []
     for minute in range(START_MINUTE, END_MINUTE):
         state = move_air.advance_until(
             state,
@@ -101,9 +106,8 @@ def render_frames(
             camera=camera,
             num_passes=NUM_PASSES,
         )
-        pixels = numpy.round(255.0 * shine_light.convert_to_colors(light)).astype(numpy.uint8)
-        frames.append(Image.fromarray(pixels))
-    return frames
+        pictures.append(shine_light.convert_to_colors(light))
+    return pictures
 
 
 ##
@@ -116,13 +120,11 @@ def main() -> None:
     cloud_types = (GALLERY_TYPE,) if SAVE_TO_GALLERY else tuple(cloud_conditions.CLOUD_TYPES)
     for cloud_type in cloud_types:
         manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}")
-        frames = render_frames(cloud_conditions.CLOUD_TYPES[cloud_type])
-        frames[0].save(
-            OUTPUT_DIR / f"type_{cloud_type}.gif",
-            save_all=True,
-            append_images=frames[1:],
-            duration=FRAME_MILLISECONDS,
-            loop=0,  # forever
+        pictures = render_pictures_over_time(cloud_conditions.CLOUD_TYPES[cloud_type])
+        render_pictures.save_animation(
+            pictures,
+            file_path=OUTPUT_DIR / f"type_{cloud_type}.gif",
+            num_seconds=SECONDS_PER_FRAME * len(pictures),
         )
     manage_log.log_outcome(
         f"saved the animations in {OUTPUT_DIR}",

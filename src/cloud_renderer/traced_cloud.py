@@ -11,15 +11,101 @@ from functools import cached_property
 ## third-party
 import numba
 import numpy
-from hlidskjalf import compute_intersections
-from hlidskjalf.scene_types import FloatArray
 from numpy.typing import NDArray
 
+## personal
+from hlidskjalf import compute_intersections, vector_operators
+from hlidskjalf.scene_types import FloatArray
+from hlidskjalf.vector_operators import Vector
+
 ## local
-from cloud_renderer import compute_phases, prepare_grids, sample_directions, shine_light
-from cloud_renderer.cloud_types import Cloud, Lighting, Vector
+from cloud_renderer import (
+    compute_phases,
+    prepare_grids,
+    sample_directions,
+    shine_light,
+)
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.prepare_grids import CloudGrids
 from cloud_renderer.shine_light import LightParams
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class TracedCloudScene:
+    """
+    A cloud where light scatters as often as it does in a real one; each picture is noisy.
+
+    One random path is followed for each ray, so the average of many pictures is the answer. Droplets absorb nothing, which is nearly true of water in visible light.
+
+    Fields
+    ---
+    - `max_scatterings`:
+        Light that has scattered more often than this is dropped, which darkens the picture slightly.
+
+    - `random_generator`:
+        Moves on with every picture, so that no two have the same noise.
+    """
+
+    cloud: Cloud
+    lighting: Lighting = field(default_factory=Lighting)
+    asymmetry: float = 0.85
+    max_scatterings: int = 1000
+    random_generator: numpy.random.Generator = field(default_factory=lambda: numpy.random.default_rng(0))
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not -1.0 < self.asymmetry < 1.0:
+            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
+        if self.max_scatterings < 0:
+            raise ValueError(f"`max_scatterings` must not be negative; got {self.max_scatterings}.")
+
+    @cached_property
+    def grids(
+        self,
+    ) -> CloudGrids:
+        return prepare_grids.make_cloud_grids(self.cloud)
+
+    @cached_property
+    def light_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
+
+    def compute_ray_colors(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        """Compute the light found by one random path for each ray; shape (num_rays, 3)."""
+        enter_distances, exit_distances = compute_intersections.compute_box_interval(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+            box=self.cloud.box,
+        )
+        return _trace_rays(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+            enter_distances=enter_distances,
+            exit_distances=exit_distances,
+            ray_seeds=self.random_generator.integers(
+                low=0,
+                high=2**32,
+                size=ray_directions.shape[0],
+            ),
+            grids=self.grids,
+            light_depths=self.light_depths,
+            light_params=shine_light.make_light_params(self.lighting),
+            asymmetry=self.asymmetry,
+            max_extinction=float(numpy.max(self.cloud.extinctions)),
+            max_scatterings=self.max_scatterings,
+        )
+
 
 ##
 ## === COMPILED LOOPS
@@ -43,10 +129,10 @@ def _find_scattering(
         if clear_distance < 0.0:
             return point, False
         if clear_distance > 0.0:
-            point = prepare_grids.move_point(point, direction, clear_distance)
+            point = vector_operators.move_point(point, direction, clear_distance)
             continue
         random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction
-        point = prepare_grids.move_point(point, direction, random_distance)
+        point = vector_operators.move_point(point, direction, random_distance)
         if prepare_grids.get_clear_distance(point, grids) < 0.0:
             return point, False
         extinction = prepare_grids.interpolate_at_point(grids.extinctions, point, grids)
@@ -132,7 +218,7 @@ def _trace_rays(
             ## start just inside, where rounding cannot put the point outside
             start_distance = enter_distances[ray_index] + 1e-9 * (path_length + exit_distances[ray_index])
             ray_color = _trace_path(
-                prepare_grids.move_point(origin, direction, start_distance),
+                vector_operators.move_point(origin, direction, start_distance),
                 direction,
                 grids,
                 light_depths,
@@ -147,84 +233,6 @@ def _trace_rays(
         ray_colors[ray_index, 1] = ray_color[1]
         ray_colors[ray_index, 2] = ray_color[2]
     return ray_colors
-
-
-##
-## === SCENE
-##
-
-
-@dataclass(frozen=True)
-class TracedCloudScene:
-    """
-    A cloud where light scatters as often as it does in a real one; each picture is noisy.
-
-    One random path is followed for each ray, so the average of many pictures is the answer. Droplets absorb nothing, which is nearly true of water in visible light.
-
-    Fields
-    ---
-    - `max_scatterings`:
-        Light that has scattered more often than this is dropped, which darkens the picture slightly.
-
-    - `random_generator`:
-        Moves on with every picture, so that no two have the same noise.
-    """
-
-    cloud: Cloud
-    lighting: Lighting = field(default_factory=Lighting)
-    asymmetry: float = 0.85
-    max_scatterings: int = 1000
-    random_generator: numpy.random.Generator = field(default_factory=lambda: numpy.random.default_rng(0))
-
-    def __post_init__(
-        self,
-    ) -> None:
-        if not -1.0 < self.asymmetry < 1.0:
-            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
-        if self.max_scatterings < 0:
-            raise ValueError(f"`max_scatterings` must not be negative; got {self.max_scatterings}.")
-
-    @cached_property
-    def grids(
-        self,
-    ) -> CloudGrids:
-        return prepare_grids.make_cloud_grids(self.cloud)
-
-    @cached_property
-    def light_depths(
-        self,
-    ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
-
-    def compute_ray_colors(
-        self,
-        *,
-        ray_origin: FloatArray,
-        ray_directions: FloatArray,
-    ) -> FloatArray:
-        """Compute the light found by one random path for each ray; shape (num_rays, 3)."""
-        enter_distances, exit_distances = compute_intersections.compute_box_interval(
-            ray_origin=ray_origin,
-            ray_directions=ray_directions,
-            box=self.cloud.box,
-        )
-        return _trace_rays(
-            ray_origin=ray_origin,
-            ray_directions=ray_directions,
-            enter_distances=enter_distances,
-            exit_distances=exit_distances,
-            ray_seeds=self.random_generator.integers(
-                low=0,
-                high=2**32,
-                size=ray_directions.shape[0],
-            ),
-            grids=self.grids,
-            light_depths=self.light_depths,
-            light_params=shine_light.make_light_params(self.lighting),
-            asymmetry=self.asymmetry,
-            max_extinction=float(numpy.max(self.cloud.extinctions)),
-            max_scatterings=self.max_scatterings,
-        )
 
 
 ## } MODULE

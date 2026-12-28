@@ -35,7 +35,6 @@ packages = ["src/cloud_renderer"]
 [dependency-groups]
 dev = [
   "basedpyright>=1.0",
-  "pillow>=13.0.0",
   "pytest>=9.0.2",
 ]
 

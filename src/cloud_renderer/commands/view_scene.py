@@ -13,7 +13,11 @@ from hlidskjalf.views import view_scenes
 from huginn import manage_log
 
 ## local
-from cloud_renderer import cloud_conditions, shine_light, show_grown_clouds
+from cloud_renderer import (
+    cloud_conditions,
+    shine_light,
+    show_grown_clouds,
+)
 from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
@@ -27,6 +31,8 @@ PLAN: GrowthPlan = GrowthPlan()
 APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this many cells at the sides of the scene
 NUM_EDGE_CELLS: int = 6
+## write the view in the top left corner
+SHOW_CAMERA_INFO: bool = False
 
 ##
 ## === COMMAND
@@ -69,6 +75,7 @@ def view_scene(
                 return None
             return make_scene(frame.cloud_water, atmosphere=atmosphere)
 
+        ## `show_scene` has no way to change the scene while the window is open
         viewer = view_scenes.SceneViewer(
             make_scene(
                 numpy.zeros((PLAN.num_cells_x, PLAN.num_cells_x, PLAN.num_cells_z)),
@@ -85,6 +92,7 @@ def view_scene(
             ),
             display_fn=shine_light.convert_to_colors,
             update_fn=update_scene,
+            show_camera_info=SHOW_CAMERA_INFO,
             title=cloud_type.replace("_", " "),
         )
         viewer.run()

@@ -7,17 +7,13 @@
 ## stdlib
 import math
 from dataclasses import dataclass
-from typing import TypeAlias
 
 ## third-party
 import numpy
+
+## personal
 from hlidskjalf.scene_types import Box, FloatArray
-
-##
-## === TYPE ALIASES
-##
-
-Vector: TypeAlias = tuple[float, float, float]
+from hlidskjalf.vector_operators import Vector
 
 ##
 ## === DATA TYPES
