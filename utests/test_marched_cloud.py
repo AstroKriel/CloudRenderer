@@ -10,8 +10,8 @@ import unittest
 
 ## third-party
 import numpy
-from hlidskjalf import render_pictures
 from hlidskjalf.scene_types import Box, OrbitCamera
+from hlidskjalf.views import render_pictures
 
 ## local
 from cloud_renderer import compute_phases

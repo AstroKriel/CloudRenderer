@@ -10,8 +10,8 @@ Run it with `uv run demos/demo_noise_cloud.py`. It starts noisy, and clears up w
 ##
 
 ## personal
-from hlidskjalf import view_scenes
 from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.views import view_scenes
 from huginn import manage_log
 
 ## local

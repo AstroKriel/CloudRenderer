@@ -8,8 +8,8 @@
 import numpy
 
 ## personal
-from hlidskjalf import view_scenes
 from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.views import view_scenes
 from huginn import manage_log
 
 ## local
