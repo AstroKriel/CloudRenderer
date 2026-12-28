@@ -81,6 +81,7 @@ class CloudFrame:
 
 
 def _grow_forever(
+    *,
     conditions: CloudConditions,
     plan: GrowthPlan,
     frames: "Queue[CloudFrame]",
@@ -159,7 +160,11 @@ class BackgroundClouds:
         self._frames: Queue[CloudFrame] = context.Queue(maxsize=MAX_WAITING_FRAMES)
         self._process: BaseProcess = context.Process(
             target=_grow_forever,
-            args=(conditions, plan, self._frames),
+            kwargs={
+                "conditions": conditions,
+                "plan": plan,
+                "frames": self._frames,
+            },
             daemon=True,
         )
 

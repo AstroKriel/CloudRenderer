@@ -14,13 +14,15 @@ from numpy.typing import NDArray
 from scipy import ndimage as scipy_ndimage
 
 ## personal
+from hlidskjalf import vector_operators
 from hlidskjalf.scenes.volumes import interpolate_grids
+from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer.cloud_types import Cloud, Vector
+from cloud_renderer.cloud_types import Cloud
 
 ##
-## === GRIDS THAT RAYS READ
+## === DATA TYPES
 ##
 
 
@@ -42,6 +44,11 @@ class CloudGrids(NamedTuple):
     cell_width_x: float
     cell_width_y: float
     cell_width_z: float
+
+
+##
+## === GRIDS THAT RAYS READ
+##
 
 
 def make_cloud_grids(
@@ -76,19 +83,6 @@ def make_cloud_grids(
 ##
 ## === READING THE GRIDS
 ##
-
-
-@numba.njit(error_model="numpy")
-def move_point(
-    point: Vector,
-    direction: Vector,
-    distance: float,
-) -> Vector:
-    return (
-        point[0] + distance * direction[0],
-        point[1] + distance * direction[1],
-        point[2] + distance * direction[2],
-    )
 
 
 @numba.njit(error_model="numpy")
@@ -184,13 +178,13 @@ def compute_depths_towards(
                     if step_size <= step_length:
                         ## stop at the edge, so that nothing beyond it is counted
                         step_size = min(step_length, remaining_distance)
-                        middle_point = move_point(point, direction, 0.5 * step_size)
+                        middle_point = vector_operators.move_point(point, direction, 0.5 * step_size)
                         optical_depth += step_size * interpolate_at_point(
                             grids.extinctions,
                             middle_point,
                             grids,
                         )
-                    point = move_point(point, direction, step_size)
+                    point = vector_operators.move_point(point, direction, step_size)
                     remaining_distance -= step_size
                 optical_depths[index_x, index_y, index_z] = optical_depth
     return optical_depths

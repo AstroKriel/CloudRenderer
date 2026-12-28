@@ -25,7 +25,7 @@ REFERENCE_PRESSURE: float = 1.0e5  # Pa
 VAPOUR_LIGHTNESS: float = 0.608
 
 ##
-## === ATMOSPHERE
+## === DATA TYPES
 ##
 
 
@@ -80,6 +80,10 @@ class Sounding:
     total_water: tuple[float, ...]
     surface_pressure: float = 101_500.0
 
+
+##
+## === ATMOSPHERE
+##
 
 ## a warm summer afternoon: mixed air below, a layer where rising cloud stays warmer than its surroundings,
 ## and a warm lid on top; made up to look typical, not measured

@@ -14,8 +14,9 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal
-from hlidskjalf import compute_intersections
+from hlidskjalf import compute_intersections, vector_operators
 from hlidskjalf.scene_types import FloatArray
+from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
@@ -23,11 +24,7 @@ from cloud_renderer import (
     prepare_grids,
     shine_light,
 )
-from cloud_renderer.cloud_types import (
-    Cloud,
-    Lighting,
-    Vector,
-)
+from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.prepare_grids import CloudGrids
 from cloud_renderer.shine_light import LightParams
 
@@ -45,6 +42,109 @@ OCTAVE_FALLOFF: float = 0.5
 OCTAVE_STRENGTH: float = 0.7
 ## the length of a step, as a fraction of a cell; longer steps show up as bands
 STEP_FRACTION: float = 0.5
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class MarchedCloudScene:
+    """
+    A cloud lit by a light source, where light reaches the viewer after one scattering; quick enough to drag around.
+
+    With more than one octave, it imitates light that scatters many times by adding weaker and softer copies of the first (Wrenninge, Kulla, and Lundqvist, 2013). That is a trick that looks right, not a solution.
+
+    Fields
+    ---
+    - `asymmetry`:
+        The average cosine of the angle that a droplet turns light through.
+
+    - `num_octaves`:
+        1 for a single scattering, which is exact up to the size of the cells.
+
+    - `has_skylight`:
+        Whether light from the sky and the ground also brightens the cloud. Without it, the shaded side is almost black. It is worked out from how much cloud is straight above and below each point, which is another approximation.
+    """
+
+    cloud: Cloud
+    lighting: Lighting = field(default_factory=Lighting)
+    asymmetry: float = 0.85
+    num_octaves: int = 1
+    has_skylight: bool = False
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not -1.0 < self.asymmetry < 1.0:
+            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
+        if self.num_octaves < 1:
+            raise ValueError(f"`num_octaves` must be at least 1; got {self.num_octaves}.")
+
+    @cached_property
+    def grids(
+        self,
+    ) -> CloudGrids:
+        return prepare_grids.make_cloud_grids(self.cloud)
+
+    @cached_property
+    def light_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
+
+    @cached_property
+    def sky_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.grids)
+
+    @cached_property
+    def ground_depths(
+        self,
+    ) -> FloatArray:
+        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.grids)
+
+    @cached_property
+    def grid_values(
+        self,
+    ) -> FloatArray:
+        """What `_interpolate_point_values` reads; shape (num_cells_x, num_cells_y, num_cells_z, 4)."""
+        return numpy.stack(
+            [
+                self.grids.extinctions,
+                self.light_depths,
+                self.sky_depths,
+                self.ground_depths,
+            ],
+            axis=-1,
+        )
+
+    def compute_ray_colors(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+    ) -> FloatArray:
+        """Compute the light that arrives along each ray; shape (num_rays, 3)."""
+        enter_distances, exit_distances = compute_intersections.compute_box_interval(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+            box=self.cloud.box,
+        )
+        return _march_rays(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+            enter_distances=enter_distances,
+            exit_distances=exit_distances,
+            grids=self.grids,
+            grid_values=self.grid_values,
+            light_params=shine_light.make_light_params(self.lighting),
+            asymmetry=self.asymmetry,
+            num_octaves=self.num_octaves,
+            has_skylight=self.has_skylight,
+        )
+
 
 ##
 ## === COMPILED LOOPS
@@ -214,7 +314,7 @@ def _march_rays(
             clear_distance = _get_clear_distance(
                 clear_distances,
                 _count_in_cells(
-                    prepare_grids.move_point(origin, direction, distance),
+                    vector_operators.move_point(origin, direction, distance),
                     lower_corner,
                     cells_per_metre,
                 ),
@@ -226,7 +326,7 @@ def _march_rays(
             extinction, light_depth, sky_depth, ground_depth = _interpolate_point_values(
                 grid_values,
                 _count_in_cells(
-                    prepare_grids.move_point(origin, direction, distance + 0.5 * step_size),
+                    vector_operators.move_point(origin, direction, distance + 0.5 * step_size),
                     lower_corner,
                     cells_per_metre,
                 ),
@@ -257,109 +357,6 @@ def _march_rays(
                 transmittance * background_color[channel_index]
             )
     return ray_colors
-
-
-##
-## === SCENE
-##
-
-
-@dataclass(frozen=True)
-class MarchedCloudScene:
-    """
-    A cloud lit by a light source, where light reaches the viewer after one scattering; quick enough to drag around.
-
-    With more than one octave, it imitates light that scatters many times by adding weaker and softer copies of the first (Wrenninge, Kulla, and Lundqvist, 2013). That is a trick that looks right, not a solution.
-
-    Fields
-    ---
-    - `asymmetry`:
-        The average cosine of the angle that a droplet turns light through.
-
-    - `num_octaves`:
-        1 for a single scattering, which is exact up to the size of the cells.
-
-    - `has_skylight`:
-        Whether light from the sky and the ground also brightens the cloud. Without it, the shaded side is almost black. It is worked out from how much cloud is straight above and below each point, which is another approximation.
-    """
-
-    cloud: Cloud
-    lighting: Lighting = field(default_factory=Lighting)
-    asymmetry: float = 0.85
-    num_octaves: int = 1
-    has_skylight: bool = False
-
-    def __post_init__(
-        self,
-    ) -> None:
-        if not -1.0 < self.asymmetry < 1.0:
-            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
-        if self.num_octaves < 1:
-            raise ValueError(f"`num_octaves` must be at least 1; got {self.num_octaves}.")
-
-    @cached_property
-    def grids(
-        self,
-    ) -> CloudGrids:
-        return prepare_grids.make_cloud_grids(self.cloud)
-
-    @cached_property
-    def light_depths(
-        self,
-    ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
-
-    @cached_property
-    def sky_depths(
-        self,
-    ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.grids)
-
-    @cached_property
-    def ground_depths(
-        self,
-    ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.grids)
-
-    @cached_property
-    def grid_values(
-        self,
-    ) -> FloatArray:
-        """What `_interpolate_point_values` reads; shape (num_cells_x, num_cells_y, num_cells_z, 4)."""
-        return numpy.stack(
-            [
-                self.grids.extinctions,
-                self.light_depths,
-                self.sky_depths,
-                self.ground_depths,
-            ],
-            axis=-1,
-        )
-
-    def compute_ray_colors(
-        self,
-        *,
-        ray_origin: FloatArray,
-        ray_directions: FloatArray,
-    ) -> FloatArray:
-        """Compute the light that arrives along each ray; shape (num_rays, 3)."""
-        enter_distances, exit_distances = compute_intersections.compute_box_interval(
-            ray_origin=ray_origin,
-            ray_directions=ray_directions,
-            box=self.cloud.box,
-        )
-        return _march_rays(
-            ray_origin=ray_origin,
-            ray_directions=ray_directions,
-            enter_distances=enter_distances,
-            exit_distances=exit_distances,
-            grids=self.grids,
-            grid_values=self.grid_values,
-            light_params=shine_light.make_light_params(self.lighting),
-            asymmetry=self.asymmetry,
-            num_octaves=self.num_octaves,
-            has_skylight=self.has_skylight,
-        )
 
 
 ## } MODULE

@@ -18,7 +18,7 @@ from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
-## === WARM BUBBLE
+## === DATA TYPES
 ##
 
 
@@ -41,6 +41,11 @@ class Bubble:
     extra_theta: float
     extra_water: float
     unevenness: float = 0.0
+
+
+##
+## === WARM BUBBLE
+##
 
 
 def start_bubble(

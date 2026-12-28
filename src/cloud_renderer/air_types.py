@@ -15,7 +15,7 @@ from cloud_renderer import combine_grids
 from cloud_renderer.grid_types import AirArray
 
 ##
-## === VELOCITY
+## === DATA TYPES
 ##
 
 
@@ -62,12 +62,6 @@ class Velocity:
                 numpy.max(numpy.abs(self.z_faces)),
             ),
         )
-
-
-##
-## === AIR
-##
-
 
 @dataclass(frozen=True)
 class AirState:

@@ -30,7 +30,7 @@ MIN_CLOUD_WATER: float = 1e-5
 NUM_QUICK_OCTAVES: int = 8
 
 ##
-## === APPEARANCE
+## === DATA TYPES
 ##
 
 
