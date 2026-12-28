@@ -10,7 +10,7 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
-from hlidskjalf.volumes import interpolate_grids
+from hlidskjalf.scenes.volumes import interpolate_grids
 from numpy.typing import NDArray
 from scipy import ndimage as scipy_ndimage
 
