@@ -6,6 +6,7 @@
 
 ## stdlib
 import dataclasses
+import multiprocessing
 import time
 import unittest
 
@@ -68,7 +69,19 @@ class TestBackgroundClouds(unittest.TestCase):
     ) -> None:
         conditions = dataclasses.replace(cloud_conditions.HEAPS, surface_water=0.03)
         with BackgroundClouds(conditions, plan=GrowthPlan()) as clouds:
-            with self.assertRaisesRegex(RuntimeError, "stopped growing"):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
+            ):
+                wait_for_frame(clouds)
+
+    def test_killed_growth_is_reported(
+        self,
+    ) -> None:
+        with BackgroundClouds(cloud_conditions.HEAPS, plan=GrowthPlan()) as clouds:
+            for process in multiprocessing.active_children():
+                process.kill()
+            with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):
                 wait_for_frame(clouds)
 
 
