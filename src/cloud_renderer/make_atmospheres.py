@@ -39,6 +39,9 @@ class Atmosphere:
 
     Fields
     ---
+    - `heights`:
+        The middle of each layer above the ground, in m.
+
     - `theta`:
         Potential temperature, in K: the temperature that air would have at a pressure of 1000 hPa.
 
@@ -74,6 +77,9 @@ class Sounding:
 
     Fields
     ---
+    - `heights`, `theta`, `total_water`:
+        In m, K, and kg per kg of air.
+
     - `surface_pressure`:
         In Pa.
     """

@@ -46,7 +46,7 @@ DOMAIN: Domain = Domain(
 GALLERY_TYPE: str = "small_puffs"
 NUM_PIXELS_X: int = 480 if SAVE_TO_GALLERY else 320
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
-## clouds are rounded off over this distance at the sides of the scene
+## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH: float = 600.0
 ## the animation shows this stretch of time, with one frame a minute
 START_MINUTE: int = 60

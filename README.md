@@ -60,6 +60,10 @@ import dataclasses
 LEANING_TOWERS: CloudConditions = dataclasses.replace(TOWERS, wind_shear=0.004)
 ```
 
+### Units
+
+Everything is in SI units: metres, seconds, kelvin, pascals, and watts, with angles in radians. Names therefore do not repeat the unit, and the docstring of each data class says it for every field. A name only has a unit when it is a different one, such as `NUM_MINUTES`, or when it is time on your own clock, such as `SECONDS_PER_FRAME`.
+
 ### Changing the region
 
 A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `PLAN` in `commands/view_scene.py`, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
