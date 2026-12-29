@@ -71,7 +71,7 @@ def make_scene() -> LandscapeScene:
     state = move_air.advance_until(
         cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
-        end_time_seconds=60.0 * NUM_MINUTES,
+        end_time_s=60.0 * NUM_MINUTES,
         drive=cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere),
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(

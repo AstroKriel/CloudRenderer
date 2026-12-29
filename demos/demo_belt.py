@@ -51,10 +51,10 @@ APPEARANCE: BeltAppearance = BeltAppearance(
     clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 ## the ground needs about an hour to make the first clouds
-START_TIME_SECONDS: float = 90.0 * 60.0
-FRAME_TIME_SECONDS: float = 40.0
+START_TIME_S: float = 90.0 * 60.0
+FRAME_TIME_S: float = 40.0
 NUM_FRAMES: int = 90
-SECONDS_PER_FRAME: float = 0.1
+PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PASSES: int = 2
 CAMERA: OrbitCamera = OrbitCamera(
     target=(0.0, 0.0, 700.0),
@@ -80,7 +80,7 @@ def render_pictures_over_time() -> list[FloatArray]:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=START_TIME_SECONDS + FRAME_TIME_SECONDS * frame_index,
+            end_time_s=START_TIME_S + FRAME_TIME_S * frame_index,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -92,7 +92,7 @@ def render_pictures_over_time() -> list[FloatArray]:
             show_belts.make_belt_scene(
                 cloud_water_kg_per_kg.astype(numpy.float64),
                 belt=BELT,
-                time_seconds=state.time_seconds,
+                time_s=state.time_s,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),
@@ -118,7 +118,7 @@ def main() -> None:
     render_pictures.save_animation(
         render_pictures_over_time(),
         file_path=file_path,
-        num_seconds=SECONDS_PER_FRAME * NUM_FRAMES,
+        num_seconds=PLAYBACK_FRAME_TIME_S * NUM_FRAMES,
     )
     manage_log.log_outcome(
         f"saved {file_path}",

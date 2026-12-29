@@ -61,9 +61,9 @@ def take_view(
     cloud_water_kg_per_kg: FloatArray,
     *,
     belt: Belt,
-    time_seconds: float,
+    time_s: float,
 ) -> BeltView:
-    """Cut out the part of the ring that is in view at `time_seconds`."""
+    """Cut out the part of the ring that is in view at `time_s`."""
     if cloud_water_kg_per_kg.shape != belt.air_domain.num_cells:
         raise ValueError(
             f"`cloud_water_kg_per_kg` must cover the whole ring, with shape {belt.air_domain.num_cells}; got"
@@ -72,7 +72,7 @@ def take_view(
     extent_x_m, extent_y_m, extent_z_m = belt.view_domain.extents_m
     cell_width_m = belt.view_domain.cell_widths_m[0]
     num_view_cells = belt.view_domain.num_cells[0] + 1
-    num_passed_cells, cell_fraction = divmod(belt.speed_m_per_s * time_seconds / cell_width_m, 1.0)
+    num_passed_cells, cell_fraction = divmod(belt.speed_m_per_s * time_s / cell_width_m, 1.0)
     cell_indices = (int(num_passed_cells) + numpy.arange(num_view_cells)) % cloud_water_kg_per_kg.shape[0]
     lower_x_m = -0.5 * extent_x_m - cell_fraction * cell_width_m
     return BeltView(
@@ -153,16 +153,16 @@ def make_belt_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     belt: Belt,
-    time_seconds: float,
+    time_s: float,
     atmosphere: Atmosphere,
     appearance: BeltAppearance,
 ) -> LandscapeScene:
-    """Show the part of the ring that is in view at `time_seconds`, above the land that has come into view by then."""
+    """Show the part of the ring that is in view at `time_s`, above the land that has come into view by then."""
     view = fade_view(
         take_view(
             cloud_water_kg_per_kg,
             belt=belt,
-            time_seconds=time_seconds,
+            time_s=time_s,
         ),
         belt=belt,
         end_width_m=appearance.end_width_m,
@@ -182,7 +182,7 @@ def make_belt_scene(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),
                 upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
             ),
-            passed_distance_m=belt.speed_m_per_s * time_seconds,
+            passed_distance_m=belt.speed_m_per_s * time_s,
         ),
     )
 

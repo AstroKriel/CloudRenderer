@@ -47,11 +47,11 @@ def compute_cloud_top(
         atmosphere=atmosphere,
     )
     cloud_top = 0.0
-    for end_time_seconds in numpy.arange(100.0, 1201.0, 100.0):
+    for end_time_s in numpy.arange(100.0, 1201.0, 100.0):
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=float(end_time_seconds),
+            end_time_s=float(end_time_s),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_theta_k=state.liquid_theta_k,

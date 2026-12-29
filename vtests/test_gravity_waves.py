@@ -98,17 +98,17 @@ class TestGravityWaves:
             ),
             liquid_theta_k=numpy.broadcast_to(atmosphere.theta_k, shape).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
-            time_seconds=0.0,
+            time_s=0.0,
         )
         times = [0.0]
         wave_sizes = [1.0]
-        for end_time_seconds in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
+        for end_time_s in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
             state = move_air.advance_until(
                 state,
                 atmosphere=atmosphere,
-                end_time_seconds=float(end_time_seconds),
+                end_time_s=float(end_time_s),
             )
-            times.append(state.time_seconds)
+            times.append(state.time_s)
             overlap = float(numpy.sum(state.velocity_m_per_s.z_faces * z_faces))
             wave_sizes.append(overlap / speed_scale / float(numpy.sum(z_faces**2)))
         return times, wave_sizes

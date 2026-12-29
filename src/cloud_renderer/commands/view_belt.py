@@ -87,7 +87,7 @@ def view_belt(
             return show_belts.make_belt_scene(
                 frame.cloud_water_kg_per_kg,
                 belt=BELT,
-                time_seconds=frame.time_seconds,
+                time_s=frame.time_s,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             )
@@ -97,7 +97,7 @@ def view_belt(
             show_belts.make_belt_scene(
                 numpy.zeros(PLAN.domain.num_cells),
                 belt=BELT,
-                time_seconds=0.0,
+                time_s=0.0,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),

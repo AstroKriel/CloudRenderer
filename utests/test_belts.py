@@ -44,14 +44,14 @@ def make_numbered_ring() -> FloatArray:
 
 
 def fade_even_water(
-    time_seconds: float,
+    time_s: float,
 ) -> show_belts.BeltView:
     """Fade a ring that holds as much water everywhere as a cloud can."""
     return show_belts.fade_view(
         show_belts.take_view(
             numpy.full(BELT.air_domain.num_cells, show_belts.MAX_CLOUD_WATER_KG_PER_KG),
             belt=BELT,
-            time_seconds=time_seconds,
+            time_s=time_s,
         ),
         belt=BELT,
         end_width_m=600.0,
@@ -74,7 +74,7 @@ class TestBelt(unittest.TestCase):
         for cell_width_m, air_cell_width in zip(VIEW_DOMAIN.cell_widths_m, BELT.air_domain.cell_widths_m,
                                                 strict=True):
             self.assertAlmostEqual(cell_width_m, air_cell_width)
-        self.assertEqual(BELT.ghost_time_seconds, 100.0)
+        self.assertEqual(BELT.ghost_time_s, 100.0)
 
     def test_impossible_belt_is_rejected(
         self,
@@ -118,28 +118,26 @@ class TestTakeView(unittest.TestCase):
     ) -> None:
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
         ring = make_numbered_ring()
-        for time_seconds in (0.0, 1.0, 19.0, 21.0, 150.0):
+        for time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
             view = show_belts.take_view(
                 ring,
                 belt=BELT,
-                time_seconds=time_seconds,
+                time_s=time_s,
             )
             place_in_view = int(numpy.flatnonzero(view.cloud_water_kg_per_kg[:, 0, 0] == 12.0)[0])
             lower_x_m = view.box.lower_corner[0] + 100.0 * place_in_view
-            self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * time_seconds)
+            self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * time_s)
             self.assertAlmostEqual(view.box.upper_corner[0] - view.box.lower_corner[0], 2100.0)
 
     def test_air_comes_back_after_one_round(
         self,
     ) -> None:
         ring = make_numbered_ring()
-        views = [
-            show_belts.take_view(
-                ring,
-                belt=BELT,
-                time_seconds=_time_seconds,
-            ) for _time_seconds in (30.0, 530.0)
-        ]
+        views = [show_belts.take_view(
+            ring,
+            belt=BELT,
+            time_s=_time_s,
+        ) for _time_s in (30.0, 530.0)]
         numpy.testing.assert_array_equal(views[0].cloud_water_kg_per_kg, views[1].cloud_water_kg_per_kg)
 
     def test_water_must_cover_the_ring(
@@ -149,7 +147,7 @@ class TestTakeView(unittest.TestCase):
             show_belts.take_view(
                 numpy.zeros(VIEW_DOMAIN.num_cells),
                 belt=BELT,
-                time_seconds=0.0,
+                time_s=0.0,
             )
 
 
@@ -158,8 +156,8 @@ class TestFadeView(unittest.TestCase):
     def test_outside_is_clear_and_middle_stays(
         self,
     ) -> None:
-        for time_seconds in (0.0, 7.0, 19.0):
-            cloud_water_kg_per_kg = fade_even_water(time_seconds).cloud_water_kg_per_kg
+        for time_s in (0.0, 7.0, 19.0):
+            cloud_water_kg_per_kg = fade_even_water(time_s).cloud_water_kg_per_kg
             for side_water in (cloud_water_kg_per_kg[0], cloud_water_kg_per_kg[-1],
                                cloud_water_kg_per_kg[:, 0], cloud_water_kg_per_kg[:, -1]):
                 numpy.testing.assert_array_equal(side_water, 0.0)
@@ -172,8 +170,8 @@ class TestFadeView(unittest.TestCase):
     ) -> None:
         """Just before and just after the view starts at the next cell, each place has almost the same water."""
         profiles: list[FloatArray] = []
-        for time_seconds in (19.99, 20.01):
-            view = fade_even_water(time_seconds)
+        for time_s in (19.99, 20.01):
+            view = fade_even_water(time_s)
             centers = view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
             profiles.append(
                 numpy.interp(numpy.linspace(-900.0, 900.0, 50), centers, view.cloud_water_kg_per_kg[:, 4, 0])
@@ -190,7 +188,7 @@ class TestFadeView(unittest.TestCase):
                 show_belts.take_view(
                     make_numbered_ring(),
                     belt=BELT,
-                    time_seconds=0.0,
+                    time_s=0.0,
                 ),
                 belt=BELT,
                 end_width_m=600.0,

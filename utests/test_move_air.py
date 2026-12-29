@@ -73,7 +73,7 @@ def grow_small_bubble(
     end_state = move_air.advance_until(
         start_state,
         atmosphere=atmosphere,
-        end_time_seconds=300.0,
+        end_time_s=300.0,
     )
     return atmosphere, start_state, end_state
 
@@ -134,7 +134,7 @@ class TestMoveAir(unittest.TestCase):
         end_state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=60.0,
+            end_time_s=60.0,
         )
         self.assertLess(max(end_state.velocity_m_per_s.max_speeds), 1e-10)
 
@@ -167,7 +167,7 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=atmosphere.theta_k + warm_wave,
             total_water_kg_per_kg=numpy.zeros(num_cells),
-            time_seconds=0.0,
+            time_s=0.0,
         )
         top_speeds: list[float] = []
         for _ in range(4):
@@ -176,7 +176,7 @@ class TestMoveAir(unittest.TestCase):
                 state = move_air.advance_air(
                     state,
                     atmosphere=atmosphere,
-                    time_step_seconds=move_air.MAX_TIME_STEP_SECONDS,
+                    time_step_s=move_air.MAX_TIME_STEP_S,
                 )
                 top_speed = max(top_speed, *state.velocity_m_per_s.max_speeds)
             top_speeds.append(top_speed)
@@ -187,7 +187,7 @@ class TestMoveAir(unittest.TestCase):
     ) -> None:
         for num_cells_y in [1, 20]:
             _, start_state, end_state = grow_small_bubble(num_cells_y)
-            self.assertEqual(end_state.time_seconds, 300.0)
+            self.assertEqual(end_state.time_s, 300.0)
             self.assertGreater(float(numpy.max(end_state.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
                 numpy.sum(end_state.total_water_kg_per_kg) / numpy.sum(start_state.total_water_kg_per_kg)
@@ -204,13 +204,13 @@ class TestMoveAir(unittest.TestCase):
         rounded_state = move_air.advance_until(
             start_state.convert_to(numpy.float32),
             atmosphere=atmosphere,
-            end_time_seconds=300.0,
+            end_time_s=300.0,
         )
         driven_state = drive_air.apply_drive(
             rounded_state,
             drive=drive,
             atmosphere=atmosphere,
-            time_step_seconds=10.0,
+            time_step_s=10.0,
         )
         for state in [rounded_state, driven_state]:
             for values in [
@@ -246,10 +246,10 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=still_faces,
             total_water_kg_per_kg=still_faces,
-            time_seconds=0.0,
+            time_s=0.0,
         )
-        time_step_seconds = move_air.compute_time_step(state, cell_widths_m=(100.0, 1.0, 50.0))
-        self.assertAlmostEqual(time_step_seconds, move_air.COURANT_NUMBER * 50.0 / 8.0)
+        time_step_s = move_air.compute_time_step(state, cell_widths_m=(100.0, 1.0, 50.0))
+        self.assertAlmostEqual(time_step_s, move_air.COURANT_NUMBER * 50.0 / 8.0)
 
     def test_round_bubble_looks_the_same_from_both_sides(
         self,

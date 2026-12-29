@@ -61,7 +61,7 @@ class CloudConditions:
     - `surface_pressure_pa`:
         In Pa.
 
-    - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`, `recovery_time_seconds`:
+    - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`, `recovery_time_s`:
         What keeps clouds coming, once `make_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
 
     - `bubble`:
@@ -79,7 +79,7 @@ class CloudConditions:
     surface_pressure_pa: float = 101_500.0
     ground_heating_w_per_m2: float = 120.0
     ground_evaporation_w_per_m2: float = 350.0
-    recovery_time_seconds: float = 3600.0
+    recovery_time_s: float = 3600.0
     bubble: Bubble = Bubble(
         center_height_m=450.0,
         radius_m=550.0,
@@ -255,7 +255,7 @@ def make_drive(
     return Drive(
         ground_heating_w_per_m2=conditions.ground_heating_w_per_m2,
         ground_evaporation_w_per_m2=conditions.ground_evaporation_w_per_m2,
-        recovery_time_seconds=conditions.recovery_time_seconds,
+        recovery_time_s=conditions.recovery_time_s,
         mean_wind_m_per_s=_compute_mean_wind(
             conditions=conditions,
             heights_m=atmosphere.heights_m,
@@ -290,7 +290,7 @@ def start_air(
         ),
         liquid_theta_k=state.liquid_theta_k,
         total_water_kg_per_kg=state.total_water_kg_per_kg,
-        time_seconds=state.time_seconds,
+        time_s=state.time_s,
     ).convert_to(AIR_NUMBER_TYPE)
 
 
@@ -324,7 +324,7 @@ def start_uneven_air(
         ),
         liquid_theta_k=atmosphere.theta_k + theta_changes_k,
         total_water_kg_per_kg=numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy(),
-        time_seconds=0.0,
+        time_s=0.0,
     ).convert_to(AIR_NUMBER_TYPE)
 
 

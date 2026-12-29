@@ -36,7 +36,7 @@ class Drive:
     - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`:
         The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2.
 
-    - `recovery_time_seconds`:
+    - `recovery_time_s`:
         How long the pull takes to undo most of a change (all but 1/e of it), in s.
 
     - `mean_wind_m_per_s`:
@@ -45,14 +45,14 @@ class Drive:
 
     ground_heating_w_per_m2: float
     ground_evaporation_w_per_m2: float
-    recovery_time_seconds: float
+    recovery_time_s: float
     mean_wind_m_per_s: FloatArray
 
     def __post_init__(
         self,
     ) -> None:
-        if not self.recovery_time_seconds > 0.0:
-            raise ValueError(f"`recovery_time_seconds` must be positive; got {self.recovery_time_seconds}.")
+        if not self.recovery_time_s > 0.0:
+            raise ValueError(f"`recovery_time_s` must be positive; got {self.recovery_time_s}.")
 
 
 ##
@@ -85,10 +85,10 @@ def apply_drive(
     *,
     drive: Drive,
     atmosphere: Atmosphere,
-    time_step_seconds: float,
+    time_step_s: float,
 ) -> AirState:
     """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
-    fraction = -float(numpy.expm1(-time_step_seconds / drive.recovery_time_seconds))
+    fraction = -float(numpy.expm1(-time_step_s / drive.recovery_time_s))
     liquid_theta_k = _pull_layer_means(
         values=state.liquid_theta_k,
         target_means=atmosphere.theta_k,
@@ -104,9 +104,8 @@ def apply_drive(
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = air_density * atmosphere.domain.cell_widths_m[2]
     heat_per_theta = make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
-    liquid_theta_k[:, :,
-                   0] += time_step_seconds * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
-    total_water_kg_per_kg[:, :, 0] += time_step_seconds * drive.ground_evaporation_w_per_m2 / (
+    liquid_theta_k[:, :, 0] += time_step_s * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
+    total_water_kg_per_kg[:, :, 0] += time_step_s * drive.ground_evaporation_w_per_m2 / (
         layer_mass * condense_water.LATENT_HEAT_J_PER_KG
     )
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
@@ -126,7 +125,7 @@ def apply_drive(
         ),
         liquid_theta_k=liquid_theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        time_seconds=state.time_seconds,
+        time_s=state.time_s,
     )
 
 

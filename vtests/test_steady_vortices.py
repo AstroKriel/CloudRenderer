@@ -45,7 +45,7 @@ class TestSteadyVortices:
     ) -> None:
         self.box_width: float = 1000.0
         self.max_speed: float = 10.0
-        self.end_time_seconds: float = 50.0
+        self.end_time_s: float = 50.0
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
@@ -76,7 +76,7 @@ class TestSteadyVortices:
             ),
             liquid_theta_k=numpy.full(shape, 300.0),
             total_water_kg_per_kg=numpy.zeros(shape),
-            time_seconds=0.0,
+            time_s=0.0,
         )
 
     def _compute_error(
@@ -94,7 +94,7 @@ class TestSteadyVortices:
         end_state = move_air.advance_until(
             start_state,
             atmosphere=atmosphere,
-            end_time_seconds=self.end_time_seconds,
+            end_time_s=self.end_time_s,
         )
         velocity_change = end_state.velocity_m_per_s.x_faces - start_state.velocity_m_per_s.x_faces
         return float(numpy.mean(numpy.abs(velocity_change))) / self.max_speed

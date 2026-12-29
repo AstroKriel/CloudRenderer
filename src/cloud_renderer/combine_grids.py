@@ -136,13 +136,13 @@ def average_grids(
 def apply_rates(
     values: AirArray,
     rates: AirArray,
-    time_step_seconds: float,
+    time_step_s: float,
 ) -> AirArray:
-    """Compute `values + time_step_seconds * rates`."""
+    """Compute `values + time_step_s * rates`."""
     num_cells_x, num_cells_y, num_cells_z = values.shape
     new_values = numpy.empty_like(values)
     ## one 64-bit number would make the whole sum 64-bit
-    typed_step = values.dtype.type(time_step_seconds)
+    typed_step = values.dtype.type(time_step_s)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):

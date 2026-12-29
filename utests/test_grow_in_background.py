@@ -26,19 +26,19 @@ from cloud_renderer.grow_in_background import (
 ## === HELPERS
 ##
 
-MAX_WAIT_SECONDS: float = 120.0
+MAX_WAIT_S: float = 120.0
 
 
 def wait_for_frame(
     clouds: BackgroundClouds,
 ) -> CloudFrame:
-    stop_seconds = time.perf_counter() + MAX_WAIT_SECONDS
-    while time.perf_counter() < stop_seconds:
+    stop_s = time.perf_counter() + MAX_WAIT_S
+    while time.perf_counter() < stop_s:
         frame = clouds.take_frame()
         if frame is not None:
             return frame
         time.sleep(0.05)
-    raise TimeoutError(f"no frame arrived within {MAX_WAIT_SECONDS:.0f} s.")
+    raise TimeoutError(f"no frame arrived within {MAX_WAIT_S:.0f} s.")
 
 
 ##
@@ -56,14 +56,12 @@ class TestBackgroundClouds(unittest.TestCase):
                 extents_m=(2400.0, 2400.0, 4200.0),
                 num_cells=(16, 16, 28),
             ),
-            frame_time_seconds=60.0,
+            frame_time_s=60.0,
             speed_up=1e6,
         )
         with BackgroundClouds(cloud_conditions.HEAPS, plan=plan) as clouds:
             frames = [wait_for_frame(clouds) for _ in range(3)]
-        numpy.testing.assert_allclose(
-            numpy.diff([_frame.time_seconds for _frame in frames]), plan.frame_time_seconds
-        )
+        numpy.testing.assert_allclose(numpy.diff([_frame.time_s for _frame in frames]), plan.frame_time_s)
         self.assertEqual(frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears
         self.assertGreater(

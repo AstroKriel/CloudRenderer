@@ -33,7 +33,7 @@ from cloud_renderer.make_atmospheres import Atmosphere
 ## the fraction of a cell that air may cross in one step
 COURANT_NUMBER: float = 0.4
 ## even slow air bobs up and down, about once in seven minutes; steps of 15 s or more add energy to that
-MAX_TIME_STEP_SECONDS: float = 10.0
+MAX_TIME_STEP_S: float = 10.0
 
 ##
 ## === RATES OF CHANGE
@@ -115,7 +115,7 @@ def _take_euler_step(
     *,
     state: AirState,
     atmosphere: Atmosphere,
-    time_step_seconds: float,
+    time_step_s: float,
 ) -> AirState:
     """Move the air on by one step, as if its rates of change stayed the same throughout."""
     cell_widths_m = atmosphere.domain.cell_widths_m
@@ -144,17 +144,17 @@ def _take_euler_step(
                 x_faces=combine_grids.apply_rates(
                     velocity_m_per_s.x_faces,
                     rates=velocity_rates.x_faces,
-                    time_step_seconds=time_step_seconds,
+                    time_step_s=time_step_s,
                 ),
                 y_faces=combine_grids.apply_rates(
                     velocity_m_per_s.y_faces,
                     rates=velocity_rates.y_faces,
-                    time_step_seconds=time_step_seconds,
+                    time_step_s=time_step_s,
                 ),
                 z_faces=combine_grids.apply_rates(
                     velocity_m_per_s.z_faces,
                     rates=velocity_rates.z_faces,
-                    time_step_seconds=time_step_seconds,
+                    time_step_s=time_step_s,
                 ),
             ),
             cell_widths_m=cell_widths_m,
@@ -162,14 +162,14 @@ def _take_euler_step(
         liquid_theta_k=combine_grids.apply_rates(
             state.liquid_theta_k,
             rates=scalar_rates[0],
-            time_step_seconds=time_step_seconds,
+            time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
             state.total_water_kg_per_kg,
             rates=scalar_rates[1],
-            time_step_seconds=time_step_seconds,
+            time_step_s=time_step_s,
         ),
-        time_seconds=state.time_seconds + time_step_seconds,
+        time_s=state.time_s + time_step_s,
     )
 
 
@@ -179,29 +179,29 @@ def compute_time_step(
     cell_widths_m: Vector,
 ) -> float:
     """Choose a step that moves air by only part of a cell, along every axis."""
-    time_step_seconds = MAX_TIME_STEP_SECONDS
+    time_step_s = MAX_TIME_STEP_S
     for max_speed, cell_width_m in zip(state.velocity_m_per_s.max_speeds, cell_widths_m, strict=True):
-        if max_speed * time_step_seconds > COURANT_NUMBER * cell_width_m:
-            time_step_seconds = COURANT_NUMBER * cell_width_m / max_speed
-    return time_step_seconds
+        if max_speed * time_step_s > COURANT_NUMBER * cell_width_m:
+            time_step_s = COURANT_NUMBER * cell_width_m / max_speed
+    return time_step_s
 
 
 def advance_air(
     state: AirState,
     *,
     atmosphere: Atmosphere,
-    time_step_seconds: float,
+    time_step_s: float,
 ) -> AirState:
     """Average the start with the result of two steps, which is accurate to second order (Heun's method)."""
     first_state = _take_euler_step(
         state=state,
         atmosphere=atmosphere,
-        time_step_seconds=time_step_seconds,
+        time_step_s=time_step_s,
     )
     second_state = _take_euler_step(
         state=first_state,
         atmosphere=atmosphere,
-        time_step_seconds=time_step_seconds,
+        time_step_s=time_step_s,
     )
     ## the average of two flows without divergence has none either
     return AirState(
@@ -220,7 +220,7 @@ def advance_air(
         total_water_kg_per_kg=combine_grids.average_grids(
             state.total_water_kg_per_kg, second_state.total_water_kg_per_kg
         ),
-        time_seconds=state.time_seconds + time_step_seconds,
+        time_s=state.time_s + time_step_s,
     )
 
 
@@ -228,31 +228,31 @@ def advance_until(
     state: AirState,
     *,
     atmosphere: Atmosphere,
-    end_time_seconds: float,
+    end_time_s: float,
     drive: Drive | None = None,
 ) -> AirState:
-    """Take as many steps as it takes to land on `end_time_seconds`; without a `drive`, nothing feeds the air."""
-    while state.time_seconds < end_time_seconds:
-        time_step_seconds = compute_time_step(state, cell_widths_m=atmosphere.domain.cell_widths_m)
-        remaining_time_seconds = end_time_seconds - state.time_seconds
-        is_last_step = remaining_time_seconds <= time_step_seconds * (1.0 + 1e-9)
+    """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
+    while state.time_s < end_time_s:
+        time_step_s = compute_time_step(state, cell_widths_m=atmosphere.domain.cell_widths_m)
+        remaining_time_s = end_time_s - state.time_s
+        is_last_step = remaining_time_s <= time_step_s * (1.0 + 1e-9)
         if is_last_step:
-            time_step_seconds = remaining_time_seconds
+            time_step_s = remaining_time_s
         state = advance_air(
             state,
             atmosphere=atmosphere,
-            time_step_seconds=time_step_seconds,
+            time_step_s=time_step_s,
         )
         if drive is not None:
             state = drive_air.apply_drive(
                 state,
                 drive=drive,
                 atmosphere=atmosphere,
-                time_step_seconds=time_step_seconds,
+                time_step_s=time_step_s,
             )
         if is_last_step:
             ## land exactly, whatever rounding did
-            return dataclasses.replace(state, time_seconds=end_time_seconds)
+            return dataclasses.replace(state, time_s=end_time_s)
     return state
 
 

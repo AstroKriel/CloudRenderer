@@ -55,7 +55,7 @@ class GrowthPlan:
     - `domain`:
         Dividing the same region into cells half as wide takes about 16 times as long.
 
-    - `frame_time_seconds`:
+    - `frame_time_s`:
         How much time passes between two frames, for the clouds, in s.
 
     - `speed_up`:
@@ -66,7 +66,7 @@ class GrowthPlan:
         extents_m=(6400.0, 6400.0, 4800.0),
         num_cells=(64, 64, 48),
     )
-    frame_time_seconds: float = 10.0
+    frame_time_s: float = 10.0
     speed_up: float = 60.0
 
 
@@ -74,7 +74,7 @@ class GrowthPlan:
 class CloudFrame:
     """The liquid water in each cell at one time, in kg per kg of air."""
 
-    time_seconds: float
+    time_s: float
     cloud_water_kg_per_kg: FloatArray
 
 
@@ -108,12 +108,12 @@ def _grow_forever(
         seed=int.from_bytes(os.urandom(4)),
     )
     has_started = False
-    ready_seconds = time.perf_counter()
+    ready_s = time.perf_counter()
     while True:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=state.time_seconds + plan.frame_time_seconds,
+            end_time_s=state.time_s + plan.frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -127,18 +127,18 @@ def _grow_forever(
         ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
-        ready_seconds += plan.frame_time_seconds / plan.speed_up
+        ready_s += plan.frame_time_s / plan.speed_up
         time.sleep(
             max(
-                ready_seconds - time.perf_counter(),
+                ready_s - time.perf_counter(),
                 0.0,
             ),
         )
         ## when running late, do not rush the next frames to catch up
-        ready_seconds = max(ready_seconds, time.perf_counter())
+        ready_s = max(ready_s, time.perf_counter())
         frames.put(
             CloudFrame(
-                time_seconds=state.time_seconds,
+                time_s=state.time_s,
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64
                                                                    ),  # which is what pictures are drawn with
             ),

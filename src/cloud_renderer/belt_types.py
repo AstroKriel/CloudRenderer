@@ -20,7 +20,7 @@ from cloud_renderer.domain_types import Domain
 
 ## by then, the pattern of the clouds has a correlation of about 0.25 with the one that left the view; after 5 minutes it
 ## is still 0.6, and after 20 minutes 0.1. This hardly depends on the type of cloud, or on the length of the ring
-MIN_GHOST_TIME_SECONDS: float = 600.0
+MIN_GHOST_TIME_S: float = 600.0
 
 ##
 ## === DATA TYPES
@@ -32,7 +32,7 @@ class Belt:
     """
     A view that moves along a closed ring of air, so that land and clouds pass by like on a conveyor belt.
 
-    The ring is longer than the view. The part that is out of sight is the ghost zone: clouds that leave the view at one end change there, for as long as `ghost_time_seconds`, before that air enters at the other end. All of the ring is simulated all of the time, so a longer ghost zone costs more, but the clouds that come back look less like the ones that left. About 10 minutes out of sight is enough.
+    The ring is longer than the view. The part that is out of sight is the ghost zone: clouds that leave the view at one end change there, for as long as `ghost_time_s`, before that air enters at the other end. All of the ring is simulated all of the time, so a longer ghost zone costs more, but the clouds that come back look less like the ones that left. About 10 minutes out of sight is enough.
 
     Fields
     ---
@@ -83,7 +83,7 @@ class Belt:
         return round(self.ghost_length_m / self.view_domain.cell_widths_m[0])
 
     @property
-    def ghost_time_seconds(
+    def ghost_time_s(
         self,
     ) -> float:
         """How long air stays out of sight, in s."""
@@ -111,11 +111,11 @@ def describe_repetition(
     belt: Belt,
 ) -> list[str]:
     """Say so if clouds come back into view before they have changed much, in one sentence; empty if they do not."""
-    if belt.ghost_time_seconds >= MIN_GHOST_TIME_SECONDS:
+    if belt.ghost_time_s >= MIN_GHOST_TIME_S:
         return []
     return [
-        f"clouds are only out of sight for {belt.ghost_time_seconds / 60.0:.1f} minutes, so the same ones may come back; use a"
-        f" ghost zone of at least {belt.speed_m_per_s * MIN_GHOST_TIME_SECONDS:.0f} m at this speed, or a slower belt.",
+        f"clouds are only out of sight for {belt.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use a"
+        f" ghost zone of at least {belt.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a slower belt.",
     ]
 
 

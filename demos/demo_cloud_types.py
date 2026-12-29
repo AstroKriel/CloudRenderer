@@ -51,7 +51,7 @@ EDGE_WIDTH_M: float = 600.0
 ## the animation shows this stretch of time, with one frame a minute
 START_MINUTE: int = 60
 END_MINUTE: int = 110
-SECONDS_PER_FRAME: float = 0.1
+PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 
 ##
 ## === ANIMATION
@@ -84,7 +84,7 @@ def render_pictures_over_time(
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=60.0 * minute,
+            end_time_s=60.0 * minute,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -123,7 +123,7 @@ def main() -> None:
         render_pictures.save_animation(
             pictures,
             file_path=OUTPUT_DIR / f"type_{cloud_type}.gif",
-            num_seconds=SECONDS_PER_FRAME * len(pictures),
+            num_seconds=PLAYBACK_FRAME_TIME_S * len(pictures),
         )
     manage_log.log_outcome(
         f"saved the animations in {OUTPUT_DIR}",

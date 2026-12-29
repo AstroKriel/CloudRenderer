@@ -92,7 +92,7 @@ def main() -> None:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_seconds=60.0 * minute,
+            end_time_s=60.0 * minute,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_theta_k=state.liquid_theta_k,

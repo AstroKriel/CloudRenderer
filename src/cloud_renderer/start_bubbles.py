@@ -81,7 +81,7 @@ def start_bubble(
         ),
         liquid_theta_k=atmosphere.theta_k + bubble.extra_theta_k * weights,
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg + bubble.extra_water_kg_per_kg * weights,
-        time_seconds=0.0,
+        time_s=0.0,
     )
 
 

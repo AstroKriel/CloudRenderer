@@ -66,13 +66,13 @@ class TestDriveAir(unittest.TestCase):
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
-            recovery_time_seconds=1e15,
+            recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
             state,
             drive=drive,
             atmosphere=atmosphere,
-            time_step_seconds=10.0,
+            time_step_s=10.0,
         )
         temperature_k = atmosphere.theta_k[0] * atmosphere.exner[0]
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
@@ -105,7 +105,7 @@ class TestDriveAir(unittest.TestCase):
             warm_state,
             drive=drive,
             atmosphere=atmosphere,
-            time_step_seconds=drive.recovery_time_seconds,
+            time_step_s=drive.recovery_time_s,
         )
         excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
@@ -125,11 +125,11 @@ class TestDriveAir(unittest.TestCase):
         for active_drive in (None, drive):
             state = start_air(atmosphere)
             num_cloudy_times = 0
-            for end_time_seconds in numpy.arange(600.0, 7201.0, 600.0):
+            for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
                 state = move_air.advance_until(
                     state,
                     atmosphere=atmosphere,
-                    end_time_seconds=float(end_time_seconds),
+                    end_time_s=float(end_time_s),
                     drive=active_drive,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -141,7 +141,7 @@ class TestDriveAir(unittest.TestCase):
                     numpy.max(cloud_water_kg_per_kg)
                 ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
                 ## the uneven start can make a wisp early on, so count the second hour only
-                if is_cloudy and end_time_seconds > 3600.0:
+                if is_cloudy and end_time_s > 3600.0:
                     num_cloudy_times += 1
             cloudy_times.append(num_cloudy_times)
         self.assertEqual(cloudy_times[0], 0)
@@ -150,9 +150,9 @@ class TestDriveAir(unittest.TestCase):
     def test_recovery_time_must_be_positive(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "recovery_time_seconds"):
+        with self.assertRaisesRegex(ValueError, "recovery_time_s"):
             cloud_conditions.make_drive(
-                dataclasses.replace(cloud_conditions.HEAPS, recovery_time_seconds=0.0),
+                dataclasses.replace(cloud_conditions.HEAPS, recovery_time_s=0.0),
                 atmosphere=make_atmosphere(),
             )
 
