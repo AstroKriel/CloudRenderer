@@ -63,7 +63,7 @@ class TestLayerTransmission:
         half_width = 20.0 * optical_depth
         scene = TracedCloudScene(
             cloud=Cloud(
-                extinctions=numpy.ones((4, 4, 4)),
+                extinctions_per_m=numpy.ones((4, 4, 4)),
                 box=Box(
                     lower_corner=(-half_width, -half_width, 0.0),
                     upper_corner=(half_width, half_width, optical_depth),

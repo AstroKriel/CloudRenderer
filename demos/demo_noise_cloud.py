@@ -55,7 +55,7 @@ def main() -> None:
     manage_log.log_task(f"showing a cumulus made from noise; view: {VIEW.value}")
     cloud = make_noise_clouds.make_cumulus(
         shape=make_noise_clouds.CumulusShape(),
-        cell_width=15.0,
+        cell_width_m=15.0,
         seed=3,
     )
     last_camera = choose_view.show_scene(

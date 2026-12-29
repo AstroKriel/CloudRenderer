@@ -33,18 +33,18 @@ class CloudGrids(NamedTuple):
 
     Fields
     ---
-    - `clear_distances`:
+    - `clear_distances_m`:
         How far a ray can go from anywhere in each cell without meeting any cloud, in metres; 0 in and next to cloud.
     """
 
-    extinctions: NDArray[numpy.float64]
-    clear_distances: NDArray[numpy.float64]
-    lower_x: float
-    lower_y: float
-    lower_z: float
-    cell_width_x: float
-    cell_width_y: float
-    cell_width_z: float
+    extinctions_per_m: NDArray[numpy.float64]
+    clear_distances_m: NDArray[numpy.float64]
+    lower_x_m: float
+    lower_y_m: float
+    lower_z_m: float
+    cell_width_x_m: float
+    cell_width_y_m: float
+    cell_width_z_m: float
 
 
 ##
@@ -57,27 +57,27 @@ def make_cloud_grids(
 ) -> CloudGrids:
     """Measure the clear air around a cloud, so that rays can jump across it as they do towards a fractal."""
     ## interpolation spreads cloud by up to one cell diagonal, and a ray starts up to half of one from a cell centre
-    cell_diagonal = float(numpy.linalg.norm(cloud.cell_widths))
-    if bool(numpy.any(cloud.extinctions > 0.0)):
-        center_distances = numpy.empty(cloud.extinctions.shape)
+    cell_diagonal = float(numpy.linalg.norm(cloud.cell_widths_m))
+    if bool(numpy.any(cloud.extinctions_per_m > 0.0)):
+        center_distances = numpy.empty(cloud.extinctions_per_m.shape)
         scipy_ndimage.distance_transform_edt(
-            cloud.extinctions == 0.0,
-            sampling=cloud.cell_widths,
+            cloud.extinctions_per_m == 0.0,
+            sampling=cloud.cell_widths_m,
             distances=center_distances,
         )
-        clear_distances = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)
+        clear_distances_m = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)
     else:
         box_lengths = numpy.array(cloud.box.upper_corner) - numpy.array(cloud.box.lower_corner)
-        clear_distances = numpy.full(cloud.extinctions.shape, float(numpy.linalg.norm(box_lengths)))
+        clear_distances_m = numpy.full(cloud.extinctions_per_m.shape, float(numpy.linalg.norm(box_lengths)))
     return CloudGrids(
-        extinctions=cloud.extinctions.astype(numpy.float64),
-        clear_distances=clear_distances,
-        lower_x=cloud.box.lower_corner[0],
-        lower_y=cloud.box.lower_corner[1],
-        lower_z=cloud.box.lower_corner[2],
-        cell_width_x=cloud.cell_widths[0],
-        cell_width_y=cloud.cell_widths[1],
-        cell_width_z=cloud.cell_widths[2],
+        extinctions_per_m=cloud.extinctions_per_m.astype(numpy.float64),
+        clear_distances_m=clear_distances_m,
+        lower_x_m=cloud.box.lower_corner[0],
+        lower_y_m=cloud.box.lower_corner[1],
+        lower_z_m=cloud.box.lower_corner[2],
+        cell_width_x_m=cloud.cell_widths_m[0],
+        cell_width_y_m=cloud.cell_widths_m[1],
+        cell_width_z_m=cloud.cell_widths_m[2],
     )
 
 
@@ -95,9 +95,9 @@ def interpolate_at_point(
     """Interpolate values that sit on the same cells as the cloud."""
     return interpolate_grids.interpolate_values(
         values,
-        (point[0] - grids.lower_x) / grids.cell_width_x - 0.5,
-        (point[1] - grids.lower_y) / grids.cell_width_y - 0.5,
-        (point[2] - grids.lower_z) / grids.cell_width_z - 0.5,
+        (point[0] - grids.lower_x_m) / grids.cell_width_x_m - 0.5,
+        (point[1] - grids.lower_y_m) / grids.cell_width_y_m - 0.5,
+        (point[2] - grids.lower_z_m) / grids.cell_width_z_m - 0.5,
     )
 
 
@@ -107,13 +107,13 @@ def get_clear_distance(
     grids: CloudGrids,
 ) -> float:
     """Get how far a ray can jump from a point; -1 if the point is outside the grid."""
-    index_x = int(numpy.floor((point[0] - grids.lower_x) / grids.cell_width_x))
-    index_y = int(numpy.floor((point[1] - grids.lower_y) / grids.cell_width_y))
-    index_z = int(numpy.floor((point[2] - grids.lower_z) / grids.cell_width_z))
-    num_cells_x, num_cells_y, num_cells_z = grids.clear_distances.shape
+    index_x = int(numpy.floor((point[0] - grids.lower_x_m) / grids.cell_width_x_m))
+    index_y = int(numpy.floor((point[1] - grids.lower_y_m) / grids.cell_width_y_m))
+    index_z = int(numpy.floor((point[2] - grids.lower_z_m) / grids.cell_width_z_m))
+    num_cells_x, num_cells_y, num_cells_z = grids.clear_distances_m.shape
     if not (0 <= index_x < num_cells_x and 0 <= index_y < num_cells_y and 0 <= index_z < num_cells_z):
         return -1.0
-    return grids.clear_distances[index_x, index_y, index_z]
+    return grids.clear_distances_m[index_x, index_y, index_z]
 
 
 ##
@@ -128,12 +128,12 @@ def _compute_grid_interval(
     grids: CloudGrids,
 ) -> tuple[float, float]:
     """Compute where light that leaves a point in one direction enters and leaves the grid; it misses if it leaves first."""
-    num_cells_x, num_cells_y, num_cells_z = grids.extinctions.shape
-    lower_corner = (grids.lower_x, grids.lower_y, grids.lower_z)
+    num_cells_x, num_cells_y, num_cells_z = grids.extinctions_per_m.shape
+    lower_corner = (grids.lower_x_m, grids.lower_y_m, grids.lower_z_m)
     box_lengths = (
-        num_cells_x * grids.cell_width_x,
-        num_cells_y * grids.cell_width_y,
-        num_cells_z * grids.cell_width_z,
+        num_cells_x * grids.cell_width_x_m,
+        num_cells_y * grids.cell_width_y_m,
+        num_cells_z * grids.cell_width_z_m,
     )
     enter_distance = 0.0
     exit_distance = numpy.inf
@@ -159,7 +159,7 @@ def _compute_optical_depth(
     grids: CloudGrids,
 ) -> float:
     """Compute the optical depth from a point, inside the grid or not, to where light leaves the grid."""
-    step_length = min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
+    step_length = min(grids.cell_width_x_m, grids.cell_width_y_m, grids.cell_width_z_m)
     enter_distance, exit_distance = _compute_grid_interval(point, direction, grids)
     remaining_distance = exit_distance - enter_distance
     point = vector_operators.move_point(point, direction, enter_distance)
@@ -171,7 +171,7 @@ def _compute_optical_depth(
             step_size = min(step_length, remaining_distance)
             middle_point = vector_operators.move_point(point, direction, 0.5 * step_size)
             optical_depth += step_size * interpolate_at_point(
-                grids.extinctions,
+                grids.extinctions_per_m,
                 middle_point,
                 grids,
             )
@@ -193,15 +193,15 @@ def compute_depths_towards(
 
     Every ray needs to know how much light from the source reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the source from every point.
     """
-    num_cells_x, num_cells_y, num_cells_z = grids.extinctions.shape
+    num_cells_x, num_cells_y, num_cells_z = grids.extinctions_per_m.shape
     optical_depths = numpy.zeros((num_cells_x, num_cells_y, num_cells_z))
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 point = (
-                    grids.lower_x + (index_x + 0.5) * grids.cell_width_x,
-                    grids.lower_y + (index_y + 0.5) * grids.cell_width_y,
-                    grids.lower_z + (index_z + 0.5) * grids.cell_width_z,
+                    grids.lower_x_m + (index_x + 0.5) * grids.cell_width_x_m,
+                    grids.lower_y_m + (index_y + 0.5) * grids.cell_width_y_m,
+                    grids.lower_z_m + (index_z + 0.5) * grids.cell_width_z_m,
                 )
                 optical_depths[index_x, index_y, index_z] = _compute_optical_depth(point, direction, grids)
     return optical_depths

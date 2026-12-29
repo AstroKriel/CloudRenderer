@@ -42,7 +42,7 @@ OUTPUT_DIR: Path = Path(__file__).parent
 CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
 BELT: Belt = Belt(
     view_domain=Domain(
-        extents=(12800.0, 6400.0, 4800.0),
+        extents_m=(12800.0, 6400.0, 4800.0),
         num_cells=(128, 64, 48),
     ),
 )
@@ -51,10 +51,10 @@ APPEARANCE: BeltAppearance = BeltAppearance(
     clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 ## the ground needs about an hour to make the first clouds
-START_TIME: float = 90.0 * 60.0  # s
-FRAME_TIME: float = 40.0  # s
+START_TIME_S: float = 90.0 * 60.0
+FRAME_TIME_S: float = 40.0
 NUM_FRAMES: int = 90
-SECONDS_PER_FRAME: float = 0.1
+PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PASSES: int = 2
 CAMERA: OrbitCamera = OrbitCamera(
     target=(0.0, 0.0, 700.0),
@@ -80,19 +80,19 @@ def render_pictures_over_time() -> list[FloatArray]:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=START_TIME + FRAME_TIME * frame_index,
+            end_time_s=START_TIME_S + FRAME_TIME_S * frame_index,
             drive=drive,
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         light = render_pictures.render_picture(
             show_belts.make_belt_scene(
-                cloud_water.astype(numpy.float64),
+                cloud_water_kg_per_kg.astype(numpy.float64),
                 belt=BELT,
-                time=state.time,
+                time_s=state.time_s,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),
@@ -111,13 +111,14 @@ def render_pictures_over_time() -> list[FloatArray]:
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(
-        f"moving a belt along {BELT.air_domain.extents[0]:.0f} m of air, of which {BELT.ghost_length:.0f} m are out of sight",
+        f"moving a belt along {BELT.air_domain.extents_m[0]:.0f} m of air,"
+        f" of which {BELT.ghost_length_m:.0f} m are out of sight",
     )
     file_path = OUTPUT_DIR / "belt.gif"
     render_pictures.save_animation(
         render_pictures_over_time(),
         file_path=file_path,
-        num_seconds=SECONDS_PER_FRAME * NUM_FRAMES,
+        num_seconds=PLAYBACK_FRAME_TIME_S * NUM_FRAMES,
     )
     manage_log.log_outcome(
         f"saved {file_path}",

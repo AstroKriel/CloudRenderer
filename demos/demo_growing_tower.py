@@ -39,7 +39,7 @@ from cloud_renderer.domain_types import Domain
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 DOMAIN: Domain = Domain(
-    extents=(3600.0, 3600.0, 3840.0),
+    extents_m=(3600.0, 3600.0, 3840.0),
     num_cells=(90, 90, 96) if SAVE_TO_GALLERY else (60, 60, 64),
 )
 NUM_PIXELS_X: int = 400 if SAVE_TO_GALLERY else 300
@@ -67,7 +67,7 @@ def main() -> None:
         atmosphere=atmosphere,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 0.5 * DOMAIN.extents[2]),
+        target=(0.0, 0.0, 0.5 * DOMAIN.extents_m[2]),
         distance=7000.0,
         azimuth=0.3,
         elevation=-0.25,
@@ -92,16 +92,16 @@ def main() -> None:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=60.0 * minute,
+            end_time_s=60.0 * minute,
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         light = render_pictures.render_picture(
             show_grown_clouds.make_scene(
-                cloud_water.astype(numpy.float64),
+                cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=atmosphere,
                 appearance=show_grown_clouds.CloudAppearance(),
             ),

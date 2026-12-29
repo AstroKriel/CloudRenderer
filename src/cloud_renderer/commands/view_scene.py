@@ -30,7 +30,7 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 PLAN: GrowthPlan = GrowthPlan()
 APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this distance at the sides of the scene, in m
-EDGE_WIDTH: float = 600.0
+EDGE_WIDTH_M: float = 600.0
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
 
@@ -40,15 +40,15 @@ SHOW_CAMERA_INFO: bool = False
 
 
 def make_scene(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
     return show_grown_clouds.make_quick_scene(
         show_grown_clouds.round_off_sides(
-            cloud_water,
+            cloud_water_kg_per_kg,
             domain=atmosphere.domain,
-            edge_width=EDGE_WIDTH,
+            edge_width_m=EDGE_WIDTH_M,
         ),
         atmosphere=atmosphere,
         appearance=APPEARANCE,
@@ -78,7 +78,7 @@ def view_scene(
             frame = clouds.take_frame()
             if frame is None:
                 return None
-            return make_scene(frame.cloud_water, atmosphere=atmosphere)
+            return make_scene(frame.cloud_water_kg_per_kg, atmosphere=atmosphere)
 
         ## `show_scene` has no way to change the scene while the window is open
         viewer = view_scenes.SceneViewer(
@@ -87,8 +87,8 @@ def view_scene(
                 atmosphere=atmosphere,
             ),
             camera=OrbitCamera(
-                target=(0.0, 0.0, 0.4 * PLAN.domain.extents[2]),
-                distance=1.6 * max(PLAN.domain.extents[:2]),
+                target=(0.0, 0.0, 0.4 * PLAN.domain.extents_m[2]),
+                distance=1.6 * max(PLAN.domain.extents_m[:2]),
                 azimuth=0.3,
                 elevation=-0.25,
                 field_of_view=0.6,

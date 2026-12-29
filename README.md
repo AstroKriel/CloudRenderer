@@ -57,12 +57,12 @@ Each cloud type is a `CloudConditions` in `src/cloud_renderer/cloud_conditions.p
 ```python
 import dataclasses
 
-LEANING_TOWERS: CloudConditions = dataclasses.replace(TOWERS, wind_shear=0.004)
+LEANING_TOWERS: CloudConditions = dataclasses.replace(TOWERS, wind_shear_per_s=0.004)
 ```
 
 ### Units
 
-Everything is in SI units: metres, seconds, kelvin, pascals, and watts, with angles in radians. Names therefore do not repeat the unit, and the docstring of each data class says it for every field. A name only has a unit when it is a different one, such as `NUM_MINUTES`, or when it is time on your own clock, such as `SECONDS_PER_FRAME`.
+Lengths are in metres, and everything else is in SI units too, with angles in radians. A name ends with its unit: `ghost_length_m`, `speed_m_per_s`, `wind_shear_per_s`, `ground_heating_w_per_m2`. Water is in kg per kg of air, as in `surface_water_kg_per_kg`. Names without a unit are ratios, counts, or colours.
 
 ### Changing the region
 
@@ -70,7 +70,7 @@ A `Domain` sets how far the simulated region reaches, in metres, and how many ce
 
 ```python
 Domain(
-    extents=(3200.0, 3200.0, 4000.0),
+    extents_m=(3200.0, 3200.0, 4000.0),
     num_cells=(64, 64, 80),
 )
 ```

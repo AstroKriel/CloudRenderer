@@ -37,7 +37,7 @@ BOX: Box = Box(
     upper_corner=(1000.0, 1000.0, 1000.0),
 )
 OVERHEAD_LIGHT: Lighting = Lighting(
-    light_elevation=0.5 * math.pi,
+    light_elevation_rad=0.5 * math.pi,
     light_color=(3.0, 3.0, 3.0),
     zenith_color=BLACK,
     horizon_color=BLACK,
@@ -49,12 +49,12 @@ def make_half_cloudy_scene(
     land: Surface,
 ) -> LandscapeScene:
     """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
-    extinctions = numpy.zeros((20, 20, 20))
-    extinctions[:10, :, 10:] = 4.0 / 500.0
+    extinctions_per_m = numpy.zeros((20, 20, 20))
+    extinctions_per_m[:10, :, 10:] = 4.0 / 500.0
     return LandscapeScene(
         clouds=MarchedCloudScene(
             cloud=Cloud(
-                extinctions=extinctions,
+                extinctions_per_m=extinctions_per_m,
                 box=BOX,
             ),
             lighting=OVERHEAD_LIGHT,
@@ -113,7 +113,7 @@ class TestLandscapeScene(unittest.TestCase):
             ray_origin=numpy.array([-500.0, 0.0, 2000.0]),
             ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
             behind_colors=numpy.zeros((1, 3)),
-            behind_distances=numpy.array([numpy.inf]),
+            behind_distances_m=numpy.array([numpy.inf]),
         )[0]
         numpy.testing.assert_allclose(
             look_down(scene, x=-500.0, z=2000.0),
@@ -130,7 +130,7 @@ class TestLandscapeScene(unittest.TestCase):
             ray_origin=numpy.array([500.0, 0.0, 750.0]),
             ray_directions=numpy.array([[-1.0, 0.0, 0.0]]),
             behind_colors=behind_colors,
-            behind_distances=numpy.array([400.0]),
+            behind_distances_m=numpy.array([400.0]),
         )
         numpy.testing.assert_allclose(colors, behind_colors)
 
@@ -144,7 +144,7 @@ class TestLightFractions(unittest.TestCase):
         extinction = 0.002
         grids = prepare_grids.make_cloud_grids(
             Cloud(
-                extinctions=numpy.full((20, 20, 20), extinction),
+                extinctions_per_m=numpy.full((20, 20, 20), extinction),
                 box=BOX,
             ),
         )
@@ -177,7 +177,7 @@ class TestMakeLand(unittest.TestCase):
         self,
     ) -> None:
         """Between two points, the distance to the land cannot change by more than how far apart they are."""
-        land = make_landscapes.make_land(Landscape(hill_width=600.0), box=BOX)
+        land = make_landscapes.make_land(Landscape(hill_width_m=600.0), box=BOX)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
         shifts = random_generator.normal(scale=10.0, size=points.shape)
@@ -191,40 +191,41 @@ class TestMakeLand(unittest.TestCase):
     def test_seed_sets_the_land(
         self,
     ) -> None:
-        heights = [
+        heights_m = [
             make_landscapes.make_land(Landscape(seed=_seed), box=BOX).signed_distance_params[0]
             for _seed in (1, 1, 2)
         ]
-        numpy.testing.assert_array_equal(heights[0], heights[1])
-        self.assertGreater(float(numpy.max(numpy.abs(heights[0] - heights[2]))), 10.0)
+        numpy.testing.assert_array_equal(heights_m[0], heights_m[1])
+        self.assertGreater(float(numpy.max(numpy.abs(heights_m[0] - heights_m[2]))), 10.0)
 
     def test_land_moves_without_changing(
         self,
     ) -> None:
         """When the land has moved by some distance, each hill is that much further towards -x, and just as high."""
-        landscape = Landscape(hill_width=600.0)
-        heights: list[list[float]] = []
-        for passed_distance, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
+        landscape = Landscape(hill_width_m=600.0)
+        heights_m: list[list[float]] = []
+        for passed_distance_m, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
             land = make_landscapes.make_land(
                 landscape,
                 box=BOX,
-                passed_distance=passed_distance,
+                passed_distance_m=passed_distance_m,
             )
-            samples, first_x, first_y, spacing = land.signed_distance_params[:4]
-            heights.append(
+            samples, first_x, first_y, spacing_m = land.signed_distance_params[:4]
+            heights_m.append(
                 [
-                    make_landscapes.interpolate_height(_x + shift_x, 40.0, samples, first_x, first_y, spacing)
-                    for _x in numpy.linspace(-600.0, 900.0, 50)
+                    make_landscapes.interpolate_height(
+                        _x + shift_x, 40.0, samples, first_x, first_y, spacing_m
+                    ) for _x in numpy.linspace(-600.0, 900.0, 50)
                 ],
             )
-        numpy.testing.assert_allclose(heights[0], heights[1], atol=1e-6)
-        self.assertGreater(float(numpy.ptp(heights[0])), 50.0)
+        numpy.testing.assert_allclose(heights_m[0], heights_m[1], atol=1e-6)
+        self.assertGreater(float(numpy.ptp(heights_m[0])), 50.0)
 
     def test_impossible_land_is_rejected(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`hill_width`"):
-            Landscape(hill_width=0.0)
+        with self.assertRaisesRegex(ValueError, "`hill_width_m`"):
+            Landscape(hill_width_m=0.0)
         with self.assertRaisesRegex(ValueError, "`box` must be centred"):
             make_landscapes.make_land(
                 Landscape(),

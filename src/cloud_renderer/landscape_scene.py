@@ -29,7 +29,7 @@ from cloud_renderer.marched_cloud import MarchedCloudScene
 ##
 
 ## so far away that the light arrives from the same direction everywhere, in m
-LIGHT_DISTANCE: float = 1e7
+LIGHT_DISTANCE_M: float = 1e7
 ## a little light from all around, so that the sides of the land that face away from the light source are not black
 AMBIENT: float = 0.2
 ## how far away the land can block that light, as a fraction of the radius of its bounds
@@ -57,7 +57,7 @@ def _make_light_source(
     return LightSource(
         azimuth=azimuth,
         elevation=elevation,
-        distance=LIGHT_DISTANCE,
+        distance=LIGHT_DISTANCE_M,
         color=color,
         brightness=brightness,
     )
@@ -112,8 +112,8 @@ class LandscapeScene:
             surfaces=[self.land],
             light_sources=[
                 _make_light_source(
-                    azimuth=lighting.light_azimuth + 0.5 * math.pi,  # measured from -y there, and from +x here
-                    elevation=lighting.light_elevation,
+                    azimuth=lighting.light_azimuth_rad + 0.5 * math.pi,  # measured from -y there, and from +x here
+                    elevation=lighting.light_elevation_rad,
                     ## matt ground spreads what arrives over all directions, which leaves one part in pi for each
                     light=(light_red / math.pi, light_green / math.pi, light_blue / math.pi),
                 ),
@@ -153,7 +153,7 @@ class LandscapeScene:
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             behind_colors=numpy.where(hits_land[:, numpy.newaxis], traced_rays.colors, sky_colors),
-            behind_distances=traced_rays.hit_distances,
+            behind_distances_m=traced_rays.hit_distances,
         )
 
 

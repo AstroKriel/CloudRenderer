@@ -25,9 +25,9 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 ## === GLOBAL PARAMS
 ##
 
-WATER_DENSITY: float = 1000.0  # kg/m^3
+WATER_DENSITY_KG_PER_M3: float = 1000.0
 ## less than this is haze that cannot be seen, in kg per kg of air
-MIN_CLOUD_WATER: float = 1e-5
+MIN_CLOUD_WATER_KG_PER_KG: float = 1e-5
 NUM_QUICK_OCTAVES: int = 8
 
 ##
@@ -42,18 +42,18 @@ class CloudAppearance:
 
     Fields
     ---
-    - `droplet_radius`:
+    - `droplet_radius_m`:
         In m. The same water in smaller droplets has more surface, so it scatters more light and looks thicker.
     """
 
-    droplet_radius: float = 10.0e-6
+    droplet_radius_m: float = 10.0e-6
     lighting: Lighting = field(default_factory=Lighting)
 
     def __post_init__(
         self,
     ) -> None:
-        if not self.droplet_radius > 0.0:
-            raise ValueError(f"`droplet_radius` must be positive; got {self.droplet_radius}.")
+        if not self.droplet_radius_m > 0.0:
+            raise ValueError(f"`droplet_radius_m` must be positive; got {self.droplet_radius_m}.")
 
 
 ##
@@ -62,23 +62,23 @@ class CloudAppearance:
 
 
 def compute_side_weights(
-    side_distances: FloatArray,
+    side_distances_m: FloatArray,
     *,
-    edge_width: float,
+    edge_width_m: float,
 ) -> FloatArray:
-    """Compute how much cells wear down: 1 at a distance of 0 from the outermost cell or beyond it, falling smoothly to 0 at `edge_width`."""
-    return numpy.clip(1.0 - side_distances / edge_width, 0.0, 1.0)**2
+    """Compute how much cells wear down: 1 at a distance of 0 from the outermost cell or beyond it, falling smoothly to 0 at `edge_width_m`."""
+    return numpy.clip(1.0 - side_distances_m / edge_width_m, 0.0, 1.0)**2
 
 
 def wear_down_sides(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     side_weights_x: FloatArray,
     side_weights_y: FloatArray,
-    removed_water: float,
+    removed_water_kg_per_kg: float,
 ) -> FloatArray:
     """
-    Take away up to `removed_water` from each cell; the weights say which part of it, for each cell along x and y.
+    Take away up to `removed_water_kg_per_kg` from each cell; the weights say which part of it, for each cell along x and y.
 
     Taking away the same amount from every cell at some distance wears a cloud down from its thin edges, as if it were evaporating.
     """
@@ -86,46 +86,46 @@ def wear_down_sides(
         side_weights_x[:, numpy.newaxis],
         side_weights_y[numpy.newaxis, :],
     )
-    return numpy.maximum(cloud_water - removed_water * weights[:, :, numpy.newaxis], 0.0)
+    return numpy.maximum(cloud_water_kg_per_kg - removed_water_kg_per_kg * weights[:, :, numpy.newaxis], 0.0)
 
 
 def round_off_sides(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     domain: Domain,
-    edge_width: float,
+    edge_width_m: float,
 ) -> FloatArray:
     """
     Take water away near the sides, more of it the closer they are, so that no cloud ends in a flat wall.
 
     A cloud that drifts out of one side comes back in at the other, so the picture would show it cut in two.
     """
-    if not 0.0 < edge_width <= 0.5 * min(domain.extents[:2]):
+    if not 0.0 < edge_width_m <= 0.5 * min(domain.extents_m[:2]):
         raise ValueError(
-            f"`edge_width` must be above 0 and at most half of the narrowest side; got {edge_width}.",
+            f"`edge_width_m` must be above 0 and at most half of the narrowest side; got {edge_width_m}.",
         )
     side_weights = [
         compute_side_weights(
             numpy.minimum(
                 numpy.arange(_num_cells),
                 numpy.arange(_num_cells)[::-1],
-            ) * _cell_width,
-            edge_width=edge_width,
-        ) for _num_cells, _cell_width in zip(domain.num_cells[:2], domain.cell_widths[:2], strict=True)
+            ) * _cell_width_m,
+            edge_width_m=edge_width_m,
+        ) for _num_cells, _cell_width_m in zip(domain.num_cells[:2], domain.cell_widths_m[:2], strict=True)
     ]
     return wear_down_sides(
-        cloud_water,
+        cloud_water_kg_per_kg,
         side_weights_x=side_weights[0],
         side_weights_y=side_weights[1],
-        removed_water=float(numpy.max(cloud_water)),
+        removed_water_kg_per_kg=float(numpy.max(cloud_water_kg_per_kg)),
     )
 
 
 def make_cloud(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
-    droplet_radius: float,
+    droplet_radius_m: float,
     box: Box | None = None,
 ) -> Cloud:
     """
@@ -133,39 +133,44 @@ def make_cloud(
 
     A droplet much larger than the wavelength removes twice the light that falls on it: half is hit, and half bends around the edge. Adding that up over all droplets gives `3/2 * water per volume / (density of water * radius)`.
     """
-    temperatures = atmosphere.theta * atmosphere.exner
-    air_densities = atmosphere.pressure / (make_atmospheres.GAS_CONSTANT * temperatures)
-    visible_water = numpy.where(cloud_water > MIN_CLOUD_WATER, cloud_water, 0.0)
+    temperatures_k = atmosphere.theta_k * atmosphere.exner
+    air_densities_kg_per_m3 = atmosphere.pressure_pa / (
+        make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperatures_k
+    )
+    visible_water_kg_per_kg = numpy.where(
+        cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG, cloud_water_kg_per_kg, 0.0
+    )
     if box is None:
-        extent_x, extent_y, extent_z = atmosphere.domain.extents
+        extent_x_m, extent_y_m, extent_z_m = atmosphere.domain.extents_m
         box = Box(
-            lower_corner=(-0.5 * extent_x, -0.5 * extent_y, 0.0),
-            upper_corner=(0.5 * extent_x, 0.5 * extent_y, extent_z),
+            lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),
+            upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
         )
     return Cloud(
-        extinctions=1.5 * visible_water * air_densities / (WATER_DENSITY * droplet_radius),
+        extinctions_per_m=1.5 * visible_water_kg_per_kg * air_densities_kg_per_m3 /
+        (WATER_DENSITY_KG_PER_M3 * droplet_radius_m),
         box=box,
     )
 
 
 def make_scene(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
     appearance: CloudAppearance,
 ) -> TracedCloudScene:
     return TracedCloudScene(
         cloud=make_cloud(
-            cloud_water,
+            cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            droplet_radius=appearance.droplet_radius,
+            droplet_radius_m=appearance.droplet_radius_m,
         ),
         lighting=appearance.lighting,
     )
 
 
 def make_quick_scene(
-    cloud_water: FloatArray,
+    cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
     appearance: CloudAppearance,
@@ -174,9 +179,9 @@ def make_quick_scene(
     """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `make_cloud`."""
     return MarchedCloudScene(
         cloud=make_cloud(
-            cloud_water,
+            cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            droplet_radius=appearance.droplet_radius,
+            droplet_radius_m=appearance.droplet_radius_m,
             box=box,
         ),
         lighting=appearance.lighting,

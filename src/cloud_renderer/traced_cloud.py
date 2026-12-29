@@ -83,7 +83,7 @@ class TracedCloudScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         """Compute the light found by one random path for each ray; shape (num_rays, 3)."""
-        enter_distances, exit_distances = compute_intersections.compute_box_interval(
+        enter_distances_m, exit_distances_m = compute_intersections.compute_box_interval(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             box=self.cloud.box,
@@ -91,8 +91,8 @@ class TracedCloudScene:
         return _trace_rays(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            enter_distances=enter_distances,
-            exit_distances=exit_distances,
+            enter_distances_m=enter_distances_m,
+            exit_distances_m=exit_distances_m,
             ray_seeds=self.random_generator.integers(
                 low=0,
                 high=2**32,
@@ -102,7 +102,7 @@ class TracedCloudScene:
             light_depths=self.light_depths,
             light_params=shine_light.make_light_params(self.lighting),
             asymmetry=self.asymmetry,
-            max_extinction=float(numpy.max(self.cloud.extinctions)),
+            max_extinction_per_m=float(numpy.max(self.cloud.extinctions_per_m)),
             max_scatterings=self.max_scatterings,
         )
 
@@ -117,7 +117,7 @@ def _find_scattering(
     point: Vector,
     direction: Vector,
     grids: CloudGrids,
-    max_extinction: float,
+    max_extinction_per_m: float,
 ) -> tuple[Vector, bool]:
     """
     Follow light to the droplet that scatters it next; return the point, and whether there was one.
@@ -131,12 +131,12 @@ def _find_scattering(
         if clear_distance > 0.0:
             point = vector_operators.move_point(point, direction, clear_distance)
             continue
-        random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction
+        random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction_per_m
         point = vector_operators.move_point(point, direction, random_distance)
         if prepare_grids.get_clear_distance(point, grids) < 0.0:
             return point, False
-        extinction = prepare_grids.interpolate_at_point(grids.extinctions, point, grids)
-        if numpy.random.random() * max_extinction < extinction:
+        extinction = prepare_grids.interpolate_at_point(grids.extinctions_per_m, point, grids)
+        if numpy.random.random() * max_extinction_per_m < extinction:
             return point, True
 
 
@@ -148,7 +148,7 @@ def _trace_path(
     light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
-    max_extinction: float,
+    max_extinction_per_m: float,
     max_scatterings: int,
 ) -> Vector:
     """
@@ -159,7 +159,7 @@ def _trace_path(
     collected_light = 0.0
     background_color = (0.0, 0.0, 0.0)
     for scattering_index in range(max_scatterings + 1):
-        point, is_scattered = _find_scattering(point, direction, grids, max_extinction)
+        point, is_scattered = _find_scattering(point, direction, grids, max_extinction_per_m)
         if not is_scattered:
             ## a path that never met a droplet is looking straight past the cloud
             if scattering_index == 0:
@@ -191,14 +191,14 @@ def _trace_path(
 def _trace_rays(
     ray_origin: NDArray[numpy.float64],
     ray_directions: NDArray[numpy.float64],
-    enter_distances: NDArray[numpy.float64],
-    exit_distances: NDArray[numpy.float64],
+    enter_distances_m: NDArray[numpy.float64],
+    exit_distances_m: NDArray[numpy.float64],
     ray_seeds: NDArray[numpy.int64],
     grids: CloudGrids,
     light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
-    max_extinction: float,
+    max_extinction_per_m: float,
     max_scatterings: int,
 ) -> NDArray[numpy.float64]:
     """Follow one path for each ray."""
@@ -211,12 +211,12 @@ def _trace_rays(
             ray_directions[ray_index, 1],
             ray_directions[ray_index, 2],
         )
-        path_length = exit_distances[ray_index] - enter_distances[ray_index]
+        path_length = exit_distances_m[ray_index] - enter_distances_m[ray_index]
         if path_length > 0.0:
             ## a seed for each ray gives the same picture whichever core draws it
             numpy.random.seed(ray_seeds[ray_index])
             ## start just inside, where rounding cannot put the point outside
-            start_distance = enter_distances[ray_index] + 1e-9 * (path_length + exit_distances[ray_index])
+            start_distance = enter_distances_m[ray_index] + 1e-9 * (path_length + exit_distances_m[ray_index])
             ray_color = _trace_path(
                 vector_operators.move_point(origin, direction, start_distance),
                 direction,
@@ -224,7 +224,7 @@ def _trace_rays(
                 light_depths,
                 light_params,
                 asymmetry,
-                max_extinction,
+                max_extinction_per_m,
                 max_scatterings,
             )
         else:

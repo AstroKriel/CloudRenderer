@@ -23,9 +23,9 @@ from cloud_renderer.make_atmospheres import Atmosphere
 
 ## dry, with the same potential temperature everywhere, so buoyancy is zero
 NEUTRAL: make_atmospheres.Sounding = make_atmospheres.Sounding(
-    heights=(0.0, 10_000.0),
-    theta=(300.0, 300.0),
-    total_water=(0.0, 0.0),
+    heights_m=(0.0, 10_000.0),
+    theta_k=(300.0, 300.0),
+    total_water_kg_per_kg=(0.0, 0.0),
 )
 
 ##
@@ -45,7 +45,7 @@ class TestSteadyVortices:
     ) -> None:
         self.box_width: float = 1000.0
         self.max_speed: float = 10.0
-        self.end_time: float = 50.0
+        self.end_time_s: float = 50.0
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
@@ -53,9 +53,9 @@ class TestSteadyVortices:
         self,
         atmosphere: Atmosphere,
     ) -> AirState:
-        num_cells = len(atmosphere.heights)
+        num_cells = len(atmosphere.heights_m)
         wavenumber = 2.0 * numpy.pi / self.box_width
-        face_positions = numpy.arange(num_cells + 1) * atmosphere.domain.cell_widths[0]
+        face_positions = numpy.arange(num_cells + 1) * atmosphere.domain.cell_widths_m[0]
         ## the flow comes from a stream function, so its divergence is exactly zero on the grid
         x_corners, z_corners = numpy.meshgrid(
             face_positions,
@@ -65,18 +65,18 @@ class TestSteadyVortices:
         stream_values = self.max_speed / wavenumber * numpy.sin(wavenumber * x_corners) * numpy.sin(
             wavenumber * z_corners,
         )
-        x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.domain.cell_widths[0]
-        z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.domain.cell_widths[0]
+        x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.domain.cell_widths_m[0]
+        z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.domain.cell_widths_m[0]
         shape = (num_cells, 1, num_cells)
         return AirState(
-            velocity=Velocity(
+            velocity_m_per_s=Velocity(
                 x_faces=x_faces[:, numpy.newaxis, :],
                 y_faces=numpy.zeros(shape),
                 z_faces=z_faces[:, numpy.newaxis, :],
             ),
-            liquid_theta=numpy.full(shape, 300.0),
-            total_water=numpy.zeros(shape),
-            time=0.0,
+            liquid_theta_k=numpy.full(shape, 300.0),
+            total_water_kg_per_kg=numpy.zeros(shape),
+            time_s=0.0,
         )
 
     def _compute_error(
@@ -86,7 +86,7 @@ class TestSteadyVortices:
         atmosphere = make_atmospheres.make_atmosphere(
             NEUTRAL,
             domain=Domain(
-                extents=(self.box_width, self.box_width / num_cells, self.box_width),
+                extents_m=(self.box_width, self.box_width / num_cells, self.box_width),
                 num_cells=(num_cells, 1, num_cells),
             ),
         )
@@ -94,9 +94,9 @@ class TestSteadyVortices:
         end_state = move_air.advance_until(
             start_state,
             atmosphere=atmosphere,
-            end_time=self.end_time,
+            end_time_s=self.end_time_s,
         )
-        velocity_change = end_state.velocity.x_faces - start_state.velocity.x_faces
+        velocity_change = end_state.velocity_m_per_s.x_faces - start_state.velocity_m_per_s.x_faces
         return float(numpy.mean(numpy.abs(velocity_change))) / self.max_speed
 
     def _save_figure(

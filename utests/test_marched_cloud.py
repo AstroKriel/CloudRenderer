@@ -30,7 +30,7 @@ WHITE: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
 ## the optical depth is 2 from side to side
 CLOUD: Cloud = Cloud(
-    extinctions=numpy.full((64, 64, 64), 0.02),
+    extinctions_per_m=numpy.full((64, 64, 64), 0.02),
     box=Box(
         lower_corner=(-50.0, -50.0, 0.0),
         upper_corner=(50.0, 50.0, 100.0),
@@ -38,8 +38,8 @@ CLOUD: Cloud = Cloud(
 )
 ## the light source is straight behind a viewer who looks along +x
 LIGHT_SOURCE_ONLY: Lighting = Lighting(
-    light_azimuth=math.pi,
-    light_elevation=0.0,
+    light_azimuth_rad=math.pi,
+    light_elevation_rad=0.0,
     light_color=WHITE,
     zenith_color=BLACK,
     horizon_color=BLACK,
@@ -74,7 +74,7 @@ class TestMarchedCloudScene(unittest.TestCase):
     ) -> None:
         scene = MarchedCloudScene(
             cloud=Cloud(
-                extinctions=numpy.zeros((4, 4, 4)),
+                extinctions_per_m=numpy.zeros((4, 4, 4)),
                 box=CLOUD.box,
             ),
         )
@@ -94,7 +94,7 @@ class TestMarchedCloudScene(unittest.TestCase):
         )
         ## a ball with an optical depth of 32 through the middle
         ball = Cloud(
-            extinctions=numpy.where(distances < 0.8, 0.4, 0.0),
+            extinctions_per_m=numpy.where(distances < 0.8, 0.4, 0.0),
             box=CLOUD.box,
         )
         camera = OrbitCamera(
@@ -129,9 +129,9 @@ class TestMarchedCloudScene(unittest.TestCase):
     def test_negative_extinction_is_rejected(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`extinctions`"):
+        with self.assertRaisesRegex(ValueError, "`extinctions_per_m`"):
             Cloud(
-                extinctions=numpy.full((2, 2, 2), -1.0),
+                extinctions_per_m=numpy.full((2, 2, 2), -1.0),
                 box=CLOUD.box,
             )
 

@@ -55,7 +55,7 @@ class GrowthPlan:
     - `domain`:
         Dividing the same region into cells half as wide takes about 16 times as long.
 
-    - `frame_time`:
+    - `frame_time_s`:
         How much time passes between two frames, for the clouds, in s.
 
     - `speed_up`:
@@ -63,19 +63,19 @@ class GrowthPlan:
     """
 
     domain: Domain = Domain(
-        extents=(6400.0, 6400.0, 4800.0),
+        extents_m=(6400.0, 6400.0, 4800.0),
         num_cells=(64, 64, 48),
     )
-    frame_time: float = 10.0
+    frame_time_s: float = 10.0
     speed_up: float = 60.0
 
 
 @dataclass(frozen=True)
 class CloudFrame:
-    """The liquid water in each cell at one time, in kg per kg of air; `time` is in s."""
+    """The liquid water in each cell at one time, in kg per kg of air."""
 
-    time: float
-    cloud_water: FloatArray
+    time_s: float
+    cloud_water_kg_per_kg: FloatArray
 
 
 ##
@@ -108,36 +108,39 @@ def _grow_forever(
         seed=int.from_bytes(os.urandom(4)),
     )
     has_started = False
-    ready_seconds = time.perf_counter()
+    ready_s = time.perf_counter()
     while True:
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=state.time + plan.frame_time,
+            end_time_s=state.time_s + plan.frame_time_s,
             drive=drive,
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         ## hurry through the clear sky before the first cloud
-        has_started = has_started or float(numpy.max(cloud_water)) > show_grown_clouds.MIN_CLOUD_WATER
+        has_started = has_started or float(
+            numpy.max(cloud_water_kg_per_kg)
+        ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
-        ready_seconds += plan.frame_time / plan.speed_up
+        ready_s += plan.frame_time_s / plan.speed_up
         time.sleep(
             max(
-                ready_seconds - time.perf_counter(),
+                ready_s - time.perf_counter(),
                 0.0,
             ),
         )
         ## when running late, do not rush the next frames to catch up
-        ready_seconds = max(ready_seconds, time.perf_counter())
+        ready_s = max(ready_s, time.perf_counter())
         frames.put(
             CloudFrame(
-                time=state.time,
-                cloud_water=cloud_water.astype(numpy.float64),  # which is what pictures are drawn with
+                time_s=state.time_s,
+                cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64
+                                                                   ),  # which is what pictures are drawn with
             ),
         )
 
