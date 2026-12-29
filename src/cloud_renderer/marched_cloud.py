@@ -126,7 +126,26 @@ class MarchedCloudScene:
         ray_origin: FloatArray,
         ray_directions: FloatArray,
     ) -> FloatArray:
-        """Compute the light that arrives along each ray; shape (num_rays, 3)."""
+        """Compute the light that arrives along each ray, with the sky behind the clouds; shape (num_rays, 3)."""
+        return self.draw_in_front(
+            ray_origin=ray_origin,
+            ray_directions=ray_directions,
+            behind_colors=shine_light.compute_visible_colors(
+                ray_directions,
+                shine_light.make_light_params(self.lighting),
+            ),
+            behind_distances=numpy.full(ray_directions.shape[0], numpy.inf),
+        )
+
+    def draw_in_front(
+        self,
+        *,
+        ray_origin: FloatArray,
+        ray_directions: FloatArray,
+        behind_colors: FloatArray,
+        behind_distances: FloatArray,
+    ) -> FloatArray:
+        """Draw the clouds in front of `behind_colors`, which is what each ray sees at `behind_distances` without them; shape (num_rays, 3)."""
         enter_distances, exit_distances = compute_intersections.compute_box_interval(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
@@ -136,7 +155,8 @@ class MarchedCloudScene:
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             enter_distances=enter_distances,
-            exit_distances=exit_distances,
+            exit_distances=numpy.minimum(exit_distances, behind_distances),
+            behind_colors=behind_colors,
             grids=self.grids,
             grid_values=self.grid_values,
             light_params=shine_light.make_light_params(self.lighting),
@@ -255,19 +275,6 @@ def _interpolate_point_values(
     return extinction, light_depth, sky_depth, ground_depth
 
 
-@numba.njit(error_model="numpy")
-def _compute_diffuse_fraction(
-    optical_depth: float,
-    asymmetry: float,
-) -> float:
-    """
-    Compute the fraction of light that gets through a layer of cloud when it may scatter any number of times.
-
-    It falls far more slowly than the light that gets through untouched. Most scatterings barely turn the light, and nothing absorbs it, so it seeps through (the two-stream approximation).
-    """
-    return 1.0 / (1.0 + 0.75 * (1.0 - asymmetry) * optical_depth)
-
-
 @numba.njit(
     parallel=True,
     error_model="numpy",
@@ -277,6 +284,7 @@ def _march_rays(
     ray_directions: NDArray[numpy.float64],
     enter_distances: NDArray[numpy.float64],
     exit_distances: NDArray[numpy.float64],
+    behind_colors: NDArray[numpy.float64],
     grids: CloudGrids,
     grid_values: NDArray[numpy.float64],
     light_params: LightParams,
@@ -345,16 +353,15 @@ def _march_rays(
             if has_skylight:
                 ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
                 half_opacity = 0.5 * transmittance * step_opacity
-                scattered_skylight += half_opacity * _compute_diffuse_fraction(sky_depth, asymmetry)
-                scattered_groundlight += half_opacity * _compute_diffuse_fraction(ground_depth, asymmetry)
+                scattered_skylight += half_opacity * compute_phases.compute_diffuse_fraction(sky_depth, asymmetry)
+                scattered_groundlight += half_opacity * compute_phases.compute_diffuse_fraction(ground_depth, asymmetry)
             transmittance *= 1.0 - step_opacity
-        background_color = shine_light.compute_visible_color(direction, light_params)
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = (
                 scattered_direct_light * light_params.colors[shine_light.LIGHT_ROW, channel_index] +
                 scattered_skylight * sky_color[channel_index] +
                 scattered_groundlight * light_params.colors[shine_light.GROUND_ROW, channel_index] +
-                transmittance * background_color[channel_index]
+                transmittance * behind_colors[ray_index, channel_index]
             )
     return ray_colors
 

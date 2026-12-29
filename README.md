@@ -73,6 +73,14 @@ Domain(
 
 Both commands warn about a region that may distort the clouds, such as a very narrow one.
 
+### Adding a landscape
+
+```bash
+uv run demos/demo_landscape.py
+```
+
+This lets clouds form above hills and lakes that catch their shadows, and saves a picture next to the script. The land is only there to look at: the air does not feel the hills. `LANDSCAPE` in the script sets how wide and high the hills are, and `VIEW` opens a window instead.
+
 ### Changing the picture
 
 Properties that only affect the picture, such as the droplet radius, are in `CloudAppearance`, and changing those needs no new simulation.

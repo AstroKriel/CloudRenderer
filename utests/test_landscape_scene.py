@@ -1,0 +1,223 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import math
+import unittest
+
+## third-party
+import numba
+import numpy
+
+## personal
+from hlidskjalf.scene_types import Ball, Box, FloatArray
+from hlidskjalf.scenes.surfaces.surface_types import Surface
+
+## local
+from cloud_renderer import (
+    compute_phases,
+    make_landscapes,
+    prepare_grids,
+)
+from cloud_renderer.cloud_types import Cloud, Lighting
+from cloud_renderer.landscape_scene import AMBIENT, LandscapeScene
+from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.marched_cloud import MarchedCloudScene
+
+##
+## === HELPERS
+##
+
+BLACK: tuple[float, float, float] = (0.0, 0.0, 0.0)
+BOX: Box = Box(
+    lower_corner=(-1000.0, -1000.0, 0.0),
+    upper_corner=(1000.0, 1000.0, 1000.0),
+)
+OVERHEAD_LIGHT: Lighting = Lighting(
+    light_elevation=0.5 * math.pi,
+    light_color=(3.0, 3.0, 3.0),
+    zenith_color=BLACK,
+    horizon_color=BLACK,
+    ground_color=BLACK,
+)
+
+
+def make_half_cloudy_scene(
+    land: Surface,
+) -> LandscapeScene:
+    """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
+    extinctions = numpy.zeros((20, 20, 20))
+    extinctions[:10, :, 10:] = 4.0 / 500.0
+    return LandscapeScene(
+        clouds=MarchedCloudScene(
+            cloud=Cloud(
+                extinctions=extinctions,
+                box=BOX,
+            ),
+            lighting=OVERHEAD_LIGHT,
+        ),
+        land=land,
+    )
+
+
+@numba.njit
+def compute_floor_distance(
+    _x: float,
+    _y: float,
+    z: float,
+) -> float:
+    return z
+
+
+def look_down(
+    scene: LandscapeScene,
+    *,
+    x: float,
+    z: float,
+) -> FloatArray:
+    return scene.compute_ray_colors(
+        ray_origin=numpy.array([x, 0.0, z]),
+        ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
+    )[0]
+
+
+##
+## === TEST SUITE
+##
+
+
+class TestLandscapeScene(unittest.TestCase):
+
+    def test_clouds_shadow_the_ground_and_hide_it(
+        self,
+    ) -> None:
+        floor = Surface(
+            signed_distance_fn=compute_floor_distance,
+            bounds=Ball(
+                center=(0.0, 0.0, 0.0),
+                radius=1500.0,
+            ),
+        )
+        scene = make_half_cloudy_scene(floor)
+        ## below the cloud, nothing is between the viewer and the ground
+        sunny_color = look_down(scene, x=500.0, z=300.0)
+        shaded_color = look_down(scene, x=-500.0, z=300.0)
+        light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.clouds.asymmetry)
+        numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT, rtol=1e-3)
+        numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT, rtol=1e-3)
+        ## from above, the cloud dims the ground, and adds the light that it scatters upwards itself
+        cloud_only_color = scene.clouds.draw_in_front(
+            ray_origin=numpy.array([-500.0, 0.0, 2000.0]),
+            ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
+            behind_colors=numpy.zeros((1, 3)),
+            behind_distances=numpy.array([numpy.inf]),
+        )[0]
+        numpy.testing.assert_allclose(
+            look_down(scene, x=-500.0, z=2000.0),
+            cloud_only_color + math.exp(-4.0) * shaded_color,
+            rtol=1e-2,
+        )
+
+    def test_land_hides_clouds_behind_it(
+        self,
+    ) -> None:
+        clouds = make_half_cloudy_scene(make_landscapes.make_land(Landscape(), box=BOX)).clouds
+        behind_colors = numpy.array([[0.2, 0.3, 0.4]])
+        colors = clouds.draw_in_front(
+            ray_origin=numpy.array([500.0, 0.0, 750.0]),
+            ray_directions=numpy.array([[-1.0, 0.0, 0.0]]),
+            behind_colors=behind_colors,
+            behind_distances=numpy.array([400.0]),
+        )
+        numpy.testing.assert_allclose(colors, behind_colors)
+
+
+class TestLightFractions(unittest.TestCase):
+
+    def test_slanted_light_matches_exact_answer(
+        self,
+    ) -> None:
+        """Even cloud fills a box; the points are inside, below, and to the side of it, and one looks past it."""
+        extinction = 0.002
+        grids = prepare_grids.make_cloud_grids(
+            Cloud(
+                extinctions=numpy.full((20, 20, 20), extinction),
+                box=BOX,
+            ),
+        )
+        slope = math.sqrt(0.5)
+        light_fractions = prepare_grids.compute_light_fractions(
+            numpy.array(
+                [
+                    [0.0, 0.0, 500.0],
+                    [-500.0, 0.0, -100.0],
+                    [-1400.0, 0.0, 100.0],
+                    [1200.0, 0.0, 0.0],
+                ],
+            ),
+            (slope, 0.0, slope),
+            grids,
+            0.85,
+        )
+        ## how far light runs inside the box: up to the lid, the same, from the side to the lid, and not at all
+        path_lengths = numpy.array([500.0, 1000.0, 500.0, 0.0]) / slope
+        numpy.testing.assert_allclose(
+            light_fractions,
+            1.0 / (1.0 + 0.75 * 0.15 * extinction * path_lengths),
+            rtol=1e-6,
+        )
+
+
+class TestMakeLand(unittest.TestCase):
+
+    def test_distance_is_never_too_large(
+        self,
+    ) -> None:
+        """Between two points, the distance to the land cannot change by more than how far apart they are."""
+        land = make_landscapes.make_land(Landscape(hill_width=600.0), box=BOX)
+        random_generator = numpy.random.default_rng(1)
+        points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
+        shifts = random_generator.normal(scale=10.0, size=points.shape)
+        for point, shift in zip(points, shifts, strict=True):
+            distances = [
+                land.signed_distance_fn(*_point, *land.signed_distance_params)
+                for _point in (point, point + shift)
+            ]
+            self.assertLessEqual(abs(distances[1] - distances[0]), 1.0001 * math.hypot(*shift))
+
+    def test_seed_sets_the_land(
+        self,
+    ) -> None:
+        heights = [
+            make_landscapes.make_land(Landscape(seed=_seed), box=BOX).signed_distance_params[0]
+            for _seed in (1, 1, 2)
+        ]
+        numpy.testing.assert_array_equal(heights[0], heights[1])
+        self.assertGreater(float(numpy.max(numpy.abs(heights[0] - heights[2]))), 10.0)
+
+    def test_impossible_land_is_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "`hill_width`"):
+            Landscape(hill_width=0.0)
+        with self.assertRaisesRegex(ValueError, "`box` must be centred"):
+            make_landscapes.make_land(
+                Landscape(),
+                box=Box(
+                    lower_corner=(0.0, 0.0, 0.0),
+                    upper_corner=(1000.0, 1000.0, 1000.0),
+                ),
+            )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST

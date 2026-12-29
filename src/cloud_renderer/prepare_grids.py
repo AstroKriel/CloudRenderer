@@ -19,6 +19,7 @@ from hlidskjalf.scenes.volumes import interpolate_grids
 from hlidskjalf.vector_operators import Vector
 
 ## local
+from cloud_renderer import compute_phases
 from cloud_renderer.cloud_types import Cloud
 
 ##
@@ -121,12 +122,12 @@ def get_clear_distance(
 
 
 @numba.njit(error_model="numpy")
-def _compute_exit_distance(
+def _compute_grid_interval(
     point: Vector,
     direction: Vector,
     grids: CloudGrids,
-) -> float:
-    """Compute how far a point inside the grid is from the edge, along one direction."""
+) -> tuple[float, float]:
+    """Compute where light that leaves a point in one direction enters and leaves the grid; it misses if it leaves first."""
     num_cells_x, num_cells_y, num_cells_z = grids.extinctions.shape
     lower_corner = (grids.lower_x, grids.lower_y, grids.lower_z)
     box_lengths = (
@@ -134,17 +135,49 @@ def _compute_exit_distance(
         num_cells_y * grids.cell_width_y,
         num_cells_z * grids.cell_width_z,
     )
+    enter_distance = 0.0
     exit_distance = numpy.inf
     for axis_index in range(3):
+        lower_gap = lower_corner[axis_index] - point[axis_index]
+        upper_gap = lower_corner[axis_index] + box_lengths[axis_index] - point[axis_index]
         if direction[axis_index] > 0.0:
-            face_position = lower_corner[axis_index] + box_lengths[axis_index]
-            exit_distance = min(exit_distance, (face_position - point[axis_index]) / direction[axis_index])
+            enter_distance = max(enter_distance, lower_gap / direction[axis_index])
+            exit_distance = min(exit_distance, upper_gap / direction[axis_index])
         elif direction[axis_index] < 0.0:
-            exit_distance = min(
-                exit_distance,
-                (lower_corner[axis_index] - point[axis_index]) / direction[axis_index],
+            enter_distance = max(enter_distance, upper_gap / direction[axis_index])
+            exit_distance = min(exit_distance, lower_gap / direction[axis_index])
+        elif lower_gap > 0.0 or upper_gap < 0.0:
+            ## it runs alongside the grid
+            exit_distance = 0.0
+    return enter_distance, exit_distance
+
+
+@numba.njit(error_model="numpy")
+def _compute_optical_depth(
+    point: Vector,
+    direction: Vector,
+    grids: CloudGrids,
+) -> float:
+    """Compute the optical depth from a point, inside the grid or not, to where light leaves the grid."""
+    step_length = min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
+    enter_distance, exit_distance = _compute_grid_interval(point, direction, grids)
+    remaining_distance = exit_distance - enter_distance
+    point = vector_operators.move_point(point, direction, enter_distance)
+    optical_depth = 0.0
+    while remaining_distance > 0.0:
+        step_size = get_clear_distance(point, grids)
+        if step_size <= step_length:
+            ## stop at the edge, so that nothing beyond it is counted
+            step_size = min(step_length, remaining_distance)
+            middle_point = vector_operators.move_point(point, direction, 0.5 * step_size)
+            optical_depth += step_size * interpolate_at_point(
+                grids.extinctions,
+                middle_point,
+                grids,
             )
-    return exit_distance
+        point = vector_operators.move_point(point, direction, step_size)
+        remaining_distance -= step_size
+    return optical_depth
 
 
 @numba.njit(
@@ -161,7 +194,6 @@ def compute_depths_towards(
     Every ray needs to know how much light from the source reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the source from every point.
     """
     num_cells_x, num_cells_y, num_cells_z = grids.extinctions.shape
-    step_length = min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
     optical_depths = numpy.zeros((num_cells_x, num_cells_y, num_cells_z))
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
@@ -171,23 +203,31 @@ def compute_depths_towards(
                     grids.lower_y + (index_y + 0.5) * grids.cell_width_y,
                     grids.lower_z + (index_z + 0.5) * grids.cell_width_z,
                 )
-                remaining_distance = _compute_exit_distance(point, direction, grids)
-                optical_depth = 0.0
-                while remaining_distance > 0.0:
-                    step_size = get_clear_distance(point, grids)
-                    if step_size <= step_length:
-                        ## stop at the edge, so that nothing beyond it is counted
-                        step_size = min(step_length, remaining_distance)
-                        middle_point = vector_operators.move_point(point, direction, 0.5 * step_size)
-                        optical_depth += step_size * interpolate_at_point(
-                            grids.extinctions,
-                            middle_point,
-                            grids,
-                        )
-                    point = vector_operators.move_point(point, direction, step_size)
-                    remaining_distance -= step_size
-                optical_depths[index_x, index_y, index_z] = optical_depth
+                optical_depths[index_x, index_y, index_z] = _compute_optical_depth(point, direction, grids)
     return optical_depths
+
+
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def compute_light_fractions(
+    points: NDArray[numpy.float64],
+    direction: Vector,
+    grids: CloudGrids,
+    asymmetry: float,
+) -> NDArray[numpy.float64]:
+    """Compute the fraction of light from a distant source that the cloud lets through to each point, which may be outside the grid; shape (num_points,)."""
+    num_points = points.shape[0]
+    light_fractions = numpy.empty(num_points)
+    for point_index in numba.prange(num_points):
+        optical_depth = _compute_optical_depth(
+            (points[point_index, 0], points[point_index, 1], points[point_index, 2]),
+            direction,
+            grids,
+        )
+        light_fractions[point_index] = compute_phases.compute_diffuse_fraction(optical_depth, asymmetry)
+    return light_fractions
 
 
 ## } MODULE
