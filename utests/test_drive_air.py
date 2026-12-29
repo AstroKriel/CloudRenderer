@@ -21,34 +21,33 @@ from cloud_renderer import (
     show_grown_clouds,
 )
 from cloud_renderer.air_types import AirState
+from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
 ## === HELPERS
 ##
 
-CELL_WIDTH: float = 100.0
-NUM_CELLS_X: int = 48
-NUM_CELLS_Z: int = 36
+## one cell deep, which is quick to follow
+DOMAIN: Domain = Domain(
+    extents=(4800.0, 100.0, 3600.0),
+    num_cells=(48, 1, 36),
+)
 
 
 def make_atmosphere() -> Atmosphere:
     return cloud_conditions.make_atmosphere(
         cloud_conditions.HEAPS,
-        num_cells_z=NUM_CELLS_Z,
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
 
 
 def start_air(
     atmosphere: Atmosphere,
 ) -> AirState:
-    """Start a slice of air that is one cell deep, which is quick to follow."""
     return cloud_conditions.start_uneven_air(
         cloud_conditions.HEAPS,
         atmosphere=atmosphere,
-        num_cells_x=NUM_CELLS_X,
-        num_cells_y=1,
     )
 
 
@@ -76,7 +75,7 @@ class TestDriveAir(unittest.TestCase):
             time_step=10.0,
         )
         temperature = atmosphere.theta[0] * atmosphere.exner[0]
-        layer_mass = CELL_WIDTH * atmosphere.pressure[0] / (make_atmospheres.GAS_CONSTANT * temperature)
+        layer_mass = DOMAIN.cell_widths[2] * atmosphere.pressure[0] / (make_atmospheres.GAS_CONSTANT * temperature)
         theta_changes = heated_state.liquid_theta - state.liquid_theta
         water_changes = heated_state.total_water - state.total_water
         added_heat = theta_changes[

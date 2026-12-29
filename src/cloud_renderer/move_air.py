@@ -10,6 +10,9 @@ import dataclasses
 ## third-party
 import numba
 
+## personal
+from hlidskjalf.vector_operators import Vector
+
 ## local
 from cloud_renderer import (
     carry_fields,
@@ -61,7 +64,7 @@ def _compute_velocity_rates(
     *,
     velocity: Velocity,
     buoyancy: AirArray,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> Velocity:
     """
     Compute how the flow carries its own momentum, and how buoyancy lifts it.
@@ -73,21 +76,21 @@ def _compute_velocity_rates(
         face_velocities_x=combine_grids.average_with_left_x(velocity.x_faces),
         face_velocities_y=combine_grids.average_with_left_x(velocity.y_faces),
         face_velocities_z=combine_grids.average_with_left_x(velocity.z_faces),
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     y_rates = carry_fields.compute_carrying_rates(
         values=velocity.y_faces,
         face_velocities_x=combine_grids.average_with_left_y(velocity.x_faces),
         face_velocities_y=combine_grids.average_with_left_y(velocity.y_faces),
         face_velocities_z=combine_grids.average_with_left_y(velocity.z_faces),
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(velocity.x_faces, has_still_edges=False),
         face_velocities_y=combine_grids.average_neighbouring_layers(velocity.y_faces, has_still_edges=False),
         face_velocities_z=combine_grids.average_neighbouring_layers(velocity.z_faces, has_still_edges=True),
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     _add_lift(z_rates, buoyancy=buoyancy)
     return Velocity(
@@ -109,7 +112,7 @@ def _take_euler_step(
     time_step: float,
 ) -> AirState:
     """Move the air on by one step, as if its rates of change stayed the same throughout."""
-    cell_width = atmosphere.cell_width
+    cell_widths = atmosphere.domain.cell_widths
     velocity = state.velocity
     velocity_rates = _compute_velocity_rates(
         velocity=velocity,
@@ -118,7 +121,7 @@ def _take_euler_step(
             total_water=state.total_water,
             atmosphere=atmosphere,
         ),
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     scalar_rates = [
         carry_fields.compute_carrying_rates(
@@ -126,7 +129,7 @@ def _take_euler_step(
             face_velocities_x=velocity.x_faces,
             face_velocities_y=velocity.y_faces,
             face_velocities_z=velocity.z_faces,
-            cell_width=cell_width,
+            cell_widths=cell_widths,
         ) for _values in (state.liquid_theta, state.total_water)
     ]
     return AirState(
@@ -148,7 +151,7 @@ def _take_euler_step(
                     time_step=time_step,
                 ),
             ),
-            cell_width=cell_width,
+            cell_widths=cell_widths,
         ),
         liquid_theta=combine_grids.apply_rates(
             state.liquid_theta,
@@ -167,13 +170,14 @@ def _take_euler_step(
 def compute_time_step(
     state: AirState,
     *,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> float:
-    """Choose a step that moves air by only part of a cell."""
-    max_speed = state.velocity.max_speed
-    if max_speed * MAX_TIME_STEP <= COURANT_NUMBER * cell_width:
-        return MAX_TIME_STEP
-    return COURANT_NUMBER * cell_width / max_speed
+    """Choose a step that moves air by only part of a cell, along every axis."""
+    time_step = MAX_TIME_STEP
+    for max_speed, cell_width in zip(state.velocity.max_speeds, cell_widths, strict=True):
+        if max_speed * time_step > COURANT_NUMBER * cell_width:
+            time_step = COURANT_NUMBER * cell_width / max_speed
+    return time_step
 
 
 def advance_air(
@@ -215,7 +219,7 @@ def advance_until(
 ) -> AirState:
     """Take as many steps as it takes to land on `end_time`; without a `drive`, nothing feeds the air."""
     while state.time < end_time:
-        time_step = compute_time_step(state, cell_width=atmosphere.cell_width)
+        time_step = compute_time_step(state, cell_widths=atmosphere.domain.cell_widths)
         remaining_time = end_time - state.time
         is_last_step = remaining_time <= time_step * (1.0 + 1e-9)
         if is_last_step:

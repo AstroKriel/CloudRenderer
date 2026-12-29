@@ -22,6 +22,7 @@ from cloud_renderer import (
     shine_light,
     show_grown_clouds,
 )
+from cloud_renderer.domain_types import Domain
 from cloud_renderer.traced_cloud import TracedCloudScene
 
 ##
@@ -42,11 +43,16 @@ def load_scene(
     file_path: Path,
 ) -> TracedCloudScene:
     with numpy.load(file_path) as dataset:
+        extent_x, extent_y, extent_z = dataset["extents"].tolist()
+        num_cells_x, num_cells_y, num_cells_z = dataset["cloud_water"].shape
         atmosphere = make_atmospheres.balance_atmosphere(
             theta=dataset["theta"],
             total_water=dataset["total_water"],
             surface_pressure=float(dataset["surface_pressure"]),
-            cell_width=float(dataset["cell_width"]),
+            domain=Domain(
+                extents=(extent_x, extent_y, extent_z),
+                num_cells=(num_cells_x, num_cells_y, num_cells_z),
+            ),
         )
         return show_grown_clouds.make_scene(
             dataset["cloud_water"],

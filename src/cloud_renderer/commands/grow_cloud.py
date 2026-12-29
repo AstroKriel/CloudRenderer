@@ -19,14 +19,16 @@ from cloud_renderer import (
     condense_water,
     move_air,
 )
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === GLOBAL PARAMS
 ##
 
-CELL_WIDTH: float = 40.0
-NUM_CELLS_X: int = 88
-NUM_CELLS_Z: int = 96
+DOMAIN: Domain = Domain(
+    extents=(3520.0, 3520.0, 3840.0),
+    num_cells=(88, 88, 96),
+)
 NUM_MINUTES: int = 18
 
 ##
@@ -42,14 +44,11 @@ def grow_and_save_cloud(
     conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        num_cells_z=NUM_CELLS_Z,
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
     state = cloud_conditions.start_air(
         conditions,
         atmosphere=atmosphere,
-        num_cells_x=NUM_CELLS_X,
-        num_cells_y=NUM_CELLS_X,
     )
     output_dir.mkdir(exist_ok=True)
     for minute in range(1, NUM_MINUTES + 1):
@@ -69,7 +68,7 @@ def grow_and_save_cloud(
             theta=atmosphere.theta,
             total_water=atmosphere.total_water,
             surface_pressure=conditions.surface_pressure,
-            cell_width=CELL_WIDTH,
+            extents=DOMAIN.extents,
         )
         manage_log.log_note(
             f"{minute} min: fastest updraft {float(numpy.max(state.velocity.z_faces)):.1f} m/s,"
@@ -88,6 +87,14 @@ def grow_cloud(
     """
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
+    for distortion in cloud_conditions.describe_distortions(
+        cloud_conditions.CLOUD_TYPES[cloud_type],
+        domain=DOMAIN,
+    ):
+        manage_log.log_outcome(
+            distortion,
+            status=manage_log.OutcomeStatus.WARNING,
+        )
     manage_shell.run_fn(
         fn=grow_and_save_cloud,
         fn_kwargs={

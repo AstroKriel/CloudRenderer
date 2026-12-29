@@ -102,7 +102,7 @@ def apply_drive(
     surface_temperature = atmosphere.theta[0] * atmosphere.exner[0]
     air_density = atmosphere.pressure[0] / (make_atmospheres.GAS_CONSTANT * surface_temperature)
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
-    layer_mass = air_density * atmosphere.cell_width
+    layer_mass = air_density * atmosphere.domain.cell_widths[2]
     heat_per_theta = make_atmospheres.HEAT_CAPACITY * atmosphere.exner[0]
     liquid_theta[:, :, 0] += time_step * drive.ground_heating / (layer_mass * heat_per_theta)
     total_water[:, :, 0] += time_step * drive.ground_evaporation / (layer_mass * condense_water.LATENT_HEAT)

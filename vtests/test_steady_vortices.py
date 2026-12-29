@@ -14,6 +14,7 @@ import numpy
 ## local
 from cloud_renderer import make_atmospheres, move_air
 from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -54,7 +55,7 @@ class TestSteadyVortices:
     ) -> AirState:
         num_cells = len(atmosphere.heights)
         wavenumber = 2.0 * numpy.pi / self.box_width
-        face_positions = numpy.arange(num_cells + 1) * atmosphere.cell_width
+        face_positions = numpy.arange(num_cells + 1) * atmosphere.domain.cell_widths[0]
         ## the flow comes from a stream function, so its divergence is exactly zero on the grid
         x_corners, z_corners = numpy.meshgrid(
             face_positions,
@@ -64,8 +65,8 @@ class TestSteadyVortices:
         stream_values = self.max_speed / wavenumber * numpy.sin(wavenumber * x_corners) * numpy.sin(
             wavenumber * z_corners,
         )
-        x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.cell_width
-        z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.cell_width
+        x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.domain.cell_widths[0]
+        z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.domain.cell_widths[0]
         shape = (num_cells, 1, num_cells)
         return AirState(
             velocity=Velocity(
@@ -84,8 +85,10 @@ class TestSteadyVortices:
     ) -> float:
         atmosphere = make_atmospheres.make_atmosphere(
             NEUTRAL,
-            num_cells_z=num_cells,
-            cell_width=self.box_width / num_cells,
+            domain=Domain(
+                extents=(self.box_width, self.box_width / num_cells, self.box_width),
+                num_cells=(num_cells, 1, num_cells),
+            ),
         )
         start_state = self._make_state(atmosphere)
         end_state = move_air.advance_until(

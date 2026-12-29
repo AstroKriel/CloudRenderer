@@ -19,6 +19,7 @@ from cloud_renderer import (
     show_grown_clouds,
 )
 from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === HELPERS
@@ -26,6 +27,11 @@ from cloud_renderer.cloud_conditions import CloudConditions
 
 CELL_WIDTH: float = 100.0
 NUM_CELLS: int = 36
+## one cell deep, which is quick to follow
+DOMAIN: Domain = Domain(
+    extents=(3600.0, 100.0, 3600.0),
+    num_cells=(NUM_CELLS, 1, NUM_CELLS),
+)
 
 
 def compute_cloud_top(
@@ -34,14 +40,11 @@ def compute_cloud_top(
     """Grow a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        num_cells_z=NUM_CELLS,
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
     state = cloud_conditions.start_air(
         conditions,
         atmosphere=atmosphere,
-        num_cells_x=NUM_CELLS,
-        num_cells_y=1,
     )
     cloud_top = 0.0
     for end_time in numpy.arange(100.0, 1201.0, 100.0):
@@ -75,8 +78,7 @@ class TestCloudConditions(unittest.TestCase):
             with self.subTest(name=name):
                 atmosphere = cloud_conditions.make_atmosphere(
                     conditions,
-                    num_cells_z=NUM_CELLS,
-                    cell_width=CELL_WIDTH,
+                    domain=DOMAIN,
                 )
                 cloud_water = condense_water.compute_cloud_water(
                     liquid_theta=atmosphere.theta[numpy.newaxis, numpy.newaxis, :],
@@ -100,14 +102,11 @@ class TestCloudConditions(unittest.TestCase):
         self.assertEqual(conditions.theta_gradient, cloud_conditions.TOWERS.theta_gradient)
         atmosphere = cloud_conditions.make_atmosphere(
             conditions,
-            num_cells_z=NUM_CELLS,
-            cell_width=CELL_WIDTH,
+            domain=DOMAIN,
         )
         state = cloud_conditions.start_air(
             conditions,
             atmosphere=atmosphere,
-            num_cells_x=8,
-            num_cells_y=8,
         )
         wind_differences = numpy.diff(state.velocity.x_faces, axis=2)
         numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
@@ -119,19 +118,55 @@ class TestCloudConditions(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already cloudy"):
             cloud_conditions.make_atmosphere(
                 conditions,
-                num_cells_z=NUM_CELLS,
-                cell_width=CELL_WIDTH,
+                domain=DOMAIN,
             )
+
+    def test_cells_too_tall_for_the_mixed_layer_are_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "too tall for a mixed layer"):
+            cloud_conditions.make_atmosphere(
+                cloud_conditions.HEAPS,
+                domain=Domain(
+                    extents=(6400.0, 6400.0, 4800.0),
+                    num_cells=(4, 4, 3),
+                ),
+            )
+
+    def test_distortions_name_what_is_wrong(
+        self,
+    ) -> None:
+        for extents, num_cells, expected_patterns in [
+            ((6400.0, 6400.0, 4800.0), (64, 64, 48), []),
+            ((3200.0, 3200.0, 4000.0), (32, 32, 80), []),
+            ((6400.0, 50.0, 4800.0), (64, 1, 48), []),
+            ((1600.0, 6400.0, 4800.0), (16, 64, 48), ["1600 m wide"]),
+            ((6400.0, 6400.0, 4800.0), (64, 64, 144), ["3.0 times"]),
+            ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
+        ]:
+            with self.subTest(extents=extents, num_cells=num_cells):
+                distortions = cloud_conditions.describe_distortions(
+                    cloud_conditions.HEAPS,
+                    domain=Domain(
+                        extents=extents,
+                        num_cells=num_cells,
+                    ),
+                )
+                self.assertEqual(len(distortions), len(expected_patterns))
+                for distortion, pattern in zip(distortions, expected_patterns, strict=True):
+                    self.assertIn(pattern, distortion)
 
     def test_smaller_droplets_make_thicker_cloud(
         self,
     ) -> None:
         atmosphere = cloud_conditions.make_atmosphere(
             cloud_conditions.HEAPS,
-            num_cells_z=NUM_CELLS,
-            cell_width=CELL_WIDTH,
+            domain=Domain(
+                extents=(400.0, 400.0, 3600.0),
+                num_cells=(4, 4, NUM_CELLS),
+            ),
         )
-        cloud_water = numpy.full((4, 4, NUM_CELLS), 1e-3)
+        cloud_water = numpy.full(atmosphere.domain.num_cells, 1e-3)
         clouds = [
             show_grown_clouds.make_cloud(
                 cloud_water,

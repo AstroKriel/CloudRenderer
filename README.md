@@ -60,6 +60,21 @@ import dataclasses
 LEANING_TOWERS: CloudConditions = dataclasses.replace(TOWERS, wind_shear=0.004)
 ```
 
+### Changing the region
+
+A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `PLAN` in `commands/view_scene.py`, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
+
+```python
+Domain(
+    extents=(3200.0, 3200.0, 4000.0),
+    num_cells=(64, 64, 80),
+)
+```
+
+Both commands warn about a region that may distort the clouds, such as a very narrow one.
+
+### Changing the picture
+
 Properties that only affect the picture, such as the droplet radius, are in `CloudAppearance`, and changing those needs no new simulation.
 
 ---

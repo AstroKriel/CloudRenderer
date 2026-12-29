@@ -8,6 +8,9 @@
 import numba
 import numpy
 
+## personal
+from hlidskjalf.vector_operators import Vector
+
 ## local
 from cloud_renderer.grid_types import AirArray
 
@@ -57,7 +60,7 @@ def compute_carrying_rates(
     face_velocities_x: AirArray,
     face_velocities_y: AirArray,
     face_velocities_z: AirArray,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> AirArray:
     """
     Compute how fast each cell gains or loses a quantity that the flow carries along.
@@ -66,7 +69,9 @@ def compute_carrying_rates(
     """
     num_cells_x, num_cells_y, num_cells_z = values.shape
     rates = numpy.empty_like(values)
-    typed_width = values.dtype.type(cell_width)
+    typed_width_x = values.dtype.type(cell_widths[0])
+    typed_width_y = values.dtype.type(cell_widths[1])
+    typed_width_z = values.dtype.type(cell_widths[2])
     for index_x in numba.prange(num_cells_x):
         left_x, left_xx = index_x - 1, index_x - 2
         right_x, right_xx = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x
@@ -79,7 +84,7 @@ def compute_carrying_rates(
                 value = values[index_x, index_y, index_z]
                 near_left = values[left_x, index_y, index_z]
                 near_right = values[right_x, index_y, index_z]
-                net_outflow = _compute_flux(
+                net_outflow_x = _compute_flux(
                     face_velocities_x[right_x, index_y, index_z],
                     (near_left, value, near_right, values[right_xx, index_y, index_z]),
                 ) - _compute_flux(
@@ -88,7 +93,7 @@ def compute_carrying_rates(
                 )
                 near_left = values[index_x, left_y, index_z]
                 near_right = values[index_x, right_y, index_z]
-                net_outflow += _compute_flux(
+                net_outflow_y = _compute_flux(
                     face_velocities_y[index_x, right_y, index_z],
                     (near_left, value, near_right, values[index_x, right_yy, index_z]),
                 ) - _compute_flux(
@@ -105,9 +110,11 @@ def compute_carrying_rates(
                         values[index_x, index_y, min(index_z + 2, num_cells_z - 1)],
                     ),
                 )
-                net_outflow += flux_above - flux_below
+                rates[index_x, index_y, index_z] = -(
+                    net_outflow_x / typed_width_x + net_outflow_y / typed_width_y +
+                    (flux_above - flux_below) / typed_width_z
+                )
                 flux_below = flux_above
-                rates[index_x, index_y, index_z] = -net_outflow / typed_width
     return rates
 
 

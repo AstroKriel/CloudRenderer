@@ -52,14 +52,14 @@ def start_bubble(
     bubble: Bubble,
     *,
     atmosphere: Atmosphere,
-    num_cells_x: int,
-    num_cells_y: int,
     seed: int = 0,
 ) -> AirState:
     """Put a bubble in the middle of still air; with one cell in y, it is a cylinder seen end on."""
-    num_cells = (num_cells_x, num_cells_y, atmosphere.heights.shape[0])
-    offsets_x = (numpy.arange(num_cells_x) + 0.5 - 0.5 * num_cells_x) * atmosphere.cell_width
-    offsets_y = (numpy.arange(num_cells_y) + 0.5 - 0.5 * num_cells_y) * atmosphere.cell_width
+    num_cells = atmosphere.domain.num_cells
+    num_cells_x, num_cells_y, _ = num_cells
+    cell_width_x, cell_width_y, _ = atmosphere.domain.cell_widths
+    offsets_x = (numpy.arange(num_cells_x) + 0.5 - 0.5 * num_cells_x) * cell_width_x
+    offsets_y = (numpy.arange(num_cells_y) + 0.5 - 0.5 * num_cells_y) * cell_width_y
     offsets_z = atmosphere.heights - bubble.center_height
     distances: FloatArray = numpy.sqrt(
         offsets_x[:, numpy.newaxis, numpy.newaxis]**2 + offsets_y[numpy.newaxis, :, numpy.newaxis]**2 +

@@ -25,14 +25,16 @@ from cloud_renderer import (
     move_air,
     start_bubbles,
 )
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === GLOBAL PARAMS
 ##
 
-CELL_WIDTH: float = 25.0
-NUM_CELLS_X: int = 256
-NUM_CELLS_Z: int = 120
+DOMAIN: Domain = Domain(
+    extents=(6400.0, 25.0, 3000.0),
+    num_cells=(256, 1, 120),
+)
 PICTURE_TIMES: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)
 FIGURE_PATH: Path = Path(__file__).parent / "flat_cloud.png"
 
@@ -46,8 +48,7 @@ def main() -> None:
     manage_log.log_task("letting a warm bubble rise")
     atmosphere = make_atmospheres.make_atmosphere(
         make_atmospheres.FAIR_WEATHER,
-        num_cells_z=NUM_CELLS_Z,
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
     state = start_bubbles.start_bubble(
         start_bubbles.Bubble(
@@ -57,8 +58,6 @@ def main() -> None:
             extra_water=1.5e-3,
         ),
         atmosphere=atmosphere,
-        num_cells_x=NUM_CELLS_X,
-        num_cells_y=1,
     )
     fig, axs = mpl_plot.subplots(
         nrows=2,
@@ -68,7 +67,7 @@ def main() -> None:
         sharey=True,
         layout="constrained",
     )
-    extent = (0.0, NUM_CELLS_X * CELL_WIDTH / 1000.0, 0.0, NUM_CELLS_Z * CELL_WIDTH / 1000.0)
+    extent = (0.0, DOMAIN.extents[0] / 1000.0, 0.0, DOMAIN.extents[2] / 1000.0)
     for time_index, picture_time in enumerate(PICTURE_TIMES):
         state = move_air.advance_until(
             state,
