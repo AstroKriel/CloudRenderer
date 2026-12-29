@@ -198,6 +198,28 @@ class TestMakeLand(unittest.TestCase):
         numpy.testing.assert_array_equal(heights[0], heights[1])
         self.assertGreater(float(numpy.max(numpy.abs(heights[0] - heights[2]))), 10.0)
 
+    def test_land_moves_without_changing(
+        self,
+    ) -> None:
+        """When the land has moved by some distance, each hill is that much further towards -x, and just as high."""
+        landscape = Landscape(hill_width=600.0)
+        heights: list[list[float]] = []
+        for passed_distance, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
+            land = make_landscapes.make_land(
+                landscape,
+                box=BOX,
+                passed_distance=passed_distance,
+            )
+            samples, first_x, first_y, spacing = land.signed_distance_params[:4]
+            heights.append(
+                [
+                    make_landscapes.interpolate_height(_x + shift_x, 40.0, samples, first_x, first_y, spacing)
+                    for _x in numpy.linspace(-600.0, 900.0, 50)
+                ],
+            )
+        numpy.testing.assert_allclose(heights[0], heights[1], atol=1e-6)
+        self.assertGreater(float(numpy.ptp(heights[0])), 50.0)
+
     def test_impossible_land_is_rejected(
         self,
     ) -> None:

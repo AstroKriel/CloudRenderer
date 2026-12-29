@@ -1,0 +1,135 @@
+## { SCRIPT
+"""
+Let clouds pass by above a landscape without end, and save an animation of it.
+
+Run it with `uv run demos/demo_belt.py`; the animation is saved next to it. It takes a few minutes. To watch it live instead, use `uv run cloud_renderer view-belt`.
+"""
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from pathlib import Path
+
+## third-party
+import numpy
+
+## personal
+from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.views import render_pictures
+from huginn import manage_log
+
+## local
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+    shine_light,
+    show_belts,
+)
+from cloud_renderer.belt_types import Belt
+from cloud_renderer.cloud_types import Lighting
+from cloud_renderer.domain_types import Domain
+from cloud_renderer.show_belts import BeltAppearance
+from cloud_renderer.show_grown_clouds import CloudAppearance
+
+##
+## === GLOBAL PARAMS
+##
+
+OUTPUT_DIR: Path = Path(__file__).parent
+CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
+BELT: Belt = Belt(
+    view_domain=Domain(
+        extents=(12800.0, 6400.0, 4800.0),
+        num_cells=(128, 64, 48),
+    ),
+)
+APPEARANCE: BeltAppearance = BeltAppearance(
+    ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
+    clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
+)
+## the ground needs about an hour to make the first clouds
+START_TIME: float = 90.0 * 60.0  # s
+FRAME_TIME: float = 40.0  # s
+NUM_FRAMES: int = 90
+SECONDS_PER_FRAME: float = 0.1
+NUM_PASSES: int = 2
+CAMERA: OrbitCamera = OrbitCamera(
+    target=(0.0, 0.0, 700.0),
+    distance=21500.0,
+    azimuth=0.42,
+    elevation=0.4,
+    field_of_view=0.45,
+    num_pixels_x=640,
+    num_pixels_z=360,
+)
+
+##
+## === ANIMATION
+##
+
+
+def render_pictures_over_time() -> list[FloatArray]:
+    atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=BELT.air_domain)
+    drive = cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere)
+    state = cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
+    pictures: list[FloatArray] = []
+    for frame_index in range(NUM_FRAMES):
+        state = move_air.advance_until(
+            state,
+            atmosphere=atmosphere,
+            end_time=START_TIME + FRAME_TIME * frame_index,
+            drive=drive,
+        )
+        cloud_water = condense_water.compute_cloud_water(
+            liquid_theta=state.liquid_theta,
+            total_water=state.total_water,
+            atmosphere=atmosphere,
+        )
+        light = render_pictures.render_picture(
+            show_belts.make_belt_scene(
+                cloud_water.astype(numpy.float64),
+                belt=BELT,
+                time=state.time,
+                atmosphere=atmosphere,
+                appearance=APPEARANCE,
+            ),
+            camera=CAMERA,
+            num_passes=NUM_PASSES,
+        )
+        pictures.append(shine_light.convert_to_colors(light))
+    return pictures
+
+
+##
+## === PROGRAM MAIN
+##
+
+
+def main() -> None:
+    manage_log.set_log_file_path(log_file_path=None)
+    manage_log.log_task(
+        f"moving a belt along {BELT.air_domain.extents[0]:.0f} m of air, of which {BELT.ghost_length:.0f} m are out of sight",
+    )
+    file_path = OUTPUT_DIR / "belt.gif"
+    render_pictures.save_animation(
+        render_pictures_over_time(),
+        file_path=file_path,
+        num_seconds=SECONDS_PER_FRAME * NUM_FRAMES,
+    )
+    manage_log.log_outcome(
+        f"saved {file_path}",
+        status=manage_log.OutcomeStatus.SUCCESS,
+    )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    main()
+
+## } SCRIPT
