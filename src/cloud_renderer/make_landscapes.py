@@ -159,7 +159,7 @@ def _compute_heights(
 
 
 @numba.njit(error_model="numpy")
-def _interpolate_height(
+def interpolate_height(
     x: float,
     y: float,
     heights: NDArray[numpy.float64],
@@ -197,7 +197,7 @@ def _compute_land_distance(
     height_factor: float,
 ) -> float:
     """A block of land with flat sides, where water fills everything below height 0."""
-    surface_height = max(_interpolate_height(x, y, heights, lower_x, lower_y, spacing), 0.0)
+    surface_height = max(interpolate_height(x, y, heights, lower_x, lower_y, spacing), 0.0)
     return max(
         height_factor * (z - surface_height),
         abs(x) - half_width_x,
@@ -219,7 +219,7 @@ def _compute_land_color(
     half_width_y: float,
     hill_height: float,
 ) -> Vector:
-    height = _interpolate_height(x, y, heights, lower_x, lower_y, spacing)
+    height = interpolate_height(x, y, heights, lower_x, lower_y, spacing)
     is_side = max(abs(x) - half_width_x, abs(y) - half_width_y) > -0.5 * spacing
     if is_side or z < min(height, 0.0) - spacing:
         return EARTH_COLOR
@@ -227,8 +227,8 @@ def _compute_land_color(
         return vector_operators.blend_vectors(SHALLOW_WATER_COLOR, DEEP_WATER_COLOR, min(-5.0 * height / hill_height, 1.0))
     if height < 0.02 * hill_height:
         return SAND_COLOR
-    slope_x = _interpolate_height(x + 4.0 * spacing, y, heights, lower_x, lower_y, spacing) - height
-    slope_y = _interpolate_height(x, y + 4.0 * spacing, heights, lower_x, lower_y, spacing) - height
+    slope_x = interpolate_height(x + 4.0 * spacing, y, heights, lower_x, lower_y, spacing) - height
+    slope_y = interpolate_height(x, y + 4.0 * spacing, heights, lower_x, lower_y, spacing) - height
     slope = numpy.sqrt(slope_x**2 + slope_y**2) / (4.0 * spacing)
     rock_weight = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
     grass_color = vector_operators.blend_vectors(GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height, 1.0))
@@ -259,8 +259,13 @@ def make_land(
     landscape: Landscape,
     *,
     box: Box,
+    passed_distance: float = 0.0,
 ) -> Surface:
-    """Make the block of land that fits below `box`, with the water at height 0."""
+    """
+    Make the block of land that fits below `box`, with the water at height 0.
+
+    The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance`, in m, they have moved that much further towards -x.
+    """
     lower_x, lower_y, _ = box.lower_corner
     upper_x, upper_y, _ = box.upper_corner
     half_width_x, half_width_y = 0.5 * (upper_x - lower_x), 0.5 * (upper_y - lower_y)
@@ -268,15 +273,19 @@ def make_land(
         raise ValueError(f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}.")
     narrowest_width = 2.0 * min(half_width_x, half_width_y)
     spacing = narrowest_width / NUM_SAMPLES_ACROSS
+    ## work out the heights at the same places on the land however far it has moved, or else its details would shimmer
+    first_sample = math.floor((lower_x + passed_distance) / spacing)
+    num_samples_x = math.ceil((upper_x - lower_x) / spacing) + 2
+    first_x = first_sample * spacing - passed_distance
     heights = _compute_heights(
-        numpy.arange(lower_x, upper_x + spacing, spacing),
+        spacing * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
         numpy.arange(lower_y, upper_y + spacing, spacing),
         landscape.hill_width,
         landscape.hill_height,
         landscape.seed,
     )
     depth = BLOCK_DEPTH_FRACTION * narrowest_width
-    block_params = (heights, lower_x, lower_y, spacing, half_width_x, half_width_y)
+    block_params = (heights, first_x, lower_y, spacing, half_width_x, half_width_y)
     height_factor = _compute_height_factor(
         heights=heights,
         spacing=spacing,

@@ -20,6 +20,7 @@ from huginn import (
 from cloud_renderer import cloud_conditions
 from cloud_renderer.commands import (
     grow_cloud,
+    view_belt,
     view_cloud,
     view_scene,
 )
@@ -89,6 +90,13 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     description=
                     "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop",
                     fn=view_scene.view_scene,
+                    args=[_CLOUD_TYPE_ARG],
+                ),
+                manage_cli.Command(
+                    name="view-belt",
+                    description=
+                    "open a window on clouds that pass by above a landscape without end; the mouse works as in `view-scene`",
+                    fn=view_belt.view_belt,
                     args=[_CLOUD_TYPE_ARG],
                 ),
             ],

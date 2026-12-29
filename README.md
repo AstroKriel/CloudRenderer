@@ -85,6 +85,16 @@ uv run demos/demo_landscape.py
 
 This lets clouds form above hills and lakes that catch their shadows, and saves a picture next to the script. The land is only there to look at: the air does not feel the hills. `LANDSCAPE` in the script sets how wide and high the hills are, and `VIEW` opens a window instead.
 
+### Watching clouds pass by
+
+```bash
+uv run cloud_renderer view-belt --cloud-type heaps
+```
+
+Here the land and the clouds move past together, like on a conveyor belt, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end.
+
+About 10 minutes out of sight is enough, and the command warns when it is less. `BELT` in `commands/view_belt.py` sets the region in view, the length of the ghost zone and the speed. `demos/demo_belt.py` saves an animation of the same thing.
+
 ### Changing the picture
 
 Properties that only affect the picture, such as the droplet radius, are in `CloudAppearance`, and changing those needs no new simulation.
