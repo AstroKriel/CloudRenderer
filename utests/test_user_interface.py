@@ -19,6 +19,7 @@ from huginn import manage_cli, manage_log
 ## local
 from cloud_renderer import cloud_conditions, user_interface
 from cloud_renderer.commands import grow_cloud, view_cloud
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === HELPERS
@@ -85,15 +86,17 @@ class TestUserInterface(unittest.TestCase):
                 contextlib.chdir(temporary_dir),
                 mock.patch.multiple(
                     grow_cloud,
-                    CELL_WIDTH=200.0,
-                    NUM_CELLS_X=8,
-                    NUM_CELLS_Z=16,
+                    DOMAIN=Domain(
+                        extents=(1600.0, 1600.0, 3200.0),
+                        num_cells=(8, 8, 16),
+                    ),
                     NUM_MINUTES=2,
                 ),
         ):
             run_tool("--dry-run", "grow-cloud", "--cloud-type", "heaps")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
-            run_tool("grow-cloud", "--cloud-type", "heaps")
+            output = run_tool("grow-cloud", "--cloud-type", "heaps")
+            self.assertIn("only 1600 m wide", output)
             output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=heaps"
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(

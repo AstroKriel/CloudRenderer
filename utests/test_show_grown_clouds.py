@@ -12,6 +12,7 @@ import numpy
 
 ## local
 from cloud_renderer import show_grown_clouds
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === TEST SUITE
@@ -23,8 +24,17 @@ class TestRoundOffSides(unittest.TestCase):
     def test_sides_become_clear_and_middle_stays(
         self,
     ) -> None:
-        cloud_water = numpy.full((20, 16, 4), 1e-3)
-        rounded_water = show_grown_clouds.round_off_sides(cloud_water, num_edge_cells=4)
+        """The cells are twice as long along y, so the same distance covers half as many of them."""
+        domain = Domain(
+            extents=(2000.0, 3200.0, 400.0),
+            num_cells=(20, 16, 4),
+        )
+        cloud_water = numpy.full(domain.num_cells, 1e-3)
+        rounded_water = show_grown_clouds.round_off_sides(
+            cloud_water,
+            domain=domain,
+            edge_width=400.0,
+        )
         for side_water in (
                 rounded_water[0],
                 rounded_water[-1],
@@ -32,9 +42,15 @@ class TestRoundOffSides(unittest.TestCase):
                 rounded_water[:, -1],
         ):
             numpy.testing.assert_array_equal(side_water, 0.0)
-        numpy.testing.assert_array_equal(rounded_water[4:-4, 4:-4], 1e-3)
-        with self.assertRaisesRegex(ValueError, "num_edge_cells"):
-            show_grown_clouds.round_off_sides(cloud_water, num_edge_cells=9)
+        numpy.testing.assert_array_equal(rounded_water[4:-4, 2:-2], 1e-3)
+        self.assertTrue(bool(numpy.all(rounded_water[3] < 1e-3)))
+        self.assertTrue(bool(numpy.all(rounded_water[:, 1] < 1e-3)))
+        with self.assertRaisesRegex(ValueError, "edge_width"):
+            show_grown_clouds.round_off_sides(
+                cloud_water,
+                domain=domain,
+                edge_width=1100.0,
+            )
 
 
 ##

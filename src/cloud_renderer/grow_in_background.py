@@ -31,6 +31,7 @@ from cloud_renderer import (
     show_grown_clouds,
 )
 from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === GLOBAL PARAMS
@@ -47,12 +48,12 @@ MAX_WAITING_FRAMES: int = 2
 @dataclass(frozen=True)
 class GrowthPlan:
     """
-    The size of the scene, and how quickly time passes in it.
+    The region that clouds grow in, and how quickly time passes in it.
 
     Fields
     ---
-    - `cell_width`:
-        In m. Halving it, with twice as many cells along each side, takes about 16 times as long.
+    - `domain`:
+        Dividing the same region into cells half as wide takes about 16 times as long.
 
     - `frame_time`:
         How much time passes between two frames, for the clouds, in s.
@@ -61,9 +62,10 @@ class GrowthPlan:
         How many times faster than real clouds they should change; a slow computer may not reach it.
     """
 
-    cell_width: float = 100.0
-    num_cells_x: int = 64
-    num_cells_z: int = 48
+    domain: Domain = Domain(
+        extents=(6400.0, 6400.0, 4800.0),
+        num_cells=(64, 64, 48),
+    )
     frame_time: float = 10.0
     speed_up: float = 60.0
 
@@ -97,15 +99,12 @@ def _grow_forever(
     )
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        num_cells_z=plan.num_cells_z,
-        cell_width=plan.cell_width,
+        domain=plan.domain,
     )
     drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
     state = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=atmosphere,
-        num_cells_x=plan.num_cells_x,
-        num_cells_y=plan.num_cells_x,
         seed=int.from_bytes(os.urandom(4)),
     )
     has_started = False

@@ -15,6 +15,7 @@ import numpy
 
 ## local
 from cloud_renderer import cloud_conditions, show_grown_clouds
+from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
     BackgroundClouds,
     CloudFrame,
@@ -51,9 +52,10 @@ class TestBackgroundClouds(unittest.TestCase):
         self,
     ) -> None:
         plan = GrowthPlan(
-            cell_width=150.0,
-            num_cells_x=16,
-            num_cells_z=28,
+            domain=Domain(
+                extents=(2400.0, 2400.0, 4200.0),
+                num_cells=(16, 16, 28),
+            ),
             frame_time=60.0,
             speed_up=1e6,
         )

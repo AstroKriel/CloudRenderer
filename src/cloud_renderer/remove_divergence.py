@@ -12,6 +12,9 @@ import numba
 import numpy
 import scipy.fft as scipy_fft
 
+## personal
+from hlidskjalf.vector_operators import Vector
+
 ## local
 from cloud_renderer.air_types import Velocity
 from cloud_renderer.grid_types import AirArray
@@ -25,18 +28,18 @@ from cloud_renderer.grid_types import AirArray
 def _compute_wave_factors(
     *,
     num_cells: tuple[int, int, int],
-    cell_width: float,
+    cell_widths: Vector,
 ) -> AirArray:
     """Compute what taking differences of differences multiplies each wave by; remembered, since every step needs it."""
     num_cells_x, num_cells_y, num_cells_z = num_cells
     ## the waves along x are those of a real field, so half of them say it all
-    factors_x = 2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_x // 2 + 1) / num_cells_x) - 2.0
-    factors_y = 2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_y) / num_cells_y) - 2.0
-    factors_z = 2.0 * numpy.cos(numpy.pi * numpy.arange(num_cells_z) / num_cells_z) - 2.0
+    factors_x = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_x // 2 + 1) / num_cells_x) - 2.0) / cell_widths[0]**2
+    factors_y = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_y) / num_cells_y) - 2.0) / cell_widths[1]**2
+    factors_z = (2.0 * numpy.cos(numpy.pi * numpy.arange(num_cells_z) / num_cells_z) - 2.0) / cell_widths[2]**2
     wave_factors = (
         factors_x[:, numpy.newaxis, numpy.newaxis] + factors_y[numpy.newaxis, :, numpy.newaxis] +
         factors_z[numpy.newaxis, numpy.newaxis, :]
-    ) / cell_width**2
+    )
     ## the mean has no differences; dividing by 1 leaves the mean that `_solve_poisson` chooses
     wave_factors[0, 0, 0] = 1.0
     wave_factors.setflags(write=False)
@@ -53,14 +56,16 @@ def _push_air(
     y_faces: AirArray,
     z_faces: AirArray,
     potential: AirArray,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> tuple[AirArray, AirArray, AirArray]:
     """Subtract the slope of the potential from the flow through each face."""
     num_cells_x, num_cells_y, num_cells_z = potential.shape
     new_x_faces = numpy.empty_like(x_faces)
     new_y_faces = numpy.empty_like(y_faces)
     new_z_faces = numpy.empty_like(z_faces)
-    typed_width = potential.dtype.type(cell_width)
+    typed_width_x = potential.dtype.type(cell_widths[0])
+    typed_width_y = potential.dtype.type(cell_widths[1])
+    typed_width_z = potential.dtype.type(cell_widths[2])
     for index_x in numba.prange(num_cells_x):
         left_x = index_x - 1
         for index_y in range(num_cells_y):
@@ -72,16 +77,16 @@ def _push_air(
                 value = potential[index_x, index_y, index_z]
                 new_x_faces[index_x, index_y, index_z] = (
                     x_faces[index_x, index_y, index_z] -
-                    (value - potential[left_x, index_y, index_z]) / typed_width
+                    (value - potential[left_x, index_y, index_z]) / typed_width_x
                 )
                 new_y_faces[index_x, index_y, index_z] = (
                     y_faces[index_x, index_y, index_z] -
-                    (value - potential[index_x, left_y, index_z]) / typed_width
+                    (value - potential[index_x, left_y, index_z]) / typed_width_y
                 )
                 if index_z > 0:
                     new_z_faces[index_x, index_y, index_z] = (
                         z_faces[index_x, index_y, index_z] -
-                        (value - potential[index_x, index_y, index_z - 1]) / typed_width
+                        (value - potential[index_x, index_y, index_z - 1]) / typed_width_z
                     )
     return new_x_faces, new_y_faces, new_z_faces
 
@@ -89,7 +94,7 @@ def _push_air(
 def _solve_poisson(
     *,
     source: AirArray,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> AirArray:
     """
     Find the field whose differences of differences equal `source`; its mean is zero.
@@ -115,7 +120,7 @@ def _solve_poisson(
     source_waves[0, 0, 0] = 0.0
     wave_factors = _compute_wave_factors(
         num_cells=(num_cells_x, num_cells_y, num_cells_z),
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     solution = numpy.asarray(
         scipy_fft.irfft2(
@@ -137,7 +142,7 @@ def _solve_poisson(
 def remove_divergence(
     velocity: Velocity,
     *,
-    cell_width: float,
+    cell_widths: Vector,
 ) -> Velocity:
     """
     Push the air with whatever pressure makes as much of it leave each cell as enters.
@@ -145,15 +150,15 @@ def remove_divergence(
     Sound crosses a cloud in seconds, while the cloud grows over minutes. So let sound be infinitely fast: the pressure then adjusts at once, and the time step need not follow it.
     """
     potential = _solve_poisson(
-        source=velocity.compute_divergence(cell_width),
-        cell_width=cell_width,
+        source=velocity.compute_divergence(cell_widths),
+        cell_widths=cell_widths,
     )
     x_faces, y_faces, z_faces = _push_air(
         x_faces=velocity.x_faces,
         y_faces=velocity.y_faces,
         z_faces=velocity.z_faces,
         potential=potential,
-        cell_width=cell_width,
+        cell_widths=cell_widths,
     )
     return Velocity(
         x_faces=x_faces,

@@ -29,6 +29,7 @@ from cloud_renderer import (
     show_grown_clouds,
 )
 from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === GLOBAL PARAMS
@@ -37,14 +38,15 @@ from cloud_renderer.cloud_conditions import CloudConditions
 ## finer cells and larger pictures, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CELL_WIDTH: float = 64.0 if SAVE_TO_GALLERY else 100.0
+DOMAIN: Domain = Domain(
+    extents=(6400.0, 6400.0, 4800.0),
+    num_cells=(100, 100, 75) if SAVE_TO_GALLERY else (64, 64, 48),
+)
 ## the type that README.md shows
 GALLERY_TYPE: str = "small_puffs"
 NUM_PIXELS_X: int = 480 if SAVE_TO_GALLERY else 320
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
-SCENE_WIDTH: float = 6400.0
-SCENE_HEIGHT: float = 4800.0
-## clouds are rounded off over this distance at the sides of the scene
+## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH: float = 600.0
 ## the animation shows this stretch of time, with one frame a minute
 START_MINUTE: int = 60
@@ -59,22 +61,18 @@ SECONDS_PER_FRAME: float = 0.1
 def render_pictures_over_time(
     conditions: CloudConditions,
 ) -> list[FloatArray]:
-    num_cells_x = round(SCENE_WIDTH / CELL_WIDTH)
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        num_cells_z=round(SCENE_HEIGHT / CELL_WIDTH),
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
     drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
     state = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=atmosphere,
-        num_cells_x=num_cells_x,
-        num_cells_y=num_cells_x,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 0.4 * SCENE_HEIGHT),
-        distance=1.6 * SCENE_WIDTH,
+        target=(0.0, 0.0, 0.4 * DOMAIN.extents[2]),
+        distance=1.6 * DOMAIN.extents[0],
         azimuth=0.3,
         elevation=-0.25,
         field_of_view=0.6,
@@ -98,7 +96,8 @@ def render_pictures_over_time(
             show_grown_clouds.make_quick_scene(
                 show_grown_clouds.round_off_sides(
                     cloud_water.astype(numpy.float64),
-                    num_edge_cells=round(EDGE_WIDTH / CELL_WIDTH),
+                    domain=DOMAIN,
+                    edge_width=EDGE_WIDTH,
                 ),
                 atmosphere=atmosphere,
                 appearance=show_grown_clouds.CloudAppearance(),

@@ -29,8 +29,8 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 
 PLAN: GrowthPlan = GrowthPlan()
 APPEARANCE: CloudAppearance = CloudAppearance()
-## clouds are rounded off over this many cells at the sides of the scene
-NUM_EDGE_CELLS: int = 6
+## clouds are rounded off over this distance at the sides of the scene, in m
+EDGE_WIDTH: float = 600.0
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
 
@@ -47,7 +47,8 @@ def make_scene(
     return show_grown_clouds.make_quick_scene(
         show_grown_clouds.round_off_sides(
             cloud_water,
-            num_edge_cells=NUM_EDGE_CELLS,
+            domain=atmosphere.domain,
+            edge_width=EDGE_WIDTH,
         ),
         atmosphere=atmosphere,
         appearance=APPEARANCE,
@@ -62,10 +63,14 @@ def view_scene(
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
+    for distortion in cloud_conditions.describe_distortions(conditions, domain=PLAN.domain):
+        manage_log.log_outcome(
+            distortion,
+            status=manage_log.OutcomeStatus.WARNING,
+        )
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        num_cells_z=PLAN.num_cells_z,
-        cell_width=PLAN.cell_width,
+        domain=PLAN.domain,
     )
     with BackgroundClouds(conditions, plan=PLAN) as clouds:
 
@@ -78,12 +83,12 @@ def view_scene(
         ## `show_scene` has no way to change the scene while the window is open
         viewer = view_scenes.SceneViewer(
             make_scene(
-                numpy.zeros((PLAN.num_cells_x, PLAN.num_cells_x, PLAN.num_cells_z)),
+                numpy.zeros(PLAN.domain.num_cells),
                 atmosphere=atmosphere,
             ),
             camera=OrbitCamera(
-                target=(0.0, 0.0, 0.4 * PLAN.num_cells_z * PLAN.cell_width),
-                distance=1.6 * PLAN.num_cells_x * PLAN.cell_width,
+                target=(0.0, 0.0, 0.4 * PLAN.domain.extents[2]),
+                distance=1.6 * max(PLAN.domain.extents[:2]),
                 azimuth=0.3,
                 elevation=-0.25,
                 field_of_view=0.6,

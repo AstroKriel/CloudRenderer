@@ -10,6 +10,9 @@ from dataclasses import dataclass
 ## third-party
 import numpy
 
+## personal
+from hlidskjalf.vector_operators import Vector
+
 ## local
 from cloud_renderer import combine_grids
 from cloud_renderer.grid_types import AirArray
@@ -41,32 +44,32 @@ class Velocity:
 
     def compute_divergence(
         self,
-        cell_width: float,
+        cell_widths: Vector,
     ) -> AirArray:
         """Compute how much more air leaves each cell than enters it, per volume, in 1/s."""
         return combine_grids.compute_net_outflow(
             x_faces=self.x_faces,
             y_faces=self.y_faces,
             z_faces=self.z_faces,
-            cell_width=cell_width,
+            cell_widths=cell_widths,
         )
 
     @property
-    def max_speed(
+    def max_speeds(
         self,
-    ) -> float:
-        return float(
-            max(
-                numpy.max(numpy.abs(self.x_faces)),
-                numpy.max(numpy.abs(self.y_faces)),
-                numpy.max(numpy.abs(self.z_faces)),
-            ),
+    ) -> Vector:
+        """The fastest flow along x, y, and z."""
+        return (
+            float(numpy.max(numpy.abs(self.x_faces))),
+            float(numpy.max(numpy.abs(self.y_faces))),
+            float(numpy.max(numpy.abs(self.z_faces))),
         )
+
 
 @dataclass(frozen=True)
 class AirState:
     """
-    The air at one time, on a grid of cubic cells; a grid that is one cell deep in y is two-dimensional.
+    The air at one time, on the cells of a `Domain`; a grid that is one cell deep in y is two-dimensional.
 
     All grids should hold the same type of number. The simulation then computes with that type, and the next state holds it too.
 

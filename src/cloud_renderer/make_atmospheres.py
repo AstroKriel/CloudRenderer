@@ -13,6 +13,9 @@ import numpy
 ## personal
 from hlidskjalf.scene_types import FloatArray
 
+## local
+from cloud_renderer.domain_types import Domain
+
 ##
 ## === GLOBAL PARAMS
 ##
@@ -36,6 +39,9 @@ class Atmosphere:
 
     Fields
     ---
+    - `heights`:
+        The middle of each layer above the ground, in m.
+
     - `theta`:
         Potential temperature, in K: the temperature that air would have at a pressure of 1000 hPa.
 
@@ -49,7 +55,7 @@ class Atmosphere:
         In Pa.
     """
 
-    cell_width: float
+    domain: Domain
     heights: FloatArray
     theta: FloatArray
     total_water: FloatArray
@@ -71,6 +77,9 @@ class Sounding:
 
     Fields
     ---
+    - `heights`, `theta`, `total_water`:
+        In m, K, and kg per kg of air.
+
     - `surface_pressure`:
         In Pa.
     """
@@ -99,20 +108,17 @@ def balance_atmosphere(
     theta: FloatArray,
     total_water: FloatArray,
     surface_pressure: float,
-    cell_width: float,
+    domain: Domain,
 ) -> Atmosphere:
     """Work out the pressure from the weight of the air above, for air that is at rest."""
     virtual_theta = theta * (1.0 + VAPOUR_LIGHTNESS * total_water)
     surface_exner = (surface_pressure / REFERENCE_PRESSURE)**(GAS_CONSTANT / HEAT_CAPACITY)
     ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual theta)
-    exner_drops = GRAVITY * cell_width / HEAT_CAPACITY / virtual_theta
+    exner_drops = GRAVITY * domain.cell_widths[2] / HEAT_CAPACITY / virtual_theta
     exner = surface_exner - numpy.cumsum(exner_drops) + 0.5 * exner_drops
     return Atmosphere(
-        cell_width=cell_width,
-        heights=compute_layer_heights(
-            num_cells_z=len(theta),
-            cell_width=cell_width,
-        ),
+        domain=domain,
+        heights=compute_layer_heights(domain),
         theta=theta,
         total_water=total_water,
         exner=exner,
@@ -121,25 +127,20 @@ def balance_atmosphere(
 
 
 def compute_layer_heights(
-    *,
-    num_cells_z: int,
-    cell_width: float,
+    domain: Domain,
 ) -> FloatArray:
     """Compute the height of the middle of each layer of cells."""
-    return numpy.linspace(0.5, num_cells_z - 0.5, num_cells_z) * cell_width
+    num_cells_z = domain.num_cells[2]
+    return numpy.linspace(0.5, num_cells_z - 0.5, num_cells_z) * domain.cell_widths[2]
 
 
 def make_atmosphere(
     sounding: Sounding,
     *,
-    num_cells_z: int,
-    cell_width: float,
+    domain: Domain,
 ) -> Atmosphere:
     """Read a sounding at the height of each layer of cells."""
-    heights = compute_layer_heights(
-        num_cells_z=num_cells_z,
-        cell_width=cell_width,
-    )
+    heights = compute_layer_heights(domain)
     if heights[-1] > sounding.heights[-1]:
         raise ValueError(
             f"the grid reaches {heights[-1]:.0f} m, but `sounding` stops at {sounding.heights[-1]:.0f} m.",
@@ -148,7 +149,7 @@ def make_atmosphere(
         theta=numpy.interp(heights, sounding.heights, sounding.theta),
         total_water=numpy.interp(heights, sounding.heights, sounding.total_water),
         surface_pressure=sounding.surface_pressure,
-        cell_width=cell_width,
+        domain=domain,
     )
 
 

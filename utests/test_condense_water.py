@@ -12,6 +12,7 @@ import numpy
 
 ## local
 from cloud_renderer import condense_water, make_atmospheres
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === TEST SUITE
@@ -63,8 +64,10 @@ class TestCondenseWater(unittest.TestCase):
                 total_water=(0.0, 0.0),
                 surface_pressure=1.0e5,
             ),
-            num_cells_z=300,
-            cell_width=10.0,
+            domain=Domain(
+                extents=(10.0, 10.0, 3000.0),
+                num_cells=(1, 1, 300),
+            ),
         )
         cloud_water = condense_water.compute_cloud_water(
             liquid_theta=numpy.full((1, 1, 300), temperature),

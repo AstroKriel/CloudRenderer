@@ -29,6 +29,7 @@ from cloud_renderer import (
     shine_light,
     show_grown_clouds,
 )
+from cloud_renderer.domain_types import Domain
 
 ##
 ## === GLOBAL PARAMS
@@ -37,12 +38,13 @@ from cloud_renderer import (
 ## finer cells, and larger pictures with less noise, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CELL_WIDTH: float = 40.0 if SAVE_TO_GALLERY else 60.0
+DOMAIN: Domain = Domain(
+    extents=(3600.0, 3600.0, 3840.0),
+    num_cells=(90, 90, 96) if SAVE_TO_GALLERY else (60, 60, 64),
+)
 NUM_PIXELS_X: int = 400 if SAVE_TO_GALLERY else 300
 ## each path of light is random, so the noise falls as one over the square root of this
 NUM_PATHS: int = 200 if SAVE_TO_GALLERY else 50
-SCENE_WIDTH: float = 3600.0
-SCENE_HEIGHT: float = 3840.0
 PICTURE_MINUTES: tuple[int, ...] = (6, 9, 13)
 DOTS_PER_INCH: int = 100
 ## as a fraction of the width of a panel
@@ -56,20 +58,16 @@ LABEL_MARGIN: float = 0.04
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    num_cells_x = round(SCENE_WIDTH / CELL_WIDTH)
     atmosphere = cloud_conditions.make_atmosphere(
         cloud_conditions.TOWERS,
-        num_cells_z=round(SCENE_HEIGHT / CELL_WIDTH),
-        cell_width=CELL_WIDTH,
+        domain=DOMAIN,
     )
     state = cloud_conditions.start_air(
         cloud_conditions.TOWERS,
         atmosphere=atmosphere,
-        num_cells_x=num_cells_x,
-        num_cells_y=num_cells_x,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 0.5 * SCENE_HEIGHT),
+        target=(0.0, 0.0, 0.5 * DOMAIN.extents[2]),
         distance=7000.0,
         azimuth=0.3,
         elevation=-0.25,

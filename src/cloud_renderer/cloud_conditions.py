@@ -21,6 +21,7 @@ from cloud_renderer import (
     start_bubbles,
 )
 from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.start_bubbles import Bubble
@@ -57,8 +58,11 @@ class CloudConditions:
     - `wind_shear`:
         How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
 
+    - `surface_pressure`:
+        In Pa.
+
     - `ground_heating`, `ground_evaporation`, `recovery_time`:
-        What keeps clouds coming, once `make_drive` puts it to work; see `Drive`.
+        What keeps clouds coming, once `make_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
 
     - `bubble`:
         The warm air that sets off a single cloud.
@@ -121,9 +125,52 @@ CLOUD_TYPES: dict[str, CloudConditions] = {
 
 LID_THICKNESS: float = 300.0  # m
 THETA_UNEVENNESS: float = 0.1  # K
+## in a narrower region, the sides visibly hold clouds back: at 1600 m, `HEAPS` only reach two thirds of their height
+MIN_WIDTH: float = 3000.0  # m
+## a careful choice, not a measured limit
+MAX_CELL_RATIO: float = 2.0
 ## 32-bit numbers have about seven digits; what they round off is tiny next to what a grid of 100 m cells leaves out,
 ## and the computer gets through twice as many at a time
 AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
+
+
+def describe_distortions(
+    conditions: CloudConditions,
+    *,
+    domain: Domain,
+) -> list[str]:
+    """
+    Say in which ways a region can be simulated but may distort the clouds, one sentence each; empty if there are none.
+
+    A region that is one cell deep along y is two-dimensional on purpose, so its depth is left alone.
+    """
+    distortions: list[str] = []
+    is_flat = domain.num_cells[1] == 1
+    if is_flat:
+        width = domain.extents[0]
+        cell_widths = (domain.cell_widths[0], domain.cell_widths[2])
+    else:
+        width = min(domain.extents[:2])
+        cell_widths = domain.cell_widths
+    if width < MIN_WIDTH:
+        distortions.append(
+            f"the region is only {width:.0f} m wide, so its sides may hold the clouds back; use at least"
+            f" {MIN_WIDTH:.0f} m.",
+        )
+    ## rounding should not tip a ratio of exactly 2 over the limit
+    cell_ratio = round(max(cell_widths) / min(cell_widths), 6)
+    if cell_ratio > MAX_CELL_RATIO:
+        distortions.append(
+            f"the longest side of a cell is {cell_ratio:.1f} times the shortest, which may distort the clouds; use at"
+            f" most {MAX_CELL_RATIO:.0f}.",
+        )
+    lid_top = conditions.lid_height + LID_THICKNESS
+    if domain.extents[2] < lid_top:
+        distortions.append(
+            f"the region is only {domain.extents[2]:.0f} m tall, so tall clouds may hit the top; the warm layer that"
+            f" should stop them ends at {lid_top:.0f} m.",
+        )
+    return distortions
 
 
 def _compute_theta(
@@ -142,14 +189,15 @@ def _compute_theta(
 def make_atmosphere(
     conditions: CloudConditions,
     *,
-    num_cells_z: int,
-    cell_width: float,
+    domain: Domain,
 ) -> Atmosphere:
     """Work out the still air for some conditions; raise if the air would already be cloudy before anything rises."""
-    heights = make_atmospheres.compute_layer_heights(
-        num_cells_z=num_cells_z,
-        cell_width=cell_width,
-    )
+    heights = make_atmospheres.compute_layer_heights(domain)
+    if not heights[0] < conditions.mixed_depth:
+        raise ValueError(
+            f"the cells are too tall for a mixed layer of {conditions.mixed_depth} m; the middle of the lowest one is"
+            f" at {heights[0]} m. Use more cells along z.",
+        )
     theta = _compute_theta(
         conditions=conditions,
         heights=heights,
@@ -157,9 +205,9 @@ def make_atmosphere(
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
     dry_atmosphere = make_atmospheres.balance_atmosphere(
         theta=theta,
-        total_water=numpy.zeros(num_cells_z),
+        total_water=numpy.zeros_like(theta),
         surface_pressure=conditions.surface_pressure,
-        cell_width=cell_width,
+        domain=domain,
     )
     saturation_water = numpy.array(
         [
@@ -186,7 +234,7 @@ def make_atmosphere(
         theta=theta,
         total_water=total_water,
         surface_pressure=conditions.surface_pressure,
-        cell_width=cell_width,
+        domain=domain,
     )
 
 
@@ -219,16 +267,12 @@ def start_air(
     conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
-    num_cells_x: int,
-    num_cells_y: int,
     seed: int = 0,
 ) -> AirState:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
     state = start_bubbles.start_bubble(
         conditions.bubble,
         atmosphere=atmosphere,
-        num_cells_x=num_cells_x,
-        num_cells_y=num_cells_y,
         seed=seed,
     )
     wind = _compute_mean_wind(
@@ -242,7 +286,7 @@ def start_air(
                 y_faces=state.velocity.y_faces,
                 z_faces=state.velocity.z_faces,
             ),
-            cell_width=atmosphere.cell_width,
+            cell_widths=atmosphere.domain.cell_widths,
         ),
         liquid_theta=state.liquid_theta,
         total_water=state.total_water,
@@ -254,8 +298,6 @@ def start_uneven_air(
     conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
-    num_cells_x: int,
-    num_cells_y: int,
     seed: int = 0,
 ) -> AirState:
     """
@@ -263,7 +305,7 @@ def start_uneven_air(
 
     Heat from the ground needs some unevenness to grow from. Perfectly even air would warm evenly, and never rise.
     """
-    num_cells = (num_cells_x, num_cells_y, atmosphere.heights.shape[0])
+    num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)
     theta_changes = numpy.where(
         atmosphere.heights < conditions.mixed_depth,
