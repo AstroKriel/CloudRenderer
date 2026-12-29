@@ -83,7 +83,9 @@ Both commands warn about a region that may distort the clouds, such as a very na
 uv run demos/demo_landscape.py
 ```
 
-This lets clouds form above hills and lakes that catch their shadows, and saves a picture next to the script. The land is only there to look at: the air does not feel the hills. `LANDSCAPE` in the script sets how wide and high the hills are, and `VIEW` opens a window instead.
+This lets clouds form above a landscape that catches their shadows, and saves a picture next to the script. Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind.
+
+`LANDSCAPE` in the script sets the hills and forests, `GROUND_CONTRAST` how strongly the air feels the differences, and `VIEW` opens a window instead. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
 
 ### Watching clouds pass by
 
@@ -91,7 +93,7 @@ This lets clouds form above hills and lakes that catch their shadows, and saves 
 uv run cloud_renderer view-belt --cloud-type heaps
 ```
 
-Here the land and the clouds move past together, like on a conveyor belt, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end.
+Here the land and the clouds move past together, like on a conveyor belt, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
 
 About 10 minutes out of sight is enough, and the command warns when it is less. `BELT` in `commands/view_belt.py` sets the region in view, the length of the ghost zone and the speed. `demos/demo_belt.py` saves an animation of the same thing.
 

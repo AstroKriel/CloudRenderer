@@ -23,6 +23,7 @@ from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
+from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.landscape_scene import LandscapeScene
 from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -37,13 +38,19 @@ BELT: Belt = Belt(
         num_cells=(96, 48, 48),
     ),
 )
-PLAN: GrowthPlan = GrowthPlan(
-    domain=BELT.air_domain,
-    speed_up=30.0,
-)
 APPEARANCE: BeltAppearance = BeltAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
     clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
+)
+PLAN: GrowthPlan = GrowthPlan(
+    domain=BELT.air_domain,
+    speed_up=30.0,
+    ## the land that is drawn, in the light that it is drawn in
+    land_heating=LandHeating(
+        landscape=APPEARANCE.landscape,
+        light_direction=APPEARANCE.clouds.lighting.light_direction,
+        belt=BELT,
+    ),
 )
 ## land takes longer to draw than clouds, so the window is smaller than that of `view-scene`
 NUM_PIXELS_X: int = 640

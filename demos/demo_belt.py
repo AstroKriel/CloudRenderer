@@ -24,6 +24,7 @@ from huginn import manage_log
 from cloud_renderer import (
     cloud_conditions,
     condense_water,
+    heat_ground,
     move_air,
     shine_light,
     show_belts,
@@ -31,6 +32,7 @@ from cloud_renderer import (
 from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
 
@@ -49,6 +51,12 @@ BELT: Belt = Belt(
 APPEARANCE: BeltAppearance = BeltAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
     clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
+)
+## the land that is drawn also warms the air, in the light that it is drawn in
+LAND_HEATING: LandHeating = LandHeating(
+    landscape=APPEARANCE.landscape,
+    light_direction=APPEARANCE.clouds.lighting.light_direction,
+    belt=BELT,
 )
 ## the ground needs about an hour to make the first clouds
 START_TIME_S: float = 90.0 * 60.0
@@ -77,12 +85,19 @@ def render_pictures_over_time() -> list[FloatArray]:
     state = cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
-        state = move_air.advance_until(
-            state,
-            atmosphere=atmosphere,
-            end_time_s=START_TIME_S + FRAME_TIME_S * frame_index,
-            drive=drive,
-        )
+        frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index
+        while state.time_s < frame_time_s:
+            state = move_air.advance_until(
+                state,
+                atmosphere=atmosphere,
+                end_time_s=min(state.time_s + FRAME_TIME_S, frame_time_s),
+                drive=heat_ground.heat_from_land(
+                    drive,
+                    land_heating=LAND_HEATING,
+                    domain=BELT.air_domain,
+                    time_s=state.time_s,
+                ),
+            )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_theta_k=state.liquid_theta_k,
             total_water_kg_per_kg=state.total_water_kg_per_kg,
