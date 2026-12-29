@@ -139,7 +139,7 @@ class BeltAppearance:
     Fields
     ---
     - `end_width`, `edge_width`:
-        See `fade_view`. The ends are wider, because clouds move through them.
+        In m; see `fade_view`. The ends are wider, because clouds move through them.
     """
 
     clouds: CloudAppearance = CloudAppearance()
