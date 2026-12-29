@@ -28,14 +28,17 @@ from cloud_renderer.grid_types import AirArray
 def _compute_wave_factors(
     *,
     num_cells: tuple[int, int, int],
-    cell_widths: Vector,
+    cell_widths_m: Vector,
 ) -> AirArray:
     """Compute what taking differences of differences multiplies each wave by; remembered, since every step needs it."""
     num_cells_x, num_cells_y, num_cells_z = num_cells
     ## the waves along x are those of a real field, so half of them say it all
-    factors_x = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_x // 2 + 1) / num_cells_x) - 2.0) / cell_widths[0]**2
-    factors_y = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_y) / num_cells_y) - 2.0) / cell_widths[1]**2
-    factors_z = (2.0 * numpy.cos(numpy.pi * numpy.arange(num_cells_z) / num_cells_z) - 2.0) / cell_widths[2]**2
+    factors_x = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_x // 2 + 1) / num_cells_x) -
+                 2.0) / cell_widths_m[0]**2
+    factors_y = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_y) / num_cells_y) -
+                 2.0) / cell_widths_m[1]**2
+    factors_z = (2.0 * numpy.cos(numpy.pi * numpy.arange(num_cells_z) / num_cells_z) -
+                 2.0) / cell_widths_m[2]**2
     wave_factors = (
         factors_x[:, numpy.newaxis, numpy.newaxis] + factors_y[numpy.newaxis, :, numpy.newaxis] +
         factors_z[numpy.newaxis, numpy.newaxis, :]
@@ -56,16 +59,16 @@ def _push_air(
     y_faces: AirArray,
     z_faces: AirArray,
     potential: AirArray,
-    cell_widths: Vector,
+    cell_widths_m: Vector,
 ) -> tuple[AirArray, AirArray, AirArray]:
     """Subtract the slope of the potential from the flow through each face."""
     num_cells_x, num_cells_y, num_cells_z = potential.shape
     new_x_faces = numpy.empty_like(x_faces)
     new_y_faces = numpy.empty_like(y_faces)
     new_z_faces = numpy.empty_like(z_faces)
-    typed_width_x = potential.dtype.type(cell_widths[0])
-    typed_width_y = potential.dtype.type(cell_widths[1])
-    typed_width_z = potential.dtype.type(cell_widths[2])
+    typed_width_x = potential.dtype.type(cell_widths_m[0])
+    typed_width_y = potential.dtype.type(cell_widths_m[1])
+    typed_width_z = potential.dtype.type(cell_widths_m[2])
     for index_x in numba.prange(num_cells_x):
         left_x = index_x - 1
         for index_y in range(num_cells_y):
@@ -94,7 +97,7 @@ def _push_air(
 def _solve_poisson(
     *,
     source: AirArray,
-    cell_widths: Vector,
+    cell_widths_m: Vector,
 ) -> AirArray:
     """
     Find the field whose differences of differences equal `source`; its mean is zero.
@@ -120,7 +123,7 @@ def _solve_poisson(
     source_waves[0, 0, 0] = 0.0
     wave_factors = _compute_wave_factors(
         num_cells=(num_cells_x, num_cells_y, num_cells_z),
-        cell_widths=cell_widths,
+        cell_widths_m=cell_widths_m,
     )
     solution = numpy.asarray(
         scipy_fft.irfft2(
@@ -140,9 +143,9 @@ def _solve_poisson(
 
 
 def remove_divergence(
-    velocity: Velocity,
+    velocity_m_per_s: Velocity,
     *,
-    cell_widths: Vector,
+    cell_widths_m: Vector,
 ) -> Velocity:
     """
     Push the air with whatever pressure makes as much of it leave each cell as enters.
@@ -150,15 +153,15 @@ def remove_divergence(
     Sound crosses a cloud in seconds, while the cloud grows over minutes. So let sound be infinitely fast: the pressure then adjusts at once, and the time step need not follow it.
     """
     potential = _solve_poisson(
-        source=velocity.compute_divergence(cell_widths),
-        cell_widths=cell_widths,
+        source=velocity_m_per_s.compute_divergence(cell_widths_m),
+        cell_widths_m=cell_widths_m,
     )
     x_faces, y_faces, z_faces = _push_air(
-        x_faces=velocity.x_faces,
-        y_faces=velocity.y_faces,
-        z_faces=velocity.z_faces,
+        x_faces=velocity_m_per_s.x_faces,
+        y_faces=velocity_m_per_s.y_faces,
+        z_faces=velocity_m_per_s.z_faces,
         potential=potential,
-        cell_widths=cell_widths,
+        cell_widths_m=cell_widths_m,
     )
     return Velocity(
         x_faces=x_faces,

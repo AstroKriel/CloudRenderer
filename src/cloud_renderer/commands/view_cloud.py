@@ -43,19 +43,19 @@ def load_scene(
     file_path: Path,
 ) -> TracedCloudScene:
     with numpy.load(file_path) as dataset:
-        extent_x, extent_y, extent_z = dataset["extents"].tolist()
-        num_cells_x, num_cells_y, num_cells_z = dataset["cloud_water"].shape
+        extent_x_m, extent_y_m, extent_z_m = dataset["extents_m"].tolist()
+        num_cells_x, num_cells_y, num_cells_z = dataset["cloud_water_kg_per_kg"].shape
         atmosphere = make_atmospheres.balance_atmosphere(
-            theta=dataset["theta"],
-            total_water=dataset["total_water"],
-            surface_pressure=float(dataset["surface_pressure"]),
+            theta_k=dataset["theta_k"],
+            total_water_kg_per_kg=dataset["total_water_kg_per_kg"],
+            surface_pressure_pa=float(dataset["surface_pressure_pa"]),
             domain=Domain(
-                extents=(extent_x, extent_y, extent_z),
+                extents_m=(extent_x_m, extent_y_m, extent_z_m),
                 num_cells=(num_cells_x, num_cells_y, num_cells_z),
             ),
         )
         return show_grown_clouds.make_scene(
-            dataset["cloud_water"],
+            dataset["cloud_water_kg_per_kg"],
             atmosphere=atmosphere,
             appearance=show_grown_clouds.CloudAppearance(),
         )

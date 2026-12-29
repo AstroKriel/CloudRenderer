@@ -25,7 +25,7 @@ from hlidskjalf.vector_operators import Vector
 ##
 
 NUM_OCTAVES: int = 6
-## raises the land by this fraction of `hill_height`, so that lakes cover less than half of it
+## raises the land by this fraction of `hill_height_m`, so that lakes cover less than half of it
 LIFT_FRACTION: float = 0.15
 ## each octave has details about half as wide as the one before, and less than half as high
 OCTAVE_FREQUENCY: float = 2.03
@@ -58,26 +58,26 @@ class Landscape:
 
     Fields
     ---
-    - `hill_width`:
+    - `hill_width_m`:
         The typical distance from one hill to the next, in m.
 
-    - `hill_height`:
+    - `hill_height_m`:
         About how high the highest hills are above the water, in m. Keep it well below the clouds, which start at about 700 m.
 
     - `seed`:
         The same seed always gives the same land.
     """
 
-    hill_width: float = 2600.0
-    hill_height: float = 300.0
+    hill_width_m: float = 2600.0
+    hill_height_m: float = 300.0
     seed: int = 0
 
     def __post_init__(
         self,
     ) -> None:
         for param_name, param in (
-            ("hill_width", self.hill_width),
-            ("hill_height", self.hill_height),
+            ("hill_width_m", self.hill_width_m),
+            ("hill_height_m", self.hill_height_m),
         ):
             validate_types.ensure_finite_scalar(
                 param=param,
@@ -134,17 +134,17 @@ def _compute_noise(
 def _compute_heights(
     x_values: NDArray[numpy.float64],
     y_values: NDArray[numpy.float64],
-    hill_width: float,
-    hill_height: float,
+    hill_width_m: float,
+    hill_height_m: float,
     seed: int,
 ) -> NDArray[numpy.float64]:
     """Add up noise at ever smaller scales; water is at height 0, and what is below it is the bottom of a lake."""
-    heights = numpy.empty((x_values.shape[0], y_values.shape[0]))
+    heights_m = numpy.empty((x_values.shape[0], y_values.shape[0]))
     for index_x in numba.prange(x_values.shape[0]):
         for index_y in range(y_values.shape[0]):
-            height = LIFT_FRACTION * hill_height
-            octave_height = 2.0 * hill_height
-            frequency = 1.0 / hill_width
+            height = LIFT_FRACTION * hill_height_m
+            octave_height = 2.0 * hill_height_m
+            frequency = 1.0 / hill_width_m
             for octave_index in range(NUM_OCTAVES):
                 noise = _compute_noise(
                     frequency * x_values[index_x],
@@ -154,26 +154,27 @@ def _compute_heights(
                 height += octave_height * (noise - 0.5)
                 octave_height *= OCTAVE_HEIGHT
                 frequency *= OCTAVE_FREQUENCY
-            heights[index_x, index_y] = height
-    return heights
+            heights_m[index_x, index_y] = height
+    return heights_m
 
 
 @numba.njit(error_model="numpy")
 def interpolate_height(
     x: float,
     y: float,
-    heights: NDArray[numpy.float64],
-    lower_x: float,
-    lower_y: float,
-    spacing: float,
+    heights_m: NDArray[numpy.float64],
+    lower_x_m: float,
+    lower_y_m: float,
+    spacing_m: float,
 ) -> float:
-    cell_x = min(max((x - lower_x) / spacing, 0.0), heights.shape[0] - 1.0)
-    cell_y = min(max((y - lower_y) / spacing, 0.0), heights.shape[1] - 1.0)
-    index_x = min(int(cell_x), heights.shape[0] - 2)
-    index_y = min(int(cell_y), heights.shape[1] - 2)
+    cell_x = min(max((x - lower_x_m) / spacing_m, 0.0), heights_m.shape[0] - 1.0)
+    cell_y = min(max((y - lower_y_m) / spacing_m, 0.0), heights_m.shape[1] - 1.0)
+    index_x = min(int(cell_x), heights_m.shape[0] - 2)
+    index_y = min(int(cell_y), heights_m.shape[1] - 2)
     weight_x, weight_y = cell_x - index_x, cell_y - index_y
-    near_height = (1.0 - weight_x) * heights[index_x, index_y] + weight_x * heights[index_x + 1, index_y]
-    far_height = (1.0 - weight_x) * heights[index_x, index_y + 1] + weight_x * heights[index_x + 1, index_y + 1]
+    near_height = (1.0 - weight_x) * heights_m[index_x, index_y] + weight_x * heights_m[index_x + 1, index_y]
+    far_height = (1.0 - weight_x) * heights_m[index_x, index_y + 1] + weight_x * heights_m[index_x + 1,
+                                                                                           index_y + 1]
     return (1.0 - weight_y) * near_height + weight_y * far_height
 
 
@@ -187,21 +188,21 @@ def _compute_land_distance(
     x: float,
     y: float,
     z: float,
-    heights: NDArray[numpy.float64],
-    lower_x: float,
-    lower_y: float,
-    spacing: float,
-    half_width_x: float,
-    half_width_y: float,
+    heights_m: NDArray[numpy.float64],
+    lower_x_m: float,
+    lower_y_m: float,
+    spacing_m: float,
+    half_width_x_m: float,
+    half_width_y_m: float,
     depth: float,
     height_factor: float,
 ) -> float:
     """A block of land with flat sides, where water fills everything below height 0."""
-    surface_height = max(interpolate_height(x, y, heights, lower_x, lower_y, spacing), 0.0)
+    surface_height = max(interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m), 0.0)
     return max(
         height_factor * (z - surface_height),
-        abs(x) - half_width_x,
-        abs(y) - half_width_y,
+        abs(x) - half_width_x_m,
+        abs(y) - half_width_y_m,
         -depth - z,
     )
 
@@ -211,42 +212,44 @@ def _compute_land_color(
     x: float,
     y: float,
     z: float,
-    heights: NDArray[numpy.float64],
-    lower_x: float,
-    lower_y: float,
-    spacing: float,
-    half_width_x: float,
-    half_width_y: float,
-    hill_height: float,
+    heights_m: NDArray[numpy.float64],
+    lower_x_m: float,
+    lower_y_m: float,
+    spacing_m: float,
+    half_width_x_m: float,
+    half_width_y_m: float,
+    hill_height_m: float,
 ) -> Vector:
-    height = interpolate_height(x, y, heights, lower_x, lower_y, spacing)
-    is_side = max(abs(x) - half_width_x, abs(y) - half_width_y) > -0.5 * spacing
-    if is_side or z < min(height, 0.0) - spacing:
+    height = interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m)
+    is_side = max(abs(x) - half_width_x_m, abs(y) - half_width_y_m) > -0.5 * spacing_m
+    if is_side or z < min(height, 0.0) - spacing_m:
         return EARTH_COLOR
     if height <= 0.0:
-        return vector_operators.blend_vectors(SHALLOW_WATER_COLOR, DEEP_WATER_COLOR, min(-5.0 * height / hill_height, 1.0))
-    if height < 0.02 * hill_height:
+        return vector_operators.blend_vectors(
+            SHALLOW_WATER_COLOR, DEEP_WATER_COLOR, min(-5.0 * height / hill_height_m, 1.0)
+        )
+    if height < 0.02 * hill_height_m:
         return SAND_COLOR
-    slope_x = interpolate_height(x + 4.0 * spacing, y, heights, lower_x, lower_y, spacing) - height
-    slope_y = interpolate_height(x, y + 4.0 * spacing, heights, lower_x, lower_y, spacing) - height
-    slope = numpy.sqrt(slope_x**2 + slope_y**2) / (4.0 * spacing)
+    slope_x = interpolate_height(x + 4.0 * spacing_m, y, heights_m, lower_x_m, lower_y_m, spacing_m) - height
+    slope_y = interpolate_height(x, y + 4.0 * spacing_m, heights_m, lower_x_m, lower_y_m, spacing_m) - height
+    slope = numpy.sqrt(slope_x**2 + slope_y**2) / (4.0 * spacing_m)
     rock_weight = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
-    grass_color = vector_operators.blend_vectors(GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height, 1.0))
+    grass_color = vector_operators.blend_vectors(GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0))
     return vector_operators.blend_vectors(grass_color, ROCK_COLOR, rock_weight)
 
 
 def _compute_height_factor(
     *,
-    heights: FloatArray,
-    spacing: float,
+    heights_m: FloatArray,
+    spacing_m: float,
 ) -> float:
     """
     Compute what turns the height above the ground into a distance that is never too large.
 
     Straight down is not the shortest way to a slope. The steepest one decides, so that no ray can jump through a hill.
     """
-    steepest_x = float(numpy.max(numpy.abs(numpy.diff(heights, axis=0)))) / spacing
-    steepest_y = float(numpy.max(numpy.abs(numpy.diff(heights, axis=1)))) / spacing
+    steepest_x = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=0)))) / spacing_m
+    steepest_y = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=1)))) / spacing_m
     return 1.0 / math.sqrt(1.0 + steepest_x**2 + steepest_y**2)
 
 
@@ -259,46 +262,48 @@ def make_land(
     landscape: Landscape,
     *,
     box: Box,
-    passed_distance: float = 0.0,
+    passed_distance_m: float = 0.0,
 ) -> Surface:
     """
     Make the block of land that fits below `box`, with the water at height 0.
 
-    The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance`, in m, they have moved that much further towards -x.
+    The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance_m`, in m, they have moved that much further towards -x.
     """
-    lower_x, lower_y, _ = box.lower_corner
-    upper_x, upper_y, _ = box.upper_corner
-    half_width_x, half_width_y = 0.5 * (upper_x - lower_x), 0.5 * (upper_y - lower_y)
-    if not (math.isclose(lower_x, -half_width_x) and math.isclose(lower_y, -half_width_y)):
-        raise ValueError(f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}.")
-    narrowest_width = 2.0 * min(half_width_x, half_width_y)
-    spacing = narrowest_width / NUM_SAMPLES_ACROSS
+    lower_x_m, lower_y_m, _ = box.lower_corner
+    upper_x_m, upper_y_m, _ = box.upper_corner
+    half_width_x_m, half_width_y_m = 0.5 * (upper_x_m - lower_x_m), 0.5 * (upper_y_m - lower_y_m)
+    if not (math.isclose(lower_x_m, -half_width_x_m) and math.isclose(lower_y_m, -half_width_y_m)):
+        raise ValueError(
+            f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}."
+        )
+    narrowest_width = 2.0 * min(half_width_x_m, half_width_y_m)
+    spacing_m = narrowest_width / NUM_SAMPLES_ACROSS
     ## work out the heights at the same places on the land however far it has moved, or else its details would shimmer
-    first_sample = math.floor((lower_x + passed_distance) / spacing)
-    num_samples_x = math.ceil((upper_x - lower_x) / spacing) + 2
-    first_x = first_sample * spacing - passed_distance
-    heights = _compute_heights(
-        spacing * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
-        numpy.arange(lower_y, upper_y + spacing, spacing),
-        landscape.hill_width,
-        landscape.hill_height,
+    first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
+    num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
+    first_x = first_sample * spacing_m - passed_distance_m
+    heights_m = _compute_heights(
+        spacing_m * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
+        numpy.arange(lower_y_m, upper_y_m + spacing_m, spacing_m),
+        landscape.hill_width_m,
+        landscape.hill_height_m,
         landscape.seed,
     )
     depth = BLOCK_DEPTH_FRACTION * narrowest_width
-    block_params = (heights, first_x, lower_y, spacing, half_width_x, half_width_y)
+    block_params = (heights_m, first_x, lower_y_m, spacing_m, half_width_x_m, half_width_y_m)
     height_factor = _compute_height_factor(
-        heights=heights,
-        spacing=spacing,
+        heights_m=heights_m,
+        spacing_m=spacing_m,
     )
-    largest_height = max(float(numpy.max(heights)), depth)
+    largest_height = max(float(numpy.max(heights_m)), depth)
     return Surface(
         signed_distance_fn=_compute_land_distance,
         signed_distance_params=(*block_params, depth, height_factor),
         color_fn=_compute_land_color,
-        color_params=(*block_params, landscape.hill_height),
+        color_params=(*block_params, landscape.hill_height_m),
         bounds=Ball(
             center=(0.0, 0.0, 0.0),
-            radius=1.01 * math.hypot(half_width_x, half_width_y, largest_height),
+            radius=1.01 * math.hypot(half_width_x_m, half_width_y_m, largest_height),
         ),
     )
 

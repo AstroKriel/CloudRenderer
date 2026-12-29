@@ -87,7 +87,7 @@ class TestUserInterface(unittest.TestCase):
                 mock.patch.multiple(
                     grow_cloud,
                     DOMAIN=Domain(
-                        extents=(1600.0, 1600.0, 3200.0),
+                        extents_m=(1600.0, 1600.0, 3200.0),
                         num_cells=(8, 8, 16),
                     ),
                     NUM_MINUTES=2,
@@ -104,7 +104,7 @@ class TestUserInterface(unittest.TestCase):
                 ["cloud_01min.npz", "cloud_02min.npz"],
             )
             scene = view_cloud.load_scene(file_paths[-1])
-            self.assertEqual(scene.cloud.extinctions.shape, (8, 8, 16))
+            self.assertEqual(scene.cloud.extinctions_per_m.shape, (8, 8, 16))
 
 
 ##

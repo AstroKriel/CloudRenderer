@@ -40,14 +40,14 @@ OUTPUT_DIR: Path = Path(__file__).parent
 NUM_PASSES: int = 4
 CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
 DOMAIN: Domain = Domain(
-    extents=(9600.0, 6400.0, 4800.0),
+    extents_m=(9600.0, 6400.0, 4800.0),
     num_cells=(96, 64, 48),
 )
 LANDSCAPE: Landscape = Landscape()
 ## the ground needs about an hour to make the first clouds
 NUM_MINUTES: int = 90
 ## clouds are rounded off over this distance at the sides of the scene, in m
-EDGE_WIDTH: float = 600.0
+EDGE_WIDTH_M: float = 600.0
 ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
 LIGHTING: Lighting = Lighting(horizon_color=(0.25, 0.45, 0.78))
 CAMERA: OrbitCamera = OrbitCamera(
@@ -71,19 +71,19 @@ def make_scene() -> LandscapeScene:
     state = move_air.advance_until(
         cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
-        end_time=60.0 * NUM_MINUTES,
+        end_time_seconds=60.0 * NUM_MINUTES,
         drive=cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere),
     )
-    cloud_water = condense_water.compute_cloud_water(
-        liquid_theta=state.liquid_theta,
-        total_water=state.total_water,
+    cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+        liquid_theta_k=state.liquid_theta_k,
+        total_water_kg_per_kg=state.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
     clouds = show_grown_clouds.make_quick_scene(
         show_grown_clouds.round_off_sides(
-            cloud_water.astype(numpy.float64),
+            cloud_water_kg_per_kg.astype(numpy.float64),
             domain=DOMAIN,
-            edge_width=EDGE_WIDTH,
+            edge_width_m=EDGE_WIDTH_M,
         ),
         atmosphere=atmosphere,
         appearance=show_grown_clouds.CloudAppearance(lighting=LIGHTING),

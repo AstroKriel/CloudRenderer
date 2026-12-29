@@ -112,7 +112,7 @@ class MarchedCloudScene:
         """What `_interpolate_point_values` reads; shape (num_cells_x, num_cells_y, num_cells_z, 4)."""
         return numpy.stack(
             [
-                self.grids.extinctions,
+                self.grids.extinctions_per_m,
                 self.light_depths,
                 self.sky_depths,
                 self.ground_depths,
@@ -134,7 +134,7 @@ class MarchedCloudScene:
                 ray_directions,
                 shine_light.make_light_params(self.lighting),
             ),
-            behind_distances=numpy.full(ray_directions.shape[0], numpy.inf),
+            behind_distances_m=numpy.full(ray_directions.shape[0], numpy.inf),
         )
 
     def draw_in_front(
@@ -143,10 +143,10 @@ class MarchedCloudScene:
         ray_origin: FloatArray,
         ray_directions: FloatArray,
         behind_colors: FloatArray,
-        behind_distances: FloatArray,
+        behind_distances_m: FloatArray,
     ) -> FloatArray:
-        """Draw the clouds in front of `behind_colors`, which is what each ray sees at `behind_distances` without them; shape (num_rays, 3)."""
-        enter_distances, exit_distances = compute_intersections.compute_box_interval(
+        """Draw the clouds in front of `behind_colors`, which is what each ray sees at `behind_distances_m` without them; shape (num_rays, 3)."""
+        enter_distances_m, exit_distances_m = compute_intersections.compute_box_interval(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             box=self.cloud.box,
@@ -154,8 +154,8 @@ class MarchedCloudScene:
         return _march_rays(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            enter_distances=enter_distances,
-            exit_distances=numpy.minimum(exit_distances, behind_distances),
+            enter_distances_m=enter_distances_m,
+            exit_distances_m=numpy.minimum(exit_distances_m, behind_distances_m),
             behind_colors=behind_colors,
             grids=self.grids,
             grid_values=self.grid_values,
@@ -224,17 +224,17 @@ def _count_in_cells(
     inline="always",  # handing a grid to a function costs more than reading it
 )
 def _get_clear_distance(
-    clear_distances: NDArray[numpy.float64],
+    clear_distances_m: NDArray[numpy.float64],
     cell_point: Vector,
 ) -> float:
     """Get how far a ray can jump, as in `prepare_grids.get_clear_distance`, for a point that is counted in cells."""
     index_x = int(numpy.floor(cell_point[0]))
     index_y = int(numpy.floor(cell_point[1]))
     index_z = int(numpy.floor(cell_point[2]))
-    num_cells_x, num_cells_y, num_cells_z = clear_distances.shape
+    num_cells_x, num_cells_y, num_cells_z = clear_distances_m.shape
     if not (0 <= index_x < num_cells_x and 0 <= index_y < num_cells_y and 0 <= index_z < num_cells_z):
         return -1.0
-    return clear_distances[index_x, index_y, index_z]
+    return clear_distances_m[index_x, index_y, index_z]
 
 
 @numba.njit(
@@ -282,8 +282,8 @@ def _interpolate_point_values(
 def _march_rays(
     ray_origin: NDArray[numpy.float64],
     ray_directions: NDArray[numpy.float64],
-    enter_distances: NDArray[numpy.float64],
-    exit_distances: NDArray[numpy.float64],
+    enter_distances_m: NDArray[numpy.float64],
+    exit_distances_m: NDArray[numpy.float64],
     behind_colors: NDArray[numpy.float64],
     grids: CloudGrids,
     grid_values: NDArray[numpy.float64],
@@ -295,11 +295,11 @@ def _march_rays(
     """Add up the light that is scattered towards the viewer along each ray, front to back."""
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.zeros((num_rays, 3))
-    step_length = STEP_FRACTION * min(grids.cell_width_x, grids.cell_width_y, grids.cell_width_z)
+    step_length = STEP_FRACTION * min(grids.cell_width_x_m, grids.cell_width_y_m, grids.cell_width_z_m)
     sky_color = shine_light.compute_mean_sky_color(light_params)
-    clear_distances = grids.clear_distances
-    lower_corner = (grids.lower_x, grids.lower_y, grids.lower_z)
-    cells_per_metre = (1.0 / grids.cell_width_x, 1.0 / grids.cell_width_y, 1.0 / grids.cell_width_z)
+    clear_distances_m = grids.clear_distances_m
+    lower_corner = (grids.lower_x_m, grids.lower_y_m, grids.lower_z_m)
+    cells_per_metre = (1.0 / grids.cell_width_x_m, 1.0 / grids.cell_width_y_m, 1.0 / grids.cell_width_z_m)
     for ray_index in numba.prange(num_rays):
         origin = (ray_origin[0], ray_origin[1], ray_origin[2])
         direction = (
@@ -313,14 +313,14 @@ def _march_rays(
             direction[2] * light_params.light_z
         )
         octave_phases = numpy.empty(0)
-        distance = enter_distances[ray_index]
+        distance = enter_distances_m[ray_index]
         transmittance = 1.0
         scattered_direct_light = 0.0
         scattered_skylight = 0.0
         scattered_groundlight = 0.0
-        while distance < exit_distances[ray_index] and transmittance > MIN_TRANSMITTANCE:
+        while distance < exit_distances_m[ray_index] and transmittance > MIN_TRANSMITTANCE:
             clear_distance = _get_clear_distance(
-                clear_distances,
+                clear_distances_m,
                 _count_in_cells(
                     vector_operators.move_point(origin, direction, distance),
                     lower_corner,
@@ -330,7 +330,7 @@ def _march_rays(
             if clear_distance > step_length:
                 distance += clear_distance
                 continue
-            step_size = min(step_length, exit_distances[ray_index] - distance)
+            step_size = min(step_length, exit_distances_m[ray_index] - distance)
             extinction, light_depth, sky_depth, ground_depth = _interpolate_point_values(
                 grid_values,
                 _count_in_cells(
@@ -353,8 +353,12 @@ def _march_rays(
             if has_skylight:
                 ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
                 half_opacity = 0.5 * transmittance * step_opacity
-                scattered_skylight += half_opacity * compute_phases.compute_diffuse_fraction(sky_depth, asymmetry)
-                scattered_groundlight += half_opacity * compute_phases.compute_diffuse_fraction(ground_depth, asymmetry)
+                scattered_skylight += half_opacity * compute_phases.compute_diffuse_fraction(
+                    sky_depth, asymmetry
+                )
+                scattered_groundlight += half_opacity * compute_phases.compute_diffuse_fraction(
+                    ground_depth, asymmetry
+                )
             transmittance *= 1.0 - step_opacity
         for channel_index in range(3):
             ray_colors[ray_index, channel_index] = (

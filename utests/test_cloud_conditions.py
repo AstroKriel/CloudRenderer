@@ -29,7 +29,7 @@ CELL_WIDTH: float = 100.0
 NUM_CELLS: int = 36
 ## one cell deep, which is quick to follow
 DOMAIN: Domain = Domain(
-    extents=(3600.0, 100.0, 3600.0),
+    extents_m=(3600.0, 100.0, 3600.0),
     num_cells=(NUM_CELLS, 1, NUM_CELLS),
 )
 
@@ -47,20 +47,22 @@ def compute_cloud_top(
         atmosphere=atmosphere,
     )
     cloud_top = 0.0
-    for end_time in numpy.arange(100.0, 1201.0, 100.0):
+    for end_time_seconds in numpy.arange(100.0, 1201.0, 100.0):
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=float(end_time),
+            end_time_seconds=float(end_time_seconds),
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
-        is_cloudy = numpy.any(cloud_water > show_grown_clouds.MIN_CLOUD_WATER, axis=(0, 1))
+        is_cloudy = numpy.any(
+            cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG, axis=(0, 1)
+        )
         if bool(numpy.any(is_cloudy)):
-            cloud_top = max(cloud_top, float(numpy.max(atmosphere.heights[is_cloudy])))
+            cloud_top = max(cloud_top, float(numpy.max(atmosphere.heights_m[is_cloudy])))
     return cloud_top
 
 
@@ -80,12 +82,12 @@ class TestCloudConditions(unittest.TestCase):
                     conditions,
                     domain=DOMAIN,
                 )
-                cloud_water = condense_water.compute_cloud_water(
-                    liquid_theta=atmosphere.theta[numpy.newaxis, numpy.newaxis, :],
-                    total_water=atmosphere.total_water[numpy.newaxis, numpy.newaxis, :],
+                cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+                    liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :],
+                    total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
                     atmosphere=atmosphere,
                 )
-                numpy.testing.assert_array_equal(cloud_water, 0.0)
+                numpy.testing.assert_array_equal(cloud_water_kg_per_kg, 0.0)
 
     def test_less_stable_air_grows_taller_clouds(
         self,
@@ -98,8 +100,8 @@ class TestCloudConditions(unittest.TestCase):
     def test_one_condition_can_be_changed(
         self,
     ) -> None:
-        conditions = dataclasses.replace(cloud_conditions.TOWERS, wind_shear=0.004)
-        self.assertEqual(conditions.theta_gradient, cloud_conditions.TOWERS.theta_gradient)
+        conditions = dataclasses.replace(cloud_conditions.TOWERS, wind_shear_per_s=0.004)
+        self.assertEqual(conditions.theta_gradient_k_per_m, cloud_conditions.TOWERS.theta_gradient_k_per_m)
         atmosphere = cloud_conditions.make_atmosphere(
             conditions,
             domain=DOMAIN,
@@ -108,13 +110,13 @@ class TestCloudConditions(unittest.TestCase):
             conditions,
             atmosphere=atmosphere,
         )
-        wind_differences = numpy.diff(state.velocity.x_faces, axis=2)
+        wind_differences = numpy.diff(state.velocity_m_per_s.x_faces, axis=2)
         numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
 
     def test_cloudy_mixed_layer_is_rejected(
         self,
     ) -> None:
-        conditions = CloudConditions(surface_water=0.025)
+        conditions = CloudConditions(surface_water_kg_per_kg=0.025)
         with self.assertRaisesRegex(ValueError, "already cloudy"):
             cloud_conditions.make_atmosphere(
                 conditions,
@@ -128,7 +130,7 @@ class TestCloudConditions(unittest.TestCase):
             cloud_conditions.make_atmosphere(
                 cloud_conditions.HEAPS,
                 domain=Domain(
-                    extents=(6400.0, 6400.0, 4800.0),
+                    extents_m=(6400.0, 6400.0, 4800.0),
                     num_cells=(4, 4, 3),
                 ),
             )
@@ -136,7 +138,7 @@ class TestCloudConditions(unittest.TestCase):
     def test_distortions_name_what_is_wrong(
         self,
     ) -> None:
-        for extents, num_cells, expected_patterns in [
+        for extents_m, num_cells, expected_patterns in [
             ((6400.0, 6400.0, 4800.0), (64, 64, 48), []),
             ((3200.0, 3200.0, 4000.0), (32, 32, 80), []),
             ((6400.0, 50.0, 4800.0), (64, 1, 48), []),
@@ -144,11 +146,11 @@ class TestCloudConditions(unittest.TestCase):
             ((6400.0, 6400.0, 4800.0), (64, 64, 144), ["3.0 times"]),
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
-            with self.subTest(extents=extents, num_cells=num_cells):
+            with self.subTest(extents_m=extents_m, num_cells=num_cells):
                 distortions = cloud_conditions.describe_distortions(
                     cloud_conditions.HEAPS,
                     domain=Domain(
-                        extents=extents,
+                        extents_m=extents_m,
                         num_cells=num_cells,
                     ),
                 )
@@ -162,21 +164,21 @@ class TestCloudConditions(unittest.TestCase):
         atmosphere = cloud_conditions.make_atmosphere(
             cloud_conditions.HEAPS,
             domain=Domain(
-                extents=(400.0, 400.0, 3600.0),
+                extents_m=(400.0, 400.0, 3600.0),
                 num_cells=(4, 4, NUM_CELLS),
             ),
         )
-        cloud_water = numpy.full(atmosphere.domain.num_cells, 1e-3)
+        cloud_water_kg_per_kg = numpy.full(atmosphere.domain.num_cells, 1e-3)
         clouds = [
             show_grown_clouds.make_cloud(
-                cloud_water,
+                cloud_water_kg_per_kg,
                 atmosphere=atmosphere,
-                droplet_radius=_radius,
+                droplet_radius_m=_radius,
             ) for _radius in (5e-6, 10e-6)
         ]
-        numpy.testing.assert_allclose(clouds[0].extinctions, 2.0 * clouds[1].extinctions)
+        numpy.testing.assert_allclose(clouds[0].extinctions_per_m, 2.0 * clouds[1].extinctions_per_m)
         ## 1 g of water per kg of air, at 1.15 kg/m^3 near the ground
-        self.assertAlmostEqual(float(clouds[1].extinctions[0, 0, 0]), 1.5 * 1.15e-3 / 1e-2, delta=0.005)
+        self.assertAlmostEqual(float(clouds[1].extinctions_per_m[0, 0, 0]), 1.5 * 1.15e-3 / 1e-2, delta=0.005)
 
 
 ##

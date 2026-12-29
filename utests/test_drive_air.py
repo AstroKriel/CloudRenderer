@@ -30,7 +30,7 @@ from cloud_renderer.make_atmospheres import Atmosphere
 
 ## one cell deep, which is quick to follow
 DOMAIN: Domain = Domain(
-    extents=(4800.0, 100.0, 3600.0),
+    extents_m=(4800.0, 100.0, 3600.0),
     num_cells=(48, 1, 36),
 )
 
@@ -66,51 +66,53 @@ class TestDriveAir(unittest.TestCase):
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
-            recovery_time=1e15,
+            recovery_time_seconds=1e15,
         )
         heated_state = drive_air.apply_drive(
             state,
             drive=drive,
             atmosphere=atmosphere,
-            time_step=10.0,
+            time_step_seconds=10.0,
         )
-        temperature = atmosphere.theta[0] * atmosphere.exner[0]
-        layer_mass = DOMAIN.cell_widths[2] * atmosphere.pressure[0] / (make_atmospheres.GAS_CONSTANT * temperature)
-        theta_changes = heated_state.liquid_theta - state.liquid_theta
-        water_changes = heated_state.total_water - state.total_water
-        added_heat = theta_changes[
+        temperature_k = atmosphere.theta_k[0] * atmosphere.exner[0]
+        layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
+            make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
+        )
+        theta_changes_k = heated_state.liquid_theta_k - state.liquid_theta_k
+        water_changes = heated_state.total_water_kg_per_kg - state.total_water_kg_per_kg
+        added_heat = theta_changes_k[
             :,
             :,
             0,
-        ] * atmosphere.exner[0] * make_atmospheres.HEAT_CAPACITY * layer_mass
-        added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT * layer_mass
-        numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating, rtol=1e-6)
-        numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation, rtol=1e-6)
-        numpy.testing.assert_allclose(theta_changes[:, :, 1:], 0.0, atol=1e-9)
+        ] * atmosphere.exner[0] * make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
+        added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
+        numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(theta_changes_k[:, :, 1:], 0.0, atol=1e-9)
 
     def test_pull_moves_layer_means_and_keeps_differences(
         self,
     ) -> None:
         atmosphere = make_atmosphere()
         state = start_air(atmosphere).convert_to(numpy.float64)
-        warm_state = dataclasses.replace(state, liquid_theta=state.liquid_theta + 2.0)
+        warm_state = dataclasses.replace(state, liquid_theta_k=state.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
-            ground_heating=0.0,
-            ground_evaporation=0.0,
+            ground_heating_w_per_m2=0.0,
+            ground_evaporation_w_per_m2=0.0,
         )
         pulled_state = drive_air.apply_drive(
             warm_state,
             drive=drive,
             atmosphere=atmosphere,
-            time_step=drive.recovery_time,
+            time_step_seconds=drive.recovery_time_seconds,
         )
-        excess_before = numpy.mean(warm_state.liquid_theta, axis=(0, 1)) - atmosphere.theta
-        excess_after = numpy.mean(pulled_state.liquid_theta, axis=(0, 1)) - atmosphere.theta
+        excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
-            numpy.ptp(pulled_state.liquid_theta, axis=(0, 1)),
-            numpy.ptp(warm_state.liquid_theta, axis=(0, 1)),
+            numpy.ptp(pulled_state.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(warm_state.liquid_theta_k, axis=(0, 1)),
             atol=1e-9,
         )
 
@@ -123,21 +125,23 @@ class TestDriveAir(unittest.TestCase):
         for active_drive in (None, drive):
             state = start_air(atmosphere)
             num_cloudy_times = 0
-            for end_time in numpy.arange(600.0, 7201.0, 600.0):
+            for end_time_seconds in numpy.arange(600.0, 7201.0, 600.0):
                 state = move_air.advance_until(
                     state,
                     atmosphere=atmosphere,
-                    end_time=float(end_time),
+                    end_time_seconds=float(end_time_seconds),
                     drive=active_drive,
                 )
-                cloud_water = condense_water.compute_cloud_water(
-                    liquid_theta=state.liquid_theta,
-                    total_water=state.total_water,
+                cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+                    liquid_theta_k=state.liquid_theta_k,
+                    total_water_kg_per_kg=state.total_water_kg_per_kg,
                     atmosphere=atmosphere,
                 )
-                is_cloudy = float(numpy.max(cloud_water)) > show_grown_clouds.MIN_CLOUD_WATER
+                is_cloudy = float(
+                    numpy.max(cloud_water_kg_per_kg)
+                ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
                 ## the uneven start can make a wisp early on, so count the second hour only
-                if is_cloudy and end_time > 3600.0:
+                if is_cloudy and end_time_seconds > 3600.0:
                     num_cloudy_times += 1
             cloudy_times.append(num_cloudy_times)
         self.assertEqual(cloudy_times[0], 0)
@@ -146,9 +150,9 @@ class TestDriveAir(unittest.TestCase):
     def test_recovery_time_must_be_positive(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "recovery_time"):
+        with self.assertRaisesRegex(ValueError, "recovery_time_seconds"):
             cloud_conditions.make_drive(
-                dataclasses.replace(cloud_conditions.HEAPS, recovery_time=0.0),
+                dataclasses.replace(cloud_conditions.HEAPS, recovery_time_seconds=0.0),
                 atmosphere=make_atmosphere(),
             )
 

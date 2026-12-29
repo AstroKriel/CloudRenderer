@@ -33,26 +33,26 @@ class Drive:
 
     Fields
     ---
-    - `ground_heating`, `ground_evaporation`:
+    - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`:
         The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2.
 
-    - `recovery_time`:
+    - `recovery_time_seconds`:
         How long the pull takes to undo most of a change (all but 1/e of it), in s.
 
-    - `mean_wind`:
+    - `mean_wind_m_per_s`:
         The average wind along x that the pull aims for in each layer of cells, in m/s.
     """
 
-    ground_heating: float
-    ground_evaporation: float
-    recovery_time: float
-    mean_wind: FloatArray
+    ground_heating_w_per_m2: float
+    ground_evaporation_w_per_m2: float
+    recovery_time_seconds: float
+    mean_wind_m_per_s: FloatArray
 
     def __post_init__(
         self,
     ) -> None:
-        if not self.recovery_time > 0.0:
-            raise ValueError(f"`recovery_time` must be positive; got {self.recovery_time}.")
+        if not self.recovery_time_seconds > 0.0:
+            raise ValueError(f"`recovery_time_seconds` must be positive; got {self.recovery_time_seconds}.")
 
 
 ##
@@ -85,45 +85,48 @@ def apply_drive(
     *,
     drive: Drive,
     atmosphere: Atmosphere,
-    time_step: float,
+    time_step_seconds: float,
 ) -> AirState:
     """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
-    fraction = -float(numpy.expm1(-time_step / drive.recovery_time))
-    liquid_theta = _pull_layer_means(
-        values=state.liquid_theta,
-        target_means=atmosphere.theta,
+    fraction = -float(numpy.expm1(-time_step_seconds / drive.recovery_time_seconds))
+    liquid_theta_k = _pull_layer_means(
+        values=state.liquid_theta_k,
+        target_means=atmosphere.theta_k,
         fraction=fraction,
     )
-    total_water = _pull_layer_means(
-        values=state.total_water,
-        target_means=atmosphere.total_water,
+    total_water_kg_per_kg = _pull_layer_means(
+        values=state.total_water_kg_per_kg,
+        target_means=atmosphere.total_water_kg_per_kg,
         fraction=fraction,
     )
-    surface_temperature = atmosphere.theta[0] * atmosphere.exner[0]
-    air_density = atmosphere.pressure[0] / (make_atmospheres.GAS_CONSTANT * surface_temperature)
+    surface_temperature = atmosphere.theta_k[0] * atmosphere.exner[0]
+    air_density = atmosphere.pressure_pa[0] / (make_atmospheres.GAS_CONSTANT_J_PER_KG_K * surface_temperature)
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
-    layer_mass = air_density * atmosphere.domain.cell_widths[2]
-    heat_per_theta = make_atmospheres.HEAT_CAPACITY * atmosphere.exner[0]
-    liquid_theta[:, :, 0] += time_step * drive.ground_heating / (layer_mass * heat_per_theta)
-    total_water[:, :, 0] += time_step * drive.ground_evaporation / (layer_mass * condense_water.LATENT_HEAT)
+    layer_mass = air_density * atmosphere.domain.cell_widths_m[2]
+    heat_per_theta = make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
+    liquid_theta_k[:, :,
+                   0] += time_step_seconds * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
+    total_water_kg_per_kg[:, :, 0] += time_step_seconds * drive.ground_evaporation_w_per_m2 / (
+        layer_mass * condense_water.LATENT_HEAT_J_PER_KG
+    )
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
     return AirState(
-        velocity=Velocity(
+        velocity_m_per_s=Velocity(
             x_faces=_pull_layer_means(
-                values=state.velocity.x_faces,
-                target_means=drive.mean_wind,
+                values=state.velocity_m_per_s.x_faces,
+                target_means=drive.mean_wind_m_per_s,
                 fraction=fraction,
             ),
             y_faces=_pull_layer_means(
-                values=state.velocity.y_faces,
+                values=state.velocity_m_per_s.y_faces,
                 target_means=0.0,
                 fraction=fraction,
             ),
-            z_faces=state.velocity.z_faces,
+            z_faces=state.velocity_m_per_s.z_faces,
         ),
-        liquid_theta=liquid_theta,
-        total_water=total_water,
-        time=state.time,
+        liquid_theta_k=liquid_theta_k,
+        total_water_kg_per_kg=total_water_kg_per_kg,
+        time_seconds=state.time_seconds,
     )
 
 

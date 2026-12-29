@@ -33,7 +33,7 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 
 BELT: Belt = Belt(
     view_domain=Domain(
-        extents=(9600.0, 4800.0, 4800.0),
+        extents_m=(9600.0, 4800.0, 4800.0),
         num_cells=(96, 48, 48),
     ),
 )
@@ -85,9 +85,9 @@ def view_belt(
             if frame is None:
                 return None
             return show_belts.make_belt_scene(
-                frame.cloud_water,
+                frame.cloud_water_kg_per_kg,
                 belt=BELT,
-                time=frame.time,
+                time_seconds=frame.time_seconds,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             )
@@ -97,13 +97,13 @@ def view_belt(
             show_belts.make_belt_scene(
                 numpy.zeros(PLAN.domain.num_cells),
                 belt=BELT,
-                time=0.0,
+                time_seconds=0.0,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),
             camera=OrbitCamera(
                 target=(0.0, 0.0, 700.0),
-                distance=1.9 * BELT.view_domain.extents[0],
+                distance=1.9 * BELT.view_domain.extents_m[0],
                 azimuth=0.42,
                 elevation=0.4,
                 field_of_view=0.45,

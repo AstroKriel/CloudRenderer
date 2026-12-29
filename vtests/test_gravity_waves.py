@@ -44,7 +44,7 @@ class TestGravityWaves:
     """
     Air that is nudged in a stable atmosphere bobs up and down, like a cork.
 
-    For a standing wave in a box, the frequency is `N * k_x / |k|`, where `N^2 = gravity * d(theta)/dz / theta` says how stable the air is.
+    For a standing wave in a box, the frequency is `N * k_x / |k|`, where `N^2 = gravity * d(theta_k)/dz / theta_k` says how stable the air is.
     """
 
     def __init__(
@@ -54,7 +54,7 @@ class TestGravityWaves:
         self.num_cells_x: int = 64
         ## cells that are twice as tall as they are wide, cubes, and half as tall
         self.cell_counts_z: list[int] = [32, 64, 128]
-        self.theta_gradient: float = 0.003  # K/m
+        self.theta_gradient_k_per_m: float = 0.003  # K/m
         self.start_speed: float = 1e-3
         self.max_relative_error: float = 0.01
 
@@ -67,14 +67,14 @@ class TestGravityWaves:
         """Follow the wave for one period; return the times, and the size of the wave in the vertical velocity."""
         box_width = self.box_width
         domain = Domain(
-            extents=(box_width, box_width / self.num_cells_x, box_width),
+            extents_m=(box_width, box_width / self.num_cells_x, box_width),
             num_cells=(self.num_cells_x, 1, num_cells_z),
         )
         atmosphere = make_atmospheres.make_atmosphere(
             make_atmospheres.Sounding(
-                heights=(0.0, box_width),
-                theta=(300.0, 300.0 + self.theta_gradient * box_width),
-                total_water=(0.0, 0.0),
+                heights_m=(0.0, box_width),
+                theta_k=(300.0, 300.0 + self.theta_gradient_k_per_m * box_width),
+                total_water_kg_per_kg=(0.0, 0.0),
             ),
             domain=domain,
         )
@@ -86,30 +86,30 @@ class TestGravityWaves:
         stream_values = numpy.sin(2.0 * numpy.pi * x_corners / box_width) * numpy.sin(
             numpy.pi * z_corners / box_width,
         )
-        x_faces = numpy.diff(stream_values, axis=1)[:-1, numpy.newaxis, :] / domain.cell_widths[2]
-        z_faces = -numpy.diff(stream_values, axis=0)[:, numpy.newaxis, :] / domain.cell_widths[0]
+        x_faces = numpy.diff(stream_values, axis=1)[:-1, numpy.newaxis, :] / domain.cell_widths_m[2]
+        z_faces = -numpy.diff(stream_values, axis=0)[:, numpy.newaxis, :] / domain.cell_widths_m[0]
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
         state = AirState(
-            velocity=Velocity(
+            velocity_m_per_s=Velocity(
                 x_faces=speed_scale * x_faces,
                 y_faces=numpy.zeros(shape),
                 z_faces=speed_scale * z_faces,
             ),
-            liquid_theta=numpy.broadcast_to(atmosphere.theta, shape).copy(),
-            total_water=numpy.zeros(shape),
-            time=0.0,
+            liquid_theta_k=numpy.broadcast_to(atmosphere.theta_k, shape).copy(),
+            total_water_kg_per_kg=numpy.zeros(shape),
+            time_seconds=0.0,
         )
         times = [0.0]
         wave_sizes = [1.0]
-        for end_time in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
+        for end_time_seconds in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
             state = move_air.advance_until(
                 state,
                 atmosphere=atmosphere,
-                end_time=float(end_time),
+                end_time_seconds=float(end_time_seconds),
             )
-            times.append(state.time)
-            overlap = float(numpy.sum(state.velocity.z_faces * z_faces))
+            times.append(state.time_seconds)
+            overlap = float(numpy.sum(state.velocity_m_per_s.z_faces * z_faces))
             wave_sizes.append(overlap / speed_scale / float(numpy.sum(z_faces**2)))
         return times, wave_sizes
 
@@ -124,7 +124,8 @@ class TestGravityWaves:
         fig, ax = mpl_plot.subplots()
         exact_times = numpy.array(histories[0][0])
         ax.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
-        for marker, num_cells_z, (times, wave_sizes) in zip("ox+", self.cell_counts_z, histories, strict=True):
+        for marker, num_cells_z, (times, wave_sizes) in zip("ox+", self.cell_counts_z, histories,
+                                                            strict=True):
             ax.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
         ax.set_xlabel("time (s)")
         ax.set_ylabel("vertical velocity / start")
@@ -136,8 +137,8 @@ class TestGravityWaves:
         self,
     ) -> None:
         ## the wave is one box wide and half a wave tall, so k_z is half of k_x
-        mean_theta = 300.0 + 0.5 * self.theta_gradient * self.box_width
-        stability = numpy.sqrt(make_atmospheres.GRAVITY * self.theta_gradient / mean_theta)
+        mean_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
+        stability = numpy.sqrt(make_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta)
         frequency = float(stability / numpy.sqrt(1.0 + 0.5**2))
         histories = [
             self._measure_history(

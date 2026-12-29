@@ -26,7 +26,7 @@ from cloud_renderer.domain_types import Domain
 ##
 
 DOMAIN: Domain = Domain(
-    extents=(3520.0, 3520.0, 3840.0),
+    extents_m=(3520.0, 3520.0, 3840.0),
     num_cells=(88, 88, 96),
 )
 NUM_MINUTES: int = 18
@@ -55,24 +55,24 @@ def grow_and_save_cloud(
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=60.0 * minute,
+            end_time_seconds=60.0 * minute,
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         numpy.savez_compressed(
             output_dir / f"cloud_{minute:02d}min.npz",
-            cloud_water=cloud_water,
-            theta=atmosphere.theta,
-            total_water=atmosphere.total_water,
-            surface_pressure=conditions.surface_pressure,
-            extents=DOMAIN.extents,
+            cloud_water_kg_per_kg=cloud_water_kg_per_kg,
+            theta_k=atmosphere.theta_k,
+            total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
+            surface_pressure_pa=conditions.surface_pressure_pa,
+            extents_m=DOMAIN.extents_m,
         )
         manage_log.log_note(
-            f"{minute} min: fastest updraft {float(numpy.max(state.velocity.z_faces)):.1f} m/s,"
-            f" most cloud water {1000.0 * float(numpy.max(cloud_water)):.2f} g/kg",
+            f"{minute} min: fastest updraft {float(numpy.max(state.velocity_m_per_s.z_faces)):.1f} m/s,"
+            f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg",
         )
 
 
@@ -88,8 +88,8 @@ def grow_cloud(
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
     for distortion in cloud_conditions.describe_distortions(
-        cloud_conditions.CLOUD_TYPES[cloud_type],
-        domain=DOMAIN,
+            cloud_conditions.CLOUD_TYPES[cloud_type],
+            domain=DOMAIN,
     ):
         manage_log.log_outcome(
             distortion,

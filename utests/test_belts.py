@@ -24,13 +24,13 @@ from cloud_renderer.domain_types import Domain
 ##
 
 VIEW_DOMAIN: Domain = Domain(
-    extents=(2000.0, 800.0, 300.0),
+    extents_m=(2000.0, 800.0, 300.0),
     num_cells=(20, 8, 3),
 )
 BELT: Belt = Belt(
     view_domain=VIEW_DOMAIN,
-    ghost_length=500.0,
-    speed=5.0,
+    ghost_length_m=500.0,
+    speed_m_per_s=5.0,
 )
 
 
@@ -44,18 +44,18 @@ def make_numbered_ring() -> FloatArray:
 
 
 def fade_even_water(
-    time: float,
+    time_seconds: float,
 ) -> show_belts.BeltView:
     """Fade a ring that holds as much water everywhere as a cloud can."""
     return show_belts.fade_view(
         show_belts.take_view(
-            numpy.full(BELT.air_domain.num_cells, show_belts.MAX_CLOUD_WATER),
+            numpy.full(BELT.air_domain.num_cells, show_belts.MAX_CLOUD_WATER_KG_PER_KG),
             belt=BELT,
-            time=time,
+            time_seconds=time_seconds,
         ),
         belt=BELT,
-        end_width=600.0,
-        edge_width=300.0,
+        end_width_m=600.0,
+        edge_width_m=300.0,
     )
 
 
@@ -70,25 +70,27 @@ class TestBelt(unittest.TestCase):
         self,
     ) -> None:
         self.assertEqual(BELT.air_domain.num_cells, (25, 8, 3))
-        self.assertEqual(BELT.air_domain.extents, (2500.0, 800.0, 300.0))
-        for cell_width, air_cell_width in zip(VIEW_DOMAIN.cell_widths, BELT.air_domain.cell_widths, strict=True):
-            self.assertAlmostEqual(cell_width, air_cell_width)
-        self.assertEqual(BELT.ghost_time, 100.0)
+        self.assertEqual(BELT.air_domain.extents_m, (2500.0, 800.0, 300.0))
+        for cell_width_m, air_cell_width in zip(VIEW_DOMAIN.cell_widths_m, BELT.air_domain.cell_widths_m,
+                                                strict=True):
+            self.assertAlmostEqual(cell_width_m, air_cell_width)
+        self.assertEqual(BELT.ghost_time_seconds, 100.0)
 
     def test_impossible_belt_is_rejected(
         self,
     ) -> None:
-        for ghost_length, speed, message in (
+        for ghost_length_m, speed_m_per_s, message in (
             (550.0, 5.0, "whole number of cells"),
-            (-100.0, 5.0, "ghost_length"),
-            (500.0, 0.0, "speed"),
-            (500.0, math.inf, "speed"),
+            (-100.0, 5.0, "ghost_length_m"),
+            (500.0, 0.0, "speed_m_per_s"),
+            (500.0, math.inf, "speed_m_per_s"),
         ):
-            with self.subTest(ghost_length=ghost_length, speed=speed), self.assertRaisesRegex(ValueError, message):
+            with self.subTest(ghost_length_m=ghost_length_m,
+                              speed_m_per_s=speed_m_per_s), self.assertRaisesRegex(ValueError, message):
                 Belt(
                     view_domain=VIEW_DOMAIN,
-                    ghost_length=ghost_length,
-                    speed=speed,
+                    ghost_length_m=ghost_length_m,
+                    speed_m_per_s=speed_m_per_s,
                 )
 
     def test_short_time_out_of_sight_is_described(
@@ -98,8 +100,8 @@ class TestBelt(unittest.TestCase):
             belt_types.describe_repetition(
                 Belt(
                     view_domain=VIEW_DOMAIN,
-                    ghost_length=500.0,
-                    speed=0.5,
+                    ghost_length_m=500.0,
+                    speed_m_per_s=0.5,
                 ),
             ),
             [],
@@ -116,15 +118,15 @@ class TestTakeView(unittest.TestCase):
     ) -> None:
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
         ring = make_numbered_ring()
-        for time in (0.0, 1.0, 19.0, 21.0, 150.0):
+        for time_seconds in (0.0, 1.0, 19.0, 21.0, 150.0):
             view = show_belts.take_view(
                 ring,
                 belt=BELT,
-                time=time,
+                time_seconds=time_seconds,
             )
-            place_in_view = int(numpy.flatnonzero(view.cloud_water[:, 0, 0] == 12.0)[0])
-            lower_x = view.box.lower_corner[0] + 100.0 * place_in_view
-            self.assertAlmostEqual(lower_x, -1000.0 + 1200.0 - 5.0 * time)
+            place_in_view = int(numpy.flatnonzero(view.cloud_water_kg_per_kg[:, 0, 0] == 12.0)[0])
+            lower_x_m = view.box.lower_corner[0] + 100.0 * place_in_view
+            self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * time_seconds)
             self.assertAlmostEqual(view.box.upper_corner[0] - view.box.lower_corner[0], 2100.0)
 
     def test_air_comes_back_after_one_round(
@@ -135,10 +137,10 @@ class TestTakeView(unittest.TestCase):
             show_belts.take_view(
                 ring,
                 belt=BELT,
-                time=_time,
-            ) for _time in (30.0, 530.0)
+                time_seconds=_time_seconds,
+            ) for _time_seconds in (30.0, 530.0)
         ]
-        numpy.testing.assert_array_equal(views[0].cloud_water, views[1].cloud_water)
+        numpy.testing.assert_array_equal(views[0].cloud_water_kg_per_kg, views[1].cloud_water_kg_per_kg)
 
     def test_water_must_cover_the_ring(
         self,
@@ -147,7 +149,7 @@ class TestTakeView(unittest.TestCase):
             show_belts.take_view(
                 numpy.zeros(VIEW_DOMAIN.num_cells),
                 belt=BELT,
-                time=0.0,
+                time_seconds=0.0,
             )
 
 
@@ -156,36 +158,43 @@ class TestFadeView(unittest.TestCase):
     def test_outside_is_clear_and_middle_stays(
         self,
     ) -> None:
-        for time in (0.0, 7.0, 19.0):
-            cloud_water = fade_even_water(time).cloud_water
-            for side_water in (cloud_water[0], cloud_water[-1], cloud_water[:, 0], cloud_water[:, -1]):
+        for time_seconds in (0.0, 7.0, 19.0):
+            cloud_water_kg_per_kg = fade_even_water(time_seconds).cloud_water_kg_per_kg
+            for side_water in (cloud_water_kg_per_kg[0], cloud_water_kg_per_kg[-1],
+                               cloud_water_kg_per_kg[:, 0], cloud_water_kg_per_kg[:, -1]):
                 numpy.testing.assert_array_equal(side_water, 0.0)
-            numpy.testing.assert_array_equal(cloud_water[8:13, 3:5], show_belts.MAX_CLOUD_WATER)
+            numpy.testing.assert_array_equal(
+                cloud_water_kg_per_kg[8:13, 3:5], show_belts.MAX_CLOUD_WATER_KG_PER_KG
+            )
 
     def test_fade_stays_in_place_while_air_moves(
         self,
     ) -> None:
         """Just before and just after the view starts at the next cell, each place has almost the same water."""
         profiles: list[FloatArray] = []
-        for time in (19.99, 20.01):
-            view = fade_even_water(time)
+        for time_seconds in (19.99, 20.01):
+            view = fade_even_water(time_seconds)
             centers = view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
-            profiles.append(numpy.interp(numpy.linspace(-900.0, 900.0, 50), centers, view.cloud_water[:, 4, 0]))
-        numpy.testing.assert_allclose(profiles[0], profiles[1], atol=1e-3 * show_belts.MAX_CLOUD_WATER)
+            profiles.append(
+                numpy.interp(numpy.linspace(-900.0, 900.0, 50), centers, view.cloud_water_kg_per_kg[:, 4, 0])
+            )
+        numpy.testing.assert_allclose(
+            profiles[0], profiles[1], atol=1e-3 * show_belts.MAX_CLOUD_WATER_KG_PER_KG
+        )
 
     def test_fade_must_fit_in_view(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`edge_width`"):
+        with self.assertRaisesRegex(ValueError, "`edge_width_m`"):
             show_belts.fade_view(
                 show_belts.take_view(
                     make_numbered_ring(),
                     belt=BELT,
-                    time=0.0,
+                    time_seconds=0.0,
                 ),
                 belt=BELT,
-                end_width=600.0,
-                edge_width=500.0,
+                end_width_m=600.0,
+                edge_width_m=500.0,
             )
 
 

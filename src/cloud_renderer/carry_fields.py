@@ -39,15 +39,15 @@ def _limit_slope(
 
 @numba.njit(error_model="numpy")
 def _compute_flux(
-    velocity: float,
+    velocity_m_per_s: float,
     values: tuple[float, float, float, float],
 ) -> float:
     """Compute the flux through a face that sits between the second and the third of four cells in a row."""
-    if velocity >= 0.0:
+    if velocity_m_per_s >= 0.0:
         slope = _limit_slope(values[1] - values[0], values[2] - values[1])
-        return velocity * (values[1] + 0.5 * slope)
+        return velocity_m_per_s * (values[1] + 0.5 * slope)
     slope = _limit_slope(values[2] - values[1], values[3] - values[2])
-    return velocity * (values[2] - 0.5 * slope)
+    return velocity_m_per_s * (values[2] - 0.5 * slope)
 
 
 @numba.njit(
@@ -60,7 +60,7 @@ def compute_carrying_rates(
     face_velocities_x: AirArray,
     face_velocities_y: AirArray,
     face_velocities_z: AirArray,
-    cell_widths: Vector,
+    cell_widths_m: Vector,
 ) -> AirArray:
     """
     Compute how fast each cell gains or loses a quantity that the flow carries along.
@@ -69,9 +69,9 @@ def compute_carrying_rates(
     """
     num_cells_x, num_cells_y, num_cells_z = values.shape
     rates = numpy.empty_like(values)
-    typed_width_x = values.dtype.type(cell_widths[0])
-    typed_width_y = values.dtype.type(cell_widths[1])
-    typed_width_z = values.dtype.type(cell_widths[2])
+    typed_width_x = values.dtype.type(cell_widths_m[0])
+    typed_width_y = values.dtype.type(cell_widths_m[1])
+    typed_width_z = values.dtype.type(cell_widths_m[2])
     for index_x in numba.prange(num_cells_x):
         left_x, left_xx = index_x - 1, index_x - 2
         right_x, right_xx = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x

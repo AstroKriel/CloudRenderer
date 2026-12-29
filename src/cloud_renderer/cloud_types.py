@@ -27,32 +27,34 @@ class Cloud:
 
     Fields
     ---
-    - `extinctions`:
+    - `extinctions_per_m`:
         Shape (num_cells_x, num_cells_y, num_cells_z); finite and not negative, in 1/m. One over it is how far light gets, on average, before a droplet scatters it.
 
     - `box`:
         The outer edges of the grid.
     """
 
-    extinctions: FloatArray
+    extinctions_per_m: FloatArray
     box: Box
 
     def __post_init__(
         self,
     ) -> None:
-        if self.extinctions.ndim != 3 or min(self.extinctions.shape) < 2:
+        if self.extinctions_per_m.ndim != 3 or min(self.extinctions_per_m.shape) < 2:
             raise ValueError(
-                f"`extinctions` must be 3D with at least 2 cells along each axis; got shape {self.extinctions.shape}.",
+                f"`extinctions_per_m` must be 3D with at least 2 cells along each axis; got shape {self.extinctions_per_m.shape}.",
             )
-        extinctions_are_valid = bool(numpy.all(numpy.isfinite(self.extinctions) & (self.extinctions >= 0.0)))
+        extinctions_are_valid = bool(
+            numpy.all(numpy.isfinite(self.extinctions_per_m) & (self.extinctions_per_m >= 0.0))
+        )
         if not extinctions_are_valid:
-            raise ValueError("`extinctions` must be finite and not negative.")
+            raise ValueError("`extinctions_per_m` must be finite and not negative.")
 
     @property
-    def cell_widths(
+    def cell_widths_m(
         self,
     ) -> Vector:
-        num_cells_x, num_cells_y, num_cells_z = self.extinctions.shape
+        num_cells_x, num_cells_y, num_cells_z = self.extinctions_per_m.shape
         return (
             (self.box.upper_corner[0] - self.box.lower_corner[0]) / num_cells_x,
             (self.box.upper_corner[1] - self.box.lower_corner[1]) / num_cells_y,
@@ -67,7 +69,7 @@ class Lighting:
 
     Fields
     ---
-    - `light_azimuth`, `light_elevation`:
+    - `light_azimuth_rad`, `light_elevation_rad`:
         Where the light source is, in radians. Azimuth is measured anticlockwise from +x, seen from above.
 
     - `light_color`:
@@ -80,8 +82,8 @@ class Lighting:
         The light that comes up from the ground onto the clouds. The ground itself is hidden by haze.
     """
 
-    light_azimuth: float = -2.6
-    light_elevation: float = 0.6
+    light_azimuth_rad: float = -2.6
+    light_elevation_rad: float = 0.6
     light_color: Vector = (5.0, 4.7, 4.2)
     zenith_color: Vector = (0.03, 0.12, 0.42)
     horizon_color: Vector = (0.60, 0.75, 0.95)
@@ -93,9 +95,9 @@ class Lighting:
     ) -> Vector:
         """The unit vector towards the light source."""
         return (
-            math.cos(self.light_elevation) * math.cos(self.light_azimuth),
-            math.cos(self.light_elevation) * math.sin(self.light_azimuth),
-            math.sin(self.light_elevation),
+            math.cos(self.light_elevation_rad) * math.cos(self.light_azimuth_rad),
+            math.cos(self.light_elevation_rad) * math.sin(self.light_azimuth_rad),
+            math.sin(self.light_elevation_rad),
         )
 
 

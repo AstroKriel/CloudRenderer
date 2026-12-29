@@ -32,10 +32,10 @@ from cloud_renderer.domain_types import Domain
 ##
 
 DOMAIN: Domain = Domain(
-    extents=(6400.0, 25.0, 3000.0),
+    extents_m=(6400.0, 25.0, 3000.0),
     num_cells=(256, 1, 120),
 )
-PICTURE_TIMES: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)  # s
+PICTURE_TIMES_SECONDS: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)
 FIGURE_PATH: Path = Path(__file__).parent / "flat_cloud.png"
 
 ##
@@ -52,34 +52,34 @@ def main() -> None:
     )
     state = start_bubbles.start_bubble(
         start_bubbles.Bubble(
-            center_height=500.0,
-            radius=450.0,
-            extra_theta=1.0,
-            extra_water=1.5e-3,
+            center_height_m=500.0,
+            radius_m=450.0,
+            extra_theta_k=1.0,
+            extra_water_kg_per_kg=1.5e-3,
         ),
         atmosphere=atmosphere,
     )
     fig, axs = mpl_plot.subplots(
         nrows=2,
-        ncols=len(PICTURE_TIMES),
-        figsize=(4 * len(PICTURE_TIMES), 5),
+        ncols=len(PICTURE_TIMES_SECONDS),
+        figsize=(4 * len(PICTURE_TIMES_SECONDS), 5),
         sharex=True,
         sharey=True,
         layout="constrained",
     )
-    extent = (0.0, DOMAIN.extents[0] / 1000.0, 0.0, DOMAIN.extents[2] / 1000.0)
-    for time_index, picture_time in enumerate(PICTURE_TIMES):
+    extent = (0.0, DOMAIN.extents_m[0] / 1000.0, 0.0, DOMAIN.extents_m[2] / 1000.0)
+    for time_index, picture_time in enumerate(PICTURE_TIMES_SECONDS):
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time=picture_time,
+            end_time_seconds=picture_time,
         )
-        cloud_water = condense_water.compute_cloud_water(
-            liquid_theta=state.liquid_theta,
-            total_water=state.total_water,
+        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+            liquid_theta_k=state.liquid_theta_k,
+            total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
-        for row_index, water in enumerate((state.total_water, cloud_water)):
+        for row_index, water in enumerate((state.total_water_kg_per_kg, cloud_water_kg_per_kg)):
             image = axs[row_index, time_index].imshow(
                 1000.0 * water[:, 0].T,
                 origin="lower",
@@ -88,7 +88,7 @@ def main() -> None:
                 vmin=0.0,
                 vmax=(17.0, 4.0)[row_index],
             )
-            if time_index == len(PICTURE_TIMES) - 1:
+            if time_index == len(PICTURE_TIMES_SECONDS) - 1:
                 fig.colorbar(
                     image,
                     ax=axs[row_index, :],

@@ -31,15 +31,15 @@ class TestNoiseClouds(unittest.TestCase):
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
             shape=SHAPE,
-            cell_width=60.0,
+            cell_width_m=60.0,
             seed=3,
         )
-        num_cells_below_base = round((SHAPE.base_height - cloud.box.lower_corner[2]) / 60.0)
+        num_cells_below_base = round((SHAPE.base_height_m - cloud.box.lower_corner[2]) / 60.0)
         self.assertGreater(num_cells_below_base, 0)
-        self.assertGreater(float(numpy.max(cloud.extinctions)), 0.0)
-        self.assertEqual(float(numpy.max(cloud.extinctions[:, :, :num_cells_below_base])), 0.0)
+        self.assertGreater(float(numpy.max(cloud.extinctions_per_m)), 0.0)
+        self.assertEqual(float(numpy.max(cloud.extinctions_per_m[:, :, :num_cells_below_base])), 0.0)
         for axis_index in range(3):
-            edge_values = numpy.take(cloud.extinctions, [0, -1], axis=axis_index)
+            edge_values = numpy.take(cloud.extinctions_per_m, [0, -1], axis=axis_index)
             numpy.testing.assert_array_equal(edge_values, 0.0)
 
     def test_same_seed_makes_same_cloud(
@@ -47,24 +47,24 @@ class TestNoiseClouds(unittest.TestCase):
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
             shape=SHAPE,
-            cell_width=100.0,
+            cell_width_m=100.0,
             seed=3,
         )
         same_cloud = make_noise_clouds.make_cumulus(
             shape=SHAPE,
-            cell_width=100.0,
+            cell_width_m=100.0,
             seed=3,
         )
         other_cloud = make_noise_clouds.make_cumulus(
             shape=SHAPE,
-            cell_width=100.0,
+            cell_width_m=100.0,
             seed=4,
         )
-        numpy.testing.assert_array_equal(cloud.extinctions, same_cloud.extinctions)
+        numpy.testing.assert_array_equal(cloud.extinctions_per_m, same_cloud.extinctions_per_m)
         self.assertFalse(
             numpy.array_equal(
-                cloud.extinctions,
-                other_cloud.extinctions,
+                cloud.extinctions_per_m,
+                other_cloud.extinctions_per_m,
             ),
         )
 
@@ -73,7 +73,7 @@ class TestNoiseClouds(unittest.TestCase):
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
             shape=SHAPE,
-            cell_width=60.0,
+            cell_width_m=60.0,
             seed=3,
         )
         grids = prepare_grids.make_cloud_grids(cloud)
@@ -92,7 +92,9 @@ class TestNoiseClouds(unittest.TestCase):
                 passed_point = tuple(point + fraction * clear_distance * direction)
                 if clear_distance > 0.0 and prepare_grids.get_clear_distance(passed_point, grids) >= 0.0:
                     num_jumps += 1
-                    extinction = prepare_grids.interpolate_at_point(grids.extinctions, passed_point, grids)
+                    extinction = prepare_grids.interpolate_at_point(
+                        grids.extinctions_per_m, passed_point, grids
+                    )
                     self.assertEqual(extinction, 0.0)
         self.assertGreater(num_jumps, 1000)
 

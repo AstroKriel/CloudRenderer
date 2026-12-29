@@ -44,14 +44,14 @@ class Velocity:
 
     def compute_divergence(
         self,
-        cell_widths: Vector,
+        cell_widths_m: Vector,
     ) -> AirArray:
         """Compute how much more air leaves each cell than enters it, per volume, in 1/s."""
         return combine_grids.compute_net_outflow(
             x_faces=self.x_faces,
             y_faces=self.y_faces,
             z_faces=self.z_faces,
-            cell_widths=cell_widths,
+            cell_widths_m=cell_widths_m,
         )
 
     @property
@@ -75,35 +75,35 @@ class AirState:
 
     Fields
     ---
-    - `liquid_theta`:
+    - `liquid_theta_k`:
         The temperature, in K, that the air would have if it were brought to a pressure of 1000 hPa and all its liquid were evaporated. Moving up or down and condensing water both leave it alone.
 
-    - `total_water`:
+    - `total_water_kg_per_kg`:
         Vapour and liquid together, in kg per kg of air. Condensing leaves it alone too.
 
-    - `time`:
+    - `time_seconds`:
         In seconds.
     """
 
-    velocity: Velocity
-    liquid_theta: AirArray
-    total_water: AirArray
-    time: float
+    velocity_m_per_s: Velocity
+    liquid_theta_k: AirArray
+    total_water_kg_per_kg: AirArray
+    time_seconds: float
 
     def convert_to(
         self,
         number_type: type[numpy.float32] | type[numpy.float64],
     ) -> "AirState":
-        """Store every grid with 32-bit or 64-bit numbers; `time` stays as it is."""
+        """Store every grid with 32-bit or 64-bit numbers; `time_seconds` stays as it is."""
         return AirState(
-            velocity=Velocity(
-                x_faces=self.velocity.x_faces.astype(number_type),
-                y_faces=self.velocity.y_faces.astype(number_type),
-                z_faces=self.velocity.z_faces.astype(number_type),
+            velocity_m_per_s=Velocity(
+                x_faces=self.velocity_m_per_s.x_faces.astype(number_type),
+                y_faces=self.velocity_m_per_s.y_faces.astype(number_type),
+                z_faces=self.velocity_m_per_s.z_faces.astype(number_type),
             ),
-            liquid_theta=self.liquid_theta.astype(number_type),
-            total_water=self.total_water.astype(number_type),
-            time=self.time,
+            liquid_theta_k=self.liquid_theta_k.astype(number_type),
+            total_water_kg_per_kg=self.total_water_kg_per_kg.astype(number_type),
+            time_seconds=self.time_seconds,
         )
 
 

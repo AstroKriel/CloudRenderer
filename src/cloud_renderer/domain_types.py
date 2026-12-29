@@ -25,29 +25,29 @@ class Domain:
 
     Fields
     ---
-    - `extents`:
+    - `extents_m`:
         In m, from one side to the other, and from the ground to the lid. Clouds are shaped by the sides once the region is narrower than about 3 km, and need some room above the warm layer that stops them.
 
     - `num_cells`:
         One cell along y makes the air two-dimensional. The cells need not be cubes, but the shortest side sets the time step, so one that is much shorter than the others is wasteful.
     """
 
-    extents: Vector
+    extents_m: Vector
     num_cells: tuple[int, int, int]
 
     def __post_init__(
         self,
     ) -> None:
-        for param_name in ("extents", "num_cells"):
+        for param_name in ("extents_m", "num_cells"):
             validate_types.ensure_tuple_of_numbers(
                 param=getattr(self, param_name),
                 param_name=param_name,
                 seq_length=3,
             )
-        for axis_index, extent in enumerate(self.extents):
+        for axis_index, extent in enumerate(self.extents_m):
             validate_types.ensure_finite_scalar(
                 param=extent,
-                param_name=f"extents[{axis_index}]",
+                param_name=f"extents_m[{axis_index}]",
                 require_positive=True,
                 allow_zero=False,
             )
@@ -60,14 +60,14 @@ class Domain:
             )
 
     @property
-    def cell_widths(
+    def cell_widths_m(
         self,
     ) -> Vector:
         """The length of a cell along x, y, and z, in m."""
         return (
-            self.extents[0] / self.num_cells[0],
-            self.extents[1] / self.num_cells[1],
-            self.extents[2] / self.num_cells[2],
+            self.extents_m[0] / self.num_cells[0],
+            self.extents_m[1] / self.num_cells[1],
+            self.extents_m[2] / self.num_cells[2],
         )
 
 
