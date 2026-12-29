@@ -27,4 +27,17 @@ def compute_phase(
     return (1.0 - asymmetry**2) / (4.0 * numpy.pi * squared_distance**1.5)
 
 
+@numba.njit(error_model="numpy")
+def compute_diffuse_fraction(
+    optical_depth: float,
+    asymmetry: float,
+) -> float:
+    """
+    Compute the fraction of light that gets through a layer of cloud when it may scatter any number of times.
+
+    It falls far more slowly than the light that gets through untouched. Most scatterings barely turn the light, and nothing absorbs it, so it seeps through (the two-stream approximation).
+    """
+    return 1.0 / (1.0 + 0.75 * (1.0 - asymmetry) * optical_depth)
+
+
 ## } MODULE

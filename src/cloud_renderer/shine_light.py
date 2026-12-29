@@ -102,6 +102,27 @@ def compute_visible_color(
     )
 
 
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def compute_visible_colors(
+    ray_directions: FloatArray,
+    light_params: LightParams,
+) -> FloatArray:
+    """Compute what is seen behind the clouds along each ray; shape (num_rays, 3)."""
+    num_rays = ray_directions.shape[0]
+    colors = numpy.empty((num_rays, 3))
+    for ray_index in numba.prange(num_rays):
+        color = compute_visible_color(
+            (ray_directions[ray_index, 0], ray_directions[ray_index, 1], ray_directions[ray_index, 2]),
+            light_params,
+        )
+        for channel_index in range(3):
+            colors[ray_index, channel_index] = color[channel_index]
+    return colors
+
+
 @numba.njit(error_model="numpy")
 def compute_mean_sky_color(
     light_params: LightParams,
