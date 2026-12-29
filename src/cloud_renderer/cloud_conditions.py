@@ -58,8 +58,11 @@ class CloudConditions:
     - `wind_shear`:
         How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
 
+    - `surface_pressure`:
+        In Pa.
+
     - `ground_heating`, `ground_evaporation`, `recovery_time`:
-        What keeps clouds coming, once `make_drive` puts it to work; see `Drive`.
+        What keeps clouds coming, once `make_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
 
     - `bubble`:
         The warm air that sets off a single cloud.

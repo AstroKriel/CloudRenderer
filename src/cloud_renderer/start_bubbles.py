@@ -29,6 +29,9 @@ class Bubble:
 
     Fields
     ---
+    - `center_height`, `radius`:
+        In m, with the height measured from the ground.
+
     - `extra_theta`, `extra_water`:
         How much warmer and moister the centre is, in K and in kg per kg of air.
 

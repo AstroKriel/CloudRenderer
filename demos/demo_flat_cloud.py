@@ -35,7 +35,7 @@ DOMAIN: Domain = Domain(
     extents=(6400.0, 25.0, 3000.0),
     num_cells=(256, 1, 120),
 )
-PICTURE_TIMES: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)
+PICTURE_TIMES: tuple[float, ...] = (300.0, 600.0, 900.0, 1200.0)  # s
 FIGURE_PATH: Path = Path(__file__).parent / "flat_cloud.png"
 
 ##
