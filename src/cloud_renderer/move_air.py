@@ -33,7 +33,7 @@ from cloud_renderer.make_atmospheres import Atmosphere
 ## the fraction of a cell that air may cross in one step
 COURANT_NUMBER: float = 0.4
 ## even slow air bobs up and down, about once in seven minutes; steps of 15 s or more add energy to that
-MAX_TIME_STEP: float = 10.0
+MAX_TIME_STEP: float = 10.0  # s
 
 ##
 ## === RATES OF CHANGE
