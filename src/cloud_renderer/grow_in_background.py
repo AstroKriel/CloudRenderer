@@ -20,6 +20,7 @@ import numba
 import numpy
 
 ## personal
+from heimdall import layer_errors
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -84,9 +85,9 @@ def _grow_forever(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
-    frames: "Queue[CloudFrame]",
+    frames: "Queue[CloudFrame | Exception]",
 ) -> None:
-    """Keep the air moving, and hand over a frame at a time; runs in a process of its own until it is stopped."""
+    """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
     ## leave half of the computer to whoever draws the pictures
     numba.set_num_threads(
         max(
@@ -142,6 +143,24 @@ def _grow_forever(
         )
 
 
+def _grow_or_report_error(
+    *,
+    conditions: CloudConditions,
+    plan: GrowthPlan,
+    frames: "Queue[CloudFrame | Exception]",
+) -> None:
+    """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
+    try:
+        _grow_forever(
+            conditions=conditions,
+            plan=plan,
+            frames=frames,
+        )
+    except Exception as error:
+        frames.put(error)
+        raise
+
+
 class BackgroundClouds:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
@@ -157,9 +176,9 @@ class BackgroundClouds:
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
-        self._frames: Queue[CloudFrame] = context.Queue(maxsize=MAX_WAITING_FRAMES)
+        self._frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
         self._process: BaseProcess = context.Process(
-            target=_grow_forever,
+            target=_grow_or_report_error,
             kwargs={
                 "conditions": conditions,
                 "plan": plan,
@@ -187,12 +206,24 @@ class BackgroundClouds:
         self,
     ) -> CloudFrame | None:
         """Return the next frame, or `None` if it is not ready; raise if the growing has failed."""
+        ## ask this first: whatever a process hands over before it stops is then sure to be found below
+        is_growing = self._process.is_alive()
         try:
-            return self._frames.get_nowait()
+            frame = self._frames.get_nowait()
         except queue.Empty:
-            if not self._process.is_alive():
-                raise RuntimeError("the clouds stopped growing; see the error printed above.") from None
-            return None
+            if is_growing:
+                return None
+            raise RuntimeError(
+                f"the clouds stopped growing without an error; the exit code is {self._process.exitcode}.",
+            ) from None
+        if isinstance(frame, Exception):
+            raise RuntimeError(
+                layer_errors.add_context(
+                    context="the clouds stopped growing.",
+                    caused_by=frame,
+                ),
+            ) from frame
+        return frame
 
 
 ## } MODULE
