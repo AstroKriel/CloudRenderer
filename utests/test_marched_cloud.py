@@ -12,7 +12,7 @@ import unittest
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import Box, OrbitCamera
+from hlidskjalf.scene_types import Box, OrbitalCamera
 from hlidskjalf.views import render_pictures
 
 ## local
@@ -97,7 +97,7 @@ class TestMarchedCloudScene(unittest.TestCase):
             extinctions_per_m=numpy.where(distances < 0.8, 0.4, 0.0),
             box=CLOUD.box,
         )
-        camera = OrbitCamera(
+        orbital_camera = OrbitalCamera(
             target=(0.0, 0.0, 50.0),
             distance=300.0,
             azimuth=0.3,
@@ -112,11 +112,11 @@ class TestMarchedCloudScene(unittest.TestCase):
                 num_octaves=8,
                 has_skylight=True,
             ),
-            camera=camera,
+            orbital_camera=orbital_camera,
         )
         accurate_picture = render_pictures.render_picture(
             TracedCloudScene(ball),
-            camera=camera,
+            orbital_camera=orbital_camera,
             num_passes=60,
         )
         ## the quick light is a trick, so only the overall brightness has to agree

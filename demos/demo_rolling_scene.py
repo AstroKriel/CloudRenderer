@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
 
@@ -67,7 +67,7 @@ NUM_FRAMES: int = 90
 PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
-CAMERA: OrbitCamera = OrbitCamera(
+ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
     ## far enough back to see the ice clouds, about 10 km up
     target=(0.0, 0.0, 5100.0),
     distance=33_000.0,
@@ -115,7 +115,7 @@ def render_pictures_over_time() -> list[FloatArray]:
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),
-            camera=CAMERA,
+            orbital_camera=ORBITAL_CAMERA,
             num_passes=NUM_PASSES,
         )
         pictures.append(shine_light.convert_to_colors(light))

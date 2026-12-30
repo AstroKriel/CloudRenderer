@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import FloatArray, OrbitCamera, Scene
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera, Scene
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
 from saga import (
@@ -81,19 +81,19 @@ LAYOUT: style_figure.FigureLayout = style_figure.FigureLayout(
 def render_frame(
     *,
     scene: Scene,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     num_passes: int,
 ) -> tuple[FloatArray, float]:
     """Render a frame; return its colours, and how many seconds it took."""
     ## the first pass also prepares the cloud and compiles the code, so it is not timed
     render_pictures.render_picture(
         scene,
-        camera=camera,
+        orbital_camera=orbital_camera,
     )
     start_time_s = time.perf_counter()
     light = render_pictures.render_picture(
         scene,
-        camera=camera,
+        orbital_camera=orbital_camera,
         num_passes=num_passes,
     )
     render_time_s = time.perf_counter() - start_time_s
@@ -105,14 +105,14 @@ def draw_frame(
     panel: manage_figure.Panel,
     label: str,
     scene: Scene,
-    camera: OrbitCamera,
+    orbital_camera: OrbitalCamera,
     num_passes: int,
 ) -> None:
     """Render a frame and draw it on a panel, with its label at the top and its render time at the bottom."""
     manage_log.log_task(f"rendering the cloud: {label}")
     colors, render_time_s = render_frame(
         scene=scene,
-        camera=camera,
+        orbital_camera=orbital_camera,
         num_passes=num_passes,
     )
     panel.imshow(colors)
@@ -145,7 +145,7 @@ def main() -> None:
         cell_width_m=15.0,
         seed=3,
     )
-    camera = OrbitCamera(
+    orbital_camera = OrbitalCamera(
         target=(0.0, 0.0, 1200.0),  # above the middle of the cloud, to leave room for the labels
         distance=4200.0,
         azimuth=0.3,
@@ -175,7 +175,7 @@ def main() -> None:
                 cloud,
                 max_scatterings=max_scatterings,
             ),
-            camera=camera,
+            orbital_camera=orbital_camera,
             num_passes=NUM_PATHS,
         )
     for panel, num_octaves in zip(panel_grid[1], OCTAVE_COUNTS, strict=False):
@@ -187,7 +187,7 @@ def main() -> None:
                 num_octaves=num_octaves,
                 has_skylight=True,
             ),
-            camera=camera,
+            orbital_camera=orbital_camera,
             num_passes=NUM_MARCHES,
         )
     ## one pixel of the figure for each pixel of a frame

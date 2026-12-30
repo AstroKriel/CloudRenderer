@@ -23,7 +23,7 @@ from cloud_renderer import (
     prepare_grids,
 )
 from cloud_renderer.cloud_types import Cloud, Lighting
-from cloud_renderer.landscape_scene import AMBIENT, LandscapeScene
+from cloud_renderer.landscape_scene import AMBIENT_BRIGHTNESS, LandscapeScene
 from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.marched_cloud import MarchedCloudScene
 
@@ -96,7 +96,7 @@ class TestLandscapeScene(unittest.TestCase):
     ) -> None:
         floor = Surface(
             signed_distance_fn=compute_floor_distance,
-            bounds=Ball(
+            bounding_ball=Ball(
                 center=(0.0, 0.0, 0.0),
                 radius=1500.0,
             ),
@@ -106,8 +106,8 @@ class TestLandscapeScene(unittest.TestCase):
         sunny_color = look_down(scene, x=500.0, z=300.0)
         shaded_color = look_down(scene, x=-500.0, z=300.0)
         light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.clouds.asymmetry)
-        numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT, rtol=1e-3)
-        numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT, rtol=1e-3)
+        numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
+        numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         ## from above, the cloud dims the ground, and adds the light that it scatters upwards itself
         cloud_only_color = scene.clouds.draw_in_front(
             ray_origin=numpy.array([-500.0, 0.0, 2000.0]),

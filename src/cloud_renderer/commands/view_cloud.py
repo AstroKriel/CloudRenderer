@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 from hlidskjalf.views import choose_view
 from hlidskjalf.views.choose_view import Views
 from huginn import manage_log
@@ -70,7 +70,7 @@ def view_cloud(
     scene = load_scene(file_path)
     choose_view.show_scene(
         scene,
-        camera=OrbitCamera(
+        orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.5 * scene.cloud.box.upper_corner[2]),
             distance=14_000.0,
             azimuth=0.3,

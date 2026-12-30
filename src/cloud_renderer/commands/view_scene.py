@@ -11,7 +11,7 @@ import dataclasses
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import FloatArray, OrbitCamera
+from hlidskjalf.scene_types import FloatArray, OrbitalCamera
 from huginn import manage_log
 
 ## local
@@ -137,7 +137,7 @@ def view_scene(
             clouds=clouds,
             plan=plan,
             make_scene_fn=lambda _frame: make_scene(_frame.cloud_water_kg_per_kg, atmosphere=_frame.atmosphere),
-            camera=OrbitCamera(
+            orbital_camera=OrbitalCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),
                 distance=2.1 * view_height_m * width_ratio,
                 azimuth=0.3,
