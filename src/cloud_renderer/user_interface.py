@@ -73,6 +73,10 @@ _CLOUD_TYPE_ARG = cmd_args.NamedArgument(
     input_value_type=InputValueTypes.CLOUD_TYPE,
     default_value=DEFAULT_CLOUD_TYPE,
 )
+_CHANGING_WEATHER_ARG = cmd_args.FlagArgument(
+    long_arg_name="changing-weather",
+    description="start with this cloud type, and keep changing to another one at random",
+)
 
 ##
 ## === COMMAND TABLE
@@ -88,16 +92,16 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                 manage_cli.Command(
                     name="view-scene",
                     description=
-                    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop",
+                    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
                     fn=view_scene.view_scene,
-                    args=[_CLOUD_TYPE_ARG],
+                    args=[_CLOUD_TYPE_ARG, _CHANGING_WEATHER_ARG],
                 ),
                 manage_cli.Command(
                     name="view-belt",
                     description=
-                    "open a window on clouds that pass by above a landscape without end; the mouse works as in `view-scene`",
+                    "open a window on clouds that pass by above a landscape without end; the mouse and keys work as in `view-scene`",
                     fn=view_belt.view_belt,
-                    args=[_CLOUD_TYPE_ARG],
+                    args=[_CLOUD_TYPE_ARG, _CHANGING_WEATHER_ARG],
                 ),
             ],
         ),
