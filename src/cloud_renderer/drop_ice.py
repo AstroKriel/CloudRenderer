@@ -17,8 +17,8 @@ from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
 ## === GLOBAL PARAMS
 ##
 
-## how fast crystals fall, in m/s, is this times a power of the ice per volume in kg/m^3 (Heymsfield and Donner, 1990);
-## where there is more ice, the crystals are larger
+## how fast crystals fall, in m/s, is this times a power of the ice per volume in kg/m^3, from Heymsfield &
+## Donner (1990), J. Atmos. Sci. 47, 1865; where there is more ice, the crystals are larger
 FALL_COEFFICIENT: float = 3.29
 FALL_EXPONENT: float = 0.16
 

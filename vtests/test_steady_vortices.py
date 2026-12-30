@@ -38,7 +38,7 @@ class TestSteadyVortices:
     """
     A row of vortices that turn against each other between the ground and the top.
 
-    The pressure holds them in place for ever (Taylor and Green, 1937), so any change is an error.
+    The pressure holds them in place for ever, as in Taylor & Green (1937), Proc. R. Soc. Lond. A 158, 499, so any change is an error.
     """
 
     def __init__(

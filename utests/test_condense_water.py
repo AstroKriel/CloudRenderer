@@ -78,7 +78,7 @@ class TestCondenseWater(unittest.TestCase):
     ) -> None:
         temperature_k = 299.0
         total_water_kg_per_kg = 0.014
-        ## Bolton (1980) fitted the temperature at which lifted air saturates, to within 0.1 K
+        ## Bolton (1980), Mon. Weather Rev. 108, 1046, fitted the temperature at which lifted air saturates, to within 0.1 K
         vapour_pressure = total_water_kg_per_kg * 1.0e5 / (0.622 + 0.378 * total_water_kg_per_kg)
         cloud_temperature = 55.0 + 2840.0 / (
             3.5 * numpy.log(temperature_k) - numpy.log(vapour_pressure / 100.0) - 4.805
