@@ -2,7 +2,7 @@
 """
 Let land and clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
 
-Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes too. To watch it live instead, use `uv run cloud_renderer view-belt`.
+Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about eight minutes. To watch it live instead, use `uv run cloud_renderer view-belt`.
 """
 
 ##
