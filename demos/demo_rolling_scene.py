@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Let clouds pass by above a landscape without end, and save an animation of it.
+Let land and clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
 
-Run it with `uv run demos/demo_belt.py`; the animation is saved next to it. It takes a few minutes. To watch it live instead, use `uv run cloud_renderer view-belt`.
+Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes too. To watch it live instead, use `uv run cloud_renderer view-belt`.
 """
 
 ##
@@ -40,7 +40,9 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## === GLOBAL PARAMS
 ##
 
-OUTPUT_DIR: Path = Path(__file__).parent
+## larger pictures with smoother edges, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
 BELT: Belt = Belt(
     view_domain=Domain(
@@ -63,7 +65,8 @@ START_TIME_S: float = 90.0 * 60.0
 FRAME_TIME_S: float = 40.0
 NUM_FRAMES: int = 90
 PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
-NUM_PASSES: int = 2
+NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
+NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
 CAMERA: OrbitCamera = OrbitCamera(
     ## far enough back to see the ice clouds, about 10 km up
     target=(0.0, 0.0, 5100.0),
@@ -71,8 +74,8 @@ CAMERA: OrbitCamera = OrbitCamera(
     azimuth=0.42,
     elevation=0.12,
     field_of_view=0.45,
-    num_pixels_x=640,
-    num_pixels_z=560,
+    num_pixels_x=NUM_PIXELS_X,
+    num_pixels_z=7 * NUM_PIXELS_X // 8,
 )
 
 ##
@@ -130,7 +133,7 @@ def main() -> None:
         f"moving a belt along {BELT.air_domain.extents_m[0]:.0f} m of air,"
         f" of which {BELT.ghost_length_m:.0f} m are out of sight",
     )
-    file_path = OUTPUT_DIR / "belt.gif"
+    file_path = OUTPUT_DIR / "rolling_scene.gif"
     render_pictures.save_animation(
         render_pictures_over_time(),
         file_path=file_path,

@@ -1,0 +1,132 @@
+## { SCRIPT
+"""
+Show why clouds grow: cut a tower in half, and save a figure of the extra warmth, the cloud water, and the rising air inside it.
+
+Water that condenses warms the air, warm air rises, and rising air cools, so that more of its water condenses. Run it with `uv run demos/demo_cloud_physics.py`; the figure is saved next to it. It takes about half a minute. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes.
+"""
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+from pathlib import Path
+
+## third-party
+import numpy
+
+## personal
+from heimdall.bounds_types import IncreasingBounds, StrictlyIncreasingBounds
+from huginn import manage_log
+from saga import (
+    add_color,
+    box_positions,
+    manage_figure,
+    plot_data,
+)
+
+## local
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    move_air,
+)
+from cloud_renderer.domain_types import Domain
+
+##
+## === GLOBAL PARAMS
+##
+
+## finer cells, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
+CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.TOWERS
+DOMAIN: Domain = Domain(
+    extents_m=(3600.0, 3600.0, 7200.0),
+    num_cells=(120, 120, 240) if SAVE_TO_GALLERY else (60, 60, 120),
+)
+NUM_MINUTES: int = 9
+MAX_HEIGHT_KM: float = 5.0
+## the edge of the cloud, in g of water per kg of air
+EDGE_WATER_G_PER_KG: float = 0.01
+## the slice, in km
+SLICE_AXES: plot_data.ArrayAxes = plot_data.ArrayAxes(
+    data_format="xy",
+    axis0_bounds=StrictlyIncreasingBounds(-0.5e-3 * DOMAIN.extents_m[0], 0.5e-3 * DOMAIN.extents_m[0]),
+    axis1_bounds=StrictlyIncreasingBounds(0.0, 1e-3 * DOMAIN.extents_m[2]),
+)
+BOTH_SIGNS: add_color.PaletteConfig = add_color.DivergingPaletteConfig()
+WATER: add_color.PaletteConfig = add_color.SequentialPaletteConfig(palette_name="Blues")
+
+##
+## === PROGRAM MAIN
+##
+
+
+def main() -> None:
+    manage_log.set_log_file_path(log_file_path=None)
+    manage_log.log_task(f"growing a tower until it is {NUM_MINUTES} minutes old")
+    atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=DOMAIN)
+    state = move_air.advance_until(
+        cloud_conditions.start_air(CONDITIONS, atmosphere=atmosphere),
+        atmosphere=atmosphere,
+        end_time_s=60.0 * NUM_MINUTES,
+    )
+    cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+        liquid_theta_k=state.liquid_theta_k,
+        total_water_kg_per_kg=state.total_water_kg_per_kg,
+        atmosphere=atmosphere,
+    )
+    ## the slice through the middle
+    index_y = DOMAIN.num_cells[1] // 2
+    temperatures_k = numpy.vectorize(condense_water.compute_temperature)(
+        state.liquid_theta_k[:, index_y] * atmosphere.exner,
+        cloud_water_kg_per_kg[:, index_y],
+    )
+    extra_warmth_k = temperatures_k - atmosphere.theta_k * atmosphere.exner
+    cloud_water_g_per_kg = 1000.0 * cloud_water_kg_per_kg[:, index_y]
+    upward_speeds_m_per_s = state.velocity_m_per_s.z_faces[:, index_y, :-1]
+    quantities = (
+        ("extra warmth (K)", extra_warmth_k, BOTH_SIGNS, IncreasingBounds(-4.0, 4.0)),
+        ("cloud water (g/kg)", cloud_water_g_per_kg, WATER, IncreasingBounds(0.0, 4.0)),
+        ("rising air (m/s)", upward_speeds_m_per_s, BOTH_SIGNS, IncreasingBounds(-15.0, 15.0)),
+    )
+    figure, panel_grid = manage_figure.create_figure_grid(
+        num_panel_cols=len(quantities),
+        panel_aspect_ratio=1e-3 * DOMAIN.extents_m[0] / MAX_HEIGHT_KM,
+        share_y_axis=True,
+    )
+    for panel, (label, values, palette_config, value_bounds) in zip(panel_grid[0], quantities, strict=True):
+        plot_data.plot_2d_array(
+            panel=panel,
+            array_2d=values,
+            array_axes=SLICE_AXES,
+            colorbar_bounds=value_bounds,
+            palette_config=palette_config,
+            colorbar_label=label,
+            colorbar_side=box_positions.Positions.Side.Top,
+        )
+        plot_data.plot_2d_contours(
+            panel=panel,
+            array_2d=cloud_water_g_per_kg,
+            array_axes=SLICE_AXES,
+            levels=numpy.array([EDGE_WATER_G_PER_KG]),
+            color="black",
+        )
+        panel.set_xlabel("x (km)")
+        panel.set_ylim(0.0, MAX_HEIGHT_KM)
+    panel_grid[0, 0].set_ylabel("height (km)")
+    manage_figure.save_and_close_figure(
+        figure=figure,
+        figure_path=OUTPUT_DIR / "cloud_physics.png",
+    )
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    main()
+
+## } SCRIPT

@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Save the same cloud three times: lit by one scattering, by the usual shortcut, and by light that scatters freely.
+Shape a cloud from random noise, and render it three times: with light that scatters once, with the usual shortcut, and with light that scatters freely.
 
-Run it with `uv run demos/demo_light.py`; the pictures are saved next to it. It takes about a minute.
+Nothing is simulated here. Light that scatters once leaves the cloud almost black, so its white comes from light that scatters many times. Run it with `uv run demos/demo_rendered_noise.py`; the pictures are saved next to it. It takes about a minute. To make the ones in `gallery/`, set `SAVE_TO_GALLERY` first; that takes several minutes.
 """
 
 ##
@@ -29,9 +29,12 @@ from cloud_renderer import (
 ## === GLOBAL PARAMS
 ##
 
-OUTPUT_DIR: Path = Path(__file__).parent
-NUM_PIXELS_X: int = 480
-NUM_PATHS: int = 100
+## larger pictures with less grain, for the gallery
+SAVE_TO_GALLERY: bool = False
+OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
+NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
+## each path of light is random, so the grain falls as one over the square root of this
+NUM_PATHS: int = 400 if SAVE_TO_GALLERY else 100
 
 ##
 ## === PROGRAM MAIN
@@ -55,7 +58,7 @@ def main() -> None:
         num_pixels_z=3 * NUM_PIXELS_X // 4,
     )
     renders: list[tuple[str, Scene, int]] = [
-        ("one_scattering", marched_cloud.MarchedCloudScene(cloud), 4),
+        ("once", marched_cloud.MarchedCloudScene(cloud), 4),
         (
             "shortcut",
             marched_cloud.MarchedCloudScene(
@@ -65,10 +68,10 @@ def main() -> None:
             ),
             4,
         ),
-        ("free_scattering", traced_cloud.TracedCloudScene(cloud), NUM_PATHS),
+        ("freely", traced_cloud.TracedCloudScene(cloud), NUM_PATHS),
     ]
     for name, scene, num_passes in renders:
-        manage_log.log_task(f"rendering the cloud with {name.replace('_', ' ')}")
+        manage_log.log_task(f"rendering the cloud; scattering: {name}")
         light = render_pictures.render_picture(
             scene,
             camera=camera,
@@ -76,7 +79,7 @@ def main() -> None:
         )
         render_pictures.save_picture(
             shine_light.convert_to_colors(light),
-            file_path=OUTPUT_DIR / f"light_{name}.png",
+            file_path=OUTPUT_DIR / f"rendered_noise-scattering={name}.png",
         )
     manage_log.log_outcome(
         f"saved the pictures in {OUTPUT_DIR}",
