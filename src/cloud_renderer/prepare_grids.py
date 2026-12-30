@@ -11,7 +11,6 @@ from typing import NamedTuple
 import numba
 import numpy
 from numpy.typing import NDArray
-from scipy import ndimage as scipy_ndimage
 
 ## personal
 from hlidskjalf import vector_operators
@@ -19,7 +18,7 @@ from hlidskjalf.scenes.volumes import interpolate_grids
 from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer import compute_phases
+from cloud_renderer import compute_phases, measure_distances
 from cloud_renderer.cloud_types import Cloud
 
 ##
@@ -59,11 +58,9 @@ def make_cloud_grids(
     ## interpolation spreads cloud by up to one cell diagonal, and a ray starts up to half of one from a cell centre
     cell_diagonal = float(numpy.linalg.norm(cloud.cell_widths_m))
     if bool(numpy.any(cloud.extinctions_per_m > 0.0)):
-        center_distances = numpy.empty(cloud.extinctions_per_m.shape)
-        scipy_ndimage.distance_transform_edt(
-            cloud.extinctions_per_m == 0.0,
-            sampling=cloud.cell_widths_m,
-            distances=center_distances,
+        center_distances = measure_distances.compute_distances_to_cells(
+            cloud.extinctions_per_m > 0.0,
+            cloud.cell_widths_m,
         )
         clear_distances_m = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)
     else:

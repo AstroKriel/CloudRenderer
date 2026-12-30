@@ -197,6 +197,7 @@ CloudRenderer/
 - Colella, P. & Woodward, P. R. (1984), J. Comput. Phys. 54, 174, doi:10.1016/0021-9991(84)90143-8: the parabolas in `shift_layers`.
 - Deng, M. et al. (2024), Agric. For. Meteorol. 356, 110186, doi:10.1016/j.agrformet.2024.110186: how dry ground shares heat and moisture, which stands in for rock in `heat_ground`.
 - Duff, T. et al. (2017), JCGT 6, 1, https://jcgt.org/published/0006/01/01/: the directions at right angles to a ray in `sample_directions`.
+- Felzenszwalb, P. F. & Huttenlocher, D. P. (2012), Theory Comput. 8, 415, doi:10.4086/toc.2012.v008a019: measuring the clear air around a cloud, in `measure_distances`.
 - Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phases`.
 - Heymsfield, A. J. & Donner, L. J. (1990), J. Atmos. Sci. 47, 1865, doi:10.1175/1520-0469(1990)047<1865:ASFPIC>2.0.CO;2: how fast ice crystals fall.
 - Masset, F. (2000), A&AS 141, 165, doi:10.1051/aas:2000116: moving each layer of air with its average wind.
