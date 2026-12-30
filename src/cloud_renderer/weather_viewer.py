@@ -102,7 +102,7 @@ class WeatherViewer(view_scenes.SceneViewer):
             scene,
             orbital_camera=orbital_camera,
             display_fn=shine_light.convert_to_colors,
-            update_fn=self._take_scene,
+            latest_scene_fn=self._take_scene,
             show_camera_info=show_camera_info,
             show_performance=show_performance,
             title=title,

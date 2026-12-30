@@ -140,10 +140,10 @@ def _find_scattering(
         if clear_distance < 0.0:
             return point, False
         if clear_distance > 0.0:
-            point = vector_operators.move_point(point, direction, clear_distance)
+            point = vector_operators.add_scaled_vector(point, direction, clear_distance)
             continue
         random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction_per_m
-        point = vector_operators.move_point(point, direction, random_distance)
+        point = vector_operators.add_scaled_vector(point, direction, random_distance)
         if prepare_grids.get_clear_distance(point, grids) < 0.0:
             return point, False
         extinction = prepare_grids.interpolate_at_point(grids.extinctions_per_m, point, grids)
@@ -229,7 +229,7 @@ def _trace_rays(
             ## start just inside, where rounding cannot put the point outside
             start_distance = enter_distances_m[ray_index] + 1e-9 * (path_length + exit_distances_m[ray_index])
             ray_color = _trace_path(
-                vector_operators.move_point(origin, direction, start_distance),
+                vector_operators.add_scaled_vector(origin, direction, start_distance),
                 direction,
                 grids,
                 light_depths,

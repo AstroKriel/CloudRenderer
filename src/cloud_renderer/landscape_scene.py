@@ -31,8 +31,8 @@ from cloud_renderer.marched_cloud import MarchedCloudScene
 ## so far away that the light arrives from the same direction everywhere, in m
 LIGHT_DISTANCE_M: float = 1e7
 ## a little light from all around, so that the sides of the land that face away from the light source are not black
-AMBIENT: float = 0.2
-## how far away the land can block that light, as a fraction of the radius of its bounds
+AMBIENT_BRIGHTNESS: float = 0.2
+## how far away the land can block that light, as a fraction of the radius of its bounding ball
 OCCLUSION_FRACTION: float = 0.03
 ## a few metres at the distance that the whole land is seen from; finer steps would show the grid of heights
 HIT_TOLERANCE: float = 2e-4
@@ -125,8 +125,8 @@ class LandscapeScene:
                 ),
             ],
             lighting=light_types.Lighting(
-                ambient=AMBIENT,
-                occlusion_distance=OCCLUSION_FRACTION * self.land.bounds.radius,
+                ambient_brightness=AMBIENT_BRIGHTNESS,
+                occlusion_distance=OCCLUSION_FRACTION * self.land.bounding_ball.radius,
                 max_reflections=0,
             ),
             light_transmittance_fn=self._compute_light_transmittances,

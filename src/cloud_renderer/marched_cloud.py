@@ -333,7 +333,7 @@ def _march_rays(
             clear_distance = _get_clear_distance(
                 clear_distances_m,
                 _count_in_cells(
-                    vector_operators.move_point(origin, direction, distance),
+                    vector_operators.add_scaled_vector(origin, direction, distance),
                     lower_corner,
                     cells_per_metre,
                 ),
@@ -345,7 +345,7 @@ def _march_rays(
             extinction, light_depth, sky_depth, ground_depth = _interpolate_point_values(
                 grid_values,
                 _count_in_cells(
-                    vector_operators.move_point(origin, direction, distance + 0.5 * step_size),
+                    vector_operators.add_scaled_vector(origin, direction, distance + 0.5 * step_size),
                     lower_corner,
                     cells_per_metre,
                 ),

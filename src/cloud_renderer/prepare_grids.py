@@ -162,20 +162,20 @@ def _compute_optical_depth(
     step_length = min(grids.cell_width_x_m, grids.cell_width_y_m, grids.cell_width_z_m)
     enter_distance, exit_distance = _compute_grid_interval(point, direction, grids)
     remaining_distance = exit_distance - enter_distance
-    point = vector_operators.move_point(point, direction, enter_distance)
+    point = vector_operators.add_scaled_vector(point, direction, enter_distance)
     optical_depth = 0.0
     while remaining_distance > 0.0:
         step_size = get_clear_distance(point, grids)
         if step_size <= step_length:
             ## stop at the edge, so that nothing beyond it is counted
             step_size = min(step_length, remaining_distance)
-            middle_point = vector_operators.move_point(point, direction, 0.5 * step_size)
+            middle_point = vector_operators.add_scaled_vector(point, direction, 0.5 * step_size)
             optical_depth += step_size * interpolate_at_point(
                 grids.extinctions_per_m,
                 middle_point,
                 grids,
             )
-        point = vector_operators.move_point(point, direction, step_size)
+        point = vector_operators.add_scaled_vector(point, direction, step_size)
         remaining_distance -= step_size
     return optical_depth
 

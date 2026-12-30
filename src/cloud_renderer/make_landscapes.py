@@ -429,7 +429,7 @@ def make_land(
             find_forest_edge(landscape),
             landscape.hill_height_m,
         ),
-        bounds=Ball(
+        bounding_ball=Ball(
             center=(0.0, 0.0, 0.0),
             radius=1.01 * math.hypot(half_width_x_m, half_width_y_m, largest_height),
         ),
