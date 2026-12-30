@@ -20,7 +20,7 @@ import numba
 import numpy
 
 ## personal
-from heimdall import layer_errors
+from heimdall import layer_errors, validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -50,7 +50,7 @@ MAX_WAITING_FRAMES: int = 2
 @dataclass(frozen=True)
 class GrowthPlan:
     """
-    The region that clouds grow in, and how quickly time passes in it.
+    The region that clouds grow in, and how quickly time passes in it. To fast forward, change only `playback_multiple`.
 
     Fields
     ---
@@ -58,10 +58,13 @@ class GrowthPlan:
         Dividing the same region into cells half as wide takes about 16 times as long.
 
     - `frame_time_s`:
-        How much time passes between two frames, for the clouds, in s.
+        How much time passes between two frames at the recommended pace, for the clouds, in s.
 
     - `speed_up`:
-        How many times faster than real clouds they should change; a slow computer may not reach it.
+        How many times faster than real clouds they should change at the recommended pace; a slow computer may not reach it.
+
+    - `playback_multiple`:
+        How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The clouds grow in the same small steps as ever, so they stay as accurate; once the computer cannot take those any faster, pictures come less often instead.
 
     - `land_heating`:
         The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
@@ -73,7 +76,37 @@ class GrowthPlan:
     )
     frame_time_s: float = 10.0
     speed_up: float = 60.0
+    playback_multiple: float = 1.0
     land_heating: LandHeating | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for param_name, param in (
+            ("frame_time_s", self.frame_time_s),
+            ("speed_up", self.speed_up),
+            ("playback_multiple", self.playback_multiple),
+        ):
+            validate_types.ensure_finite_scalar(
+                param=param,
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=False,
+            )
+
+    @property
+    def played_frame_time_s(
+        self,
+    ) -> float:
+        """How much time passes between two frames as they are played, for the clouds, in s."""
+        return self.playback_multiple * self.frame_time_s
+
+    @property
+    def frame_wait_s(
+        self,
+    ) -> float:
+        """How long a frame should stay in view, for the viewer, in s; the multiple changes how far frames are apart, not this."""
+        return self.frame_time_s / self.speed_up
 
 
 @dataclass(frozen=True)
@@ -130,7 +163,7 @@ def _grow_forever(
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,
-            end_time_s=state.time_s + plan.frame_time_s,
+            end_time_s=state.time_s + plan.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -144,7 +177,7 @@ def _grow_forever(
         ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
-        ready_s += plan.frame_time_s / plan.speed_up
+        ready_s += plan.frame_wait_s
         time.sleep(
             max(
                 ready_s - time.perf_counter(),

@@ -38,6 +38,12 @@ uv run cloud_renderer view-scene --cloud-type small_puffs
 
 The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `small_puffs`, `heaps` and `towers` (the default).
 
+### Fast forwarding
+
+`playback_multiple` in `PLAN`, in `commands/view_scene.py` and `commands/view_belt.py`, sets how fast time passes: 1 is the pace we recommend, 4 is four times as fast, and 0.5 is slow motion. It must be above 0, because the air cannot run backwards.
+
+Each picture skips further ahead, while the clouds still grow in the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
+
 ### Growing a single cloud
 
 ```bash

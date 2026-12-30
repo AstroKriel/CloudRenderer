@@ -27,7 +27,10 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## === GLOBAL PARAMS
 ##
 
-PLAN: GrowthPlan = GrowthPlan()
+PLAN: GrowthPlan = GrowthPlan(
+    ## raise this to fast forward
+    playback_multiple=1.0,
+)
 APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH_M: float = 600.0
