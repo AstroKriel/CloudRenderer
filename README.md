@@ -35,7 +35,7 @@ uv sync
 | Demo | What it shows | Time |
 |---|---|---|
 | `uv run demos/demo_rendered_noise.py` | why clouds are white: single and multiple scattering in a cloud shaped from noise | 1 minute |
-| `uv run demos/demo_cloud_physics.py` | why clouds grow: temperature perturbation, cloud water content, and vertical velocity inside a tower | half a minute |
+| `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
 | `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | a few minutes |
 
 Each saves its figure in `demos/`.

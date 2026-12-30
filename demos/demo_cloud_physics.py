@@ -1,8 +1,8 @@
 ## { SCRIPT
 """
-Show why clouds grow: simulate a tower, and save a figure of the temperature perturbation, the specific cloud water content, and the vertical velocity on a vertical slice through its middle.
+Show why clouds grow: simulate a tower, and save a figure of the relative temperature, the cloud water, and the upward velocity on a vertical slice through its middle.
 
-Condensation releases latent heat, the warmer air is buoyant and rises, and rising air cools as it expands, so that more of its vapour condenses. The temperature perturbation is the difference from the surrounding air at the same height, and the cloud water content is the mass of droplets and ice per mass of moist air.
+Condensation releases latent heat, the warmer air is buoyant and rises, and rising air cools as it expands, so that more of its vapour condenses. The relative temperature is the difference from the surrounding air at the same height, and the cloud water is the mass of droplets and ice per mass of moist air.
 
 Run it with `uv run demos/demo_cloud_physics.py`; the figure is saved next to it. It takes about half a minute. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes a few minutes.
 """
@@ -85,13 +85,13 @@ def main() -> None:
         state.liquid_theta_k[:, index_y] * atmosphere.exner,
         cloud_water_kg_per_kg[:, index_y],
     )
-    temperature_perturbations_k = temperatures_k - atmosphere.theta_k * atmosphere.exner
+    relative_temperatures_k = temperatures_k - atmosphere.theta_k * atmosphere.exner
     cloud_water_g_per_kg = 1000.0 * cloud_water_kg_per_kg[:, index_y]
-    vertical_velocities_m_per_s = state.velocity_m_per_s.z_faces[:, index_y, :-1]
+    upward_velocities_m_per_s = state.velocity_m_per_s.z_faces[:, index_y, :-1]
     quantities = (
-        ("temperature\nperturbation (K)", temperature_perturbations_k, BOTH_SIGNS, IncreasingBounds(-4.0, 4.0)),
-        ("specific cloud\nwater content (g/kg)", cloud_water_g_per_kg, WATER, IncreasingBounds(0.0, 4.0)),
-        ("vertical\nvelocity (m/s)", vertical_velocities_m_per_s, BOTH_SIGNS, IncreasingBounds(-15.0, 15.0)),
+        ("relative temperature\n(K)", relative_temperatures_k, BOTH_SIGNS, IncreasingBounds(-4.0, 4.0)),
+        ("cloud water\n(g/kg)", cloud_water_g_per_kg, WATER, IncreasingBounds(0.0, 4.0)),
+        ("upward velocity\n(m/s)", upward_velocities_m_per_s, BOTH_SIGNS, IncreasingBounds(-15.0, 15.0)),
     )
     figure, panel_grid = manage_figure.create_figure_grid(
         num_panel_cols=len(quantities),

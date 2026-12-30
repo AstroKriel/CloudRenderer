@@ -47,7 +47,8 @@ NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
 ## random paths per pixel; the Monte Carlo noise falls as one over the square root of this
 NUM_PATHS: int = 400 if SAVE_TO_GALLERY else 100
 NUM_PIXELS_Z: int = 3 * NUM_PIXELS_X // 4
-## the frames touch, and fill the figure
+## a thin white gap shows that the frames are separate; they fill the rest of the figure
+PANEL_GAP_PT: float = 4.0
 LAYOUT: style_figure.FigureLayout = style_figure.FigureLayout(
     figure_padding=style_figure.FigurePadding(
         left_pt=0.0,
@@ -95,8 +96,7 @@ def main() -> None:
         num_panel_cols=len(renders),
         figure_layout=LAYOUT,
         panel_aspect_ratio=NUM_PIXELS_X / NUM_PIXELS_Z,
-        panel_row_gap_pt=0.0,
-        panel_col_gap_pt=0.0,
+        panel_col_gap_pt=PANEL_GAP_PT,
     )
     for panel, (label, scene, num_passes) in zip(panel_grid[0], renders, strict=True):
         manage_log.log_task(f"rendering the cloud: {' '.join(label.split())}")
@@ -117,10 +117,12 @@ def main() -> None:
             text_size_pt=11.0,
             text_color="white",
         )
+    ## one pixel of the figure for each pixel of a frame
+    frame_width_cm = (LAYOUT.figure_width.width_cm - (len(renders) - 1) * PANEL_GAP_PT * 2.54 / 72.0) / len(renders)
     manage_figure.save_and_close_figure(
         figure=figure,
         figure_path=OUTPUT_DIR / "rendered_noise.png",
-        pixels_per_cm=len(renders) * NUM_PIXELS_X / LAYOUT.figure_width.width_cm,
+        pixels_per_cm=NUM_PIXELS_X / frame_width_cm,
     )
 
 
