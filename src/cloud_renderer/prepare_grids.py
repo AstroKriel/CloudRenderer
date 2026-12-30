@@ -11,7 +11,6 @@ from typing import NamedTuple
 import numba
 import numpy
 from numpy.typing import NDArray
-from scipy import ndimage as scipy_ndimage
 
 ## personal
 from hlidskjalf import vector_operators
@@ -19,7 +18,7 @@ from hlidskjalf.scenes.volumes import interpolate_grids
 from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer import compute_phases
+from cloud_renderer import compute_phases, measure_distances
 from cloud_renderer.cloud_types import Cloud
 
 ##
@@ -59,11 +58,9 @@ def make_cloud_grids(
     ## interpolation spreads cloud by up to one cell diagonal, and a ray starts up to half of one from a cell centre
     cell_diagonal = float(numpy.linalg.norm(cloud.cell_widths_m))
     if bool(numpy.any(cloud.extinctions_per_m > 0.0)):
-        center_distances = numpy.empty(cloud.extinctions_per_m.shape)
-        scipy_ndimage.distance_transform_edt(
-            cloud.extinctions_per_m == 0.0,
-            sampling=cloud.cell_widths_m,
-            distances=center_distances,
+        center_distances = measure_distances.compute_distances_to_cells(
+            cloud.extinctions_per_m > 0.0,
+            cloud.cell_widths_m,
         )
         clear_distances_m = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)
     else:
@@ -180,6 +177,26 @@ def _compute_optical_depth(
     return optical_depth
 
 
+@numba.njit(error_model="numpy")
+def _is_next_to_cloud(
+    index_x: int,
+    index_y: int,
+    index_z: int,
+    grids: CloudGrids,
+) -> bool:
+    """Check whether a cell, or any of the 26 around it, holds cloud."""
+    ## most cells are far from any cloud, and this is quicker to look up
+    if grids.clear_distances_m[index_x, index_y, index_z] > 0.0:
+        return False
+    num_cells_x, num_cells_y, num_cells_z = grids.extinctions_per_m.shape
+    for near_x in range(max(index_x - 1, 0), min(index_x + 2, num_cells_x)):
+        for near_y in range(max(index_y - 1, 0), min(index_y + 2, num_cells_y)):
+            for near_z in range(max(index_z - 1, 0), min(index_z + 2, num_cells_z)):
+                if grids.extinctions_per_m[near_x, near_y, near_z] > 0.0:
+                    return True
+    return False
+
+
 @numba.njit(
     parallel=True,
     error_model="numpy",
@@ -189,21 +206,25 @@ def compute_depths_towards(
     grids: CloudGrids,
 ) -> NDArray[numpy.float64]:
     """
-    Compute the optical depth from each cell centre to the edge of the grid, along one direction.
+    Compute the optical depth from the centre of each cell in or next to cloud to the edge of the grid, along one direction; 0 for the other cells.
 
-    Every ray needs to know how much light from the source reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the source from every point.
+    Every ray needs to know how much light from the source reaches the points it passes. Working that out once for each cell is far cheaper than sending a second ray towards the source from every point. Only cloud scatters light, and interpolation reads no further than the next cell, so the other cells are never needed.
     """
     num_cells_x, num_cells_y, num_cells_z = grids.extinctions_per_m.shape
     optical_depths = numpy.zeros((num_cells_x, num_cells_y, num_cells_z))
-    for index_x in numba.prange(num_cells_x):
-        for index_y in range(num_cells_y):
-            for index_z in range(num_cells_z):
-                point = (
-                    grids.lower_x_m + (index_x + 0.5) * grids.cell_width_x_m,
-                    grids.lower_y_m + (index_y + 0.5) * grids.cell_width_y_m,
-                    grids.lower_z_m + (index_z + 0.5) * grids.cell_width_z_m,
-                )
-                optical_depths[index_x, index_y, index_z] = _compute_optical_depth(point, direction, grids)
+    ## clouds are in few of the columns, so cores that each had a fixed share of the grid would wait for each other
+    cell_indices = [
+        (_index_x, _index_y, _index_z) for _index_x in range(num_cells_x) for _index_y in range(num_cells_y)
+        for _index_z in range(num_cells_z) if _is_next_to_cloud(_index_x, _index_y, _index_z, grids)
+    ]
+    for list_index in numba.prange(len(cell_indices)):
+        index_x, index_y, index_z = cell_indices[list_index]
+        point = (
+            grids.lower_x_m + (index_x + 0.5) * grids.cell_width_x_m,
+            grids.lower_y_m + (index_y + 0.5) * grids.cell_width_y_m,
+            grids.lower_z_m + (index_z + 0.5) * grids.cell_width_z_m,
+        )
+        optical_depths[index_x, index_y, index_z] = _compute_optical_depth(point, direction, grids)
     return optical_depths
 
 

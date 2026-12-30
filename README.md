@@ -74,7 +74,7 @@ Three options change how much work there is:
 
 The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
 
-Larger cells or a smaller region help whichever part holds the clouds back, because the light is worked out for each cell before a picture is drawn. If it is drawing, a smaller window also helps, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. It helps most with large cells: with the default ones, a quarter of the pixels only made drawing about a fifth quicker.
+Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
 
 To keep the settings, put them in `PLAN` in `commands/view_scene.py`, or in `BELT` and `PLAN` in `commands/view_belt.py`.
 
@@ -197,6 +197,7 @@ CloudRenderer/
 - Colella, P. & Woodward, P. R. (1984), J. Comput. Phys. 54, 174, doi:10.1016/0021-9991(84)90143-8: the parabolas in `shift_layers`.
 - Deng, M. et al. (2024), Agric. For. Meteorol. 356, 110186, doi:10.1016/j.agrformet.2024.110186: how dry ground shares heat and moisture, which stands in for rock in `heat_ground`.
 - Duff, T. et al. (2017), JCGT 6, 1, https://jcgt.org/published/0006/01/01/: the directions at right angles to a ray in `sample_directions`.
+- Felzenszwalb, P. F. & Huttenlocher, D. P. (2012), Theory Comput. 8, 415, doi:10.4086/toc.2012.v008a019: measuring the clear air around a cloud, in `measure_distances`.
 - Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phases`.
 - Heymsfield, A. J. & Donner, L. J. (1990), J. Atmos. Sci. 47, 1865, doi:10.1175/1520-0469(1990)047<1865:ASFPIC>2.0.CO;2: how fast ice crystals fall.
 - Masset, F. (2000), A&AS 141, 165, doi:10.1051/aas:2000116: moving each layer of air with its average wind.
