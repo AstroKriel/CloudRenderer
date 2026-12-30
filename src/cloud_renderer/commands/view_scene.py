@@ -18,6 +18,7 @@ from cloud_renderer import (
     shine_light,
     show_grown_clouds,
 )
+from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
@@ -58,6 +59,22 @@ def make_scene(
     )
 
 
+def make_camera(
+    conditions: CloudConditions,
+) -> OrbitCamera:
+    """Place the camera that the window opens with, further back for clouds that can grow tall."""
+    view_height_m = max(4800.0, 0.8 * cloud_conditions.estimate_cloud_top(conditions))
+    return OrbitCamera(
+        target=(0.0, 0.0, 0.4 * view_height_m),
+        distance=2.1 * view_height_m,
+        azimuth=0.3,
+        elevation=-0.25,
+        field_of_view=0.6,
+        num_pixels_x=800,
+        num_pixels_z=600,
+    )
+
+
 def view_scene(
     *,
     cloud_type: str,
@@ -75,8 +92,6 @@ def view_scene(
         conditions,
         domain=PLAN.domain,
     )
-    ## step back for clouds that can grow tall
-    view_height_m = max(4800.0, 0.8 * cloud_conditions.estimate_cloud_top(conditions))
     with BackgroundClouds(conditions, plan=PLAN) as clouds:
 
         def update_scene() -> MarchedCloudScene | None:
@@ -91,15 +106,7 @@ def view_scene(
                 numpy.zeros(PLAN.domain.num_cells),
                 atmosphere=atmosphere,
             ),
-            camera=OrbitCamera(
-                target=(0.0, 0.0, 0.4 * view_height_m),
-                distance=2.1 * view_height_m,
-                azimuth=0.3,
-                elevation=-0.25,
-                field_of_view=0.6,
-                num_pixels_x=800,
-                num_pixels_z=600,
-            ),
+            camera=make_camera(conditions),
             display_fn=shine_light.convert_to_colors,
             update_fn=update_scene,
             show_camera_info=SHOW_CAMERA_INFO,
