@@ -30,15 +30,44 @@ class TestCondenseWater(unittest.TestCase):
             saturation_water_kg_per_kg = condense_water.compute_saturation_water(temperature_k, 1.0e5)
             self.assertAlmostEqual(saturation_water_kg_per_kg / expected_water, 1.0, delta=0.005)
 
+    def test_saturation_water_over_ice_matches_tables(
+        self,
+    ) -> None:
+        ## once all cloud is ice, the vapour pressure over it is 38.0 Pa at -30 C, and 12.8 Pa at -40 C
+        for temperature_k, vapour_pressure in [(243.15, 38.0), (233.15, 12.84)]:
+            expected_water = 0.622 * vapour_pressure / (4.0e4 - 0.378 * vapour_pressure)
+            saturation_water_kg_per_kg = condense_water.compute_saturation_water(temperature_k, 4.0e4)
+            self.assertAlmostEqual(saturation_water_kg_per_kg / expected_water, 1.0, delta=0.005)
+
+    def test_ice_takes_over_as_it_gets_colder(
+        self,
+    ) -> None:
+        """What is left after condensing is exactly saturated, whether it is droplets, a mixture, or ice."""
+        for temperature_k, ice_fraction in [(280.0, 0.0), (258.15, 0.5), (230.0, 1.0)]:
+            self.assertAlmostEqual(condense_water.compute_ice_fraction(temperature_k), ice_fraction)
+            total_water_kg_per_kg = 1.3 * condense_water.compute_saturation_water(temperature_k, 5.0e4)
+            cloud_water_kg_per_kg = condense_water.compute_condensed_water(
+                temperature_k,
+                total_water_kg_per_kg,
+                5.0e4,
+            )
+            warm_temperature_k = condense_water.compute_temperature(temperature_k, cloud_water_kg_per_kg)
+            self.assertAlmostEqual(
+                (total_water_kg_per_kg - cloud_water_kg_per_kg) /
+                condense_water.compute_saturation_water(warm_temperature_k, 5.0e4),
+                1.0,
+                places=4,
+            )
+
     def test_dry_air_has_no_liquid(
         self,
     ) -> None:
-        self.assertEqual(condense_water.compute_liquid_water(290.0, 0.005, 9.0e4), 0.0)
+        self.assertEqual(condense_water.compute_condensed_water(290.0, 0.005, 9.0e4), 0.0)
 
     def test_what_is_left_is_exactly_saturated(
         self,
     ) -> None:
-        liquid_water_kg_per_kg = condense_water.compute_liquid_water(285.0, 0.015, 9.0e4)
+        liquid_water_kg_per_kg = condense_water.compute_condensed_water(285.0, 0.015, 9.0e4)
         self.assertGreater(liquid_water_kg_per_kg, 0.0)
         temperature_k = 285.0 + condense_water.HEATING_PER_WATER_K * liquid_water_kg_per_kg
         saturation_water_kg_per_kg = condense_water.compute_saturation_water(temperature_k, 9.0e4)

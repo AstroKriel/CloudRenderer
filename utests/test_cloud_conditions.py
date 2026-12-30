@@ -97,6 +97,59 @@ class TestCloudConditions(unittest.TestCase):
             compute_cloud_top(cloud_conditions.SMALL_PUFFS) + 500.0,
         )
 
+    def test_high_layer_makes_ice_without_help_from_the_ground(
+        self,
+    ) -> None:
+        """At the start there is ice in the high layer and nothing below it, and without the layer nothing at all."""
+        domain = Domain(
+            extents_m=(6400.0, 6400.0, 12_800.0),
+            num_cells=(32, 32, 64),
+        )
+        high_layer = cloud_conditions.HighLayer()
+        for conditions, has_ice in [
+            (cloud_conditions.HEAPS, True),
+            (dataclasses.replace(cloud_conditions.HEAPS, high_layer=None), False),
+        ]:
+            atmosphere = cloud_conditions.make_atmosphere(
+                conditions,
+                domain=domain,
+            )
+            state = cloud_conditions.start_uneven_air(
+                conditions,
+                atmosphere=atmosphere,
+            )
+            is_cloudy = condense_water.compute_cloud_water(
+                liquid_theta_k=state.liquid_theta_k,
+                total_water_kg_per_kg=state.total_water_kg_per_kg,
+                atmosphere=atmosphere,
+            ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+            is_layer = (atmosphere.heights_m > high_layer.bottom_height_m -
+                        cloud_conditions.HIGH_EDGE_M) & (atmosphere.heights_m < high_layer.top_height_m)
+            self.assertFalse(bool(numpy.any(is_cloudy[:, :, ~is_layer])))
+            self.assertEqual(bool(numpy.any(is_cloudy)), has_ice)
+            ## it is patchy
+            self.assertLess(float(numpy.mean(numpy.any(is_cloudy, axis=2))), 0.9)
+
+    def test_high_layer_leaves_the_wind_near_the_ground_alone(
+        self,
+    ) -> None:
+        atmosphere = cloud_conditions.make_atmosphere(
+            cloud_conditions.HEAPS,
+            domain=Domain(
+                extents_m=(400.0, 400.0, 12_800.0),
+                num_cells=(4, 4, 128),
+            ),
+        )
+        drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
+        numpy.testing.assert_array_equal(drive.mean_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
+        self.assertGreater(float(drive.mean_wind_m_per_s[-1]), 5.0)
+
+    def test_upside_down_high_layer_is_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
+            cloud_conditions.HighLayer(bottom_height_m=9000.0, top_height_m=8000.0)
+
     def test_tallest_cloud_follows_from_the_weather(
         self,
     ) -> None:
@@ -166,11 +219,11 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         for extents_m, num_cells, expected_patterns in [
-            ((6400.0, 6400.0, 9600.0), (64, 64, 96), []),
-            ((3200.0, 3200.0, 9600.0), (32, 32, 192), []),
-            ((6400.0, 50.0, 9600.0), (64, 1, 96), []),
-            ((1600.0, 6400.0, 9600.0), (16, 64, 96), ["1600 m wide"]),
-            ((6400.0, 6400.0, 9600.0), (64, 64, 288), ["3.0 times"]),
+            ((6400.0, 6400.0, 12_800.0), (64, 64, 128), []),
+            ((3200.0, 3200.0, 12_800.0), (32, 32, 256), []),
+            ((6400.0, 50.0, 12_800.0), (64, 1, 128), []),
+            ((1600.0, 6400.0, 12_800.0), (16, 64, 128), ["1600 m wide"]),
+            ((6400.0, 6400.0, 12_800.0), (64, 64, 384), ["3.0 times"]),
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
             with self.subTest(extents_m=extents_m, num_cells=num_cells):
@@ -184,6 +237,26 @@ class TestCloudConditions(unittest.TestCase):
                 self.assertEqual(len(distortions), len(expected_patterns))
                 for distortion, pattern in zip(distortions, expected_patterns, strict=True):
                     self.assertIn(pattern, distortion)
+
+    def test_ice_looks_thinner_than_droplets(
+        self,
+    ) -> None:
+        atmosphere = cloud_conditions.make_atmosphere(
+            cloud_conditions.HEAPS,
+            domain=Domain(
+                extents_m=(400.0, 400.0, 12_800.0),
+                num_cells=(4, 4, 128),
+            ),
+        )
+        appearance = show_grown_clouds.CloudAppearance()
+        cloud = show_grown_clouds.make_cloud(
+            numpy.full(atmosphere.domain.num_cells, 1e-4),
+            atmosphere=atmosphere,
+            appearance=appearance,
+        )
+        areas = cloud.extinctions_per_m[0, 0] / atmosphere.densities_kg_per_m3
+        expected_ratio = 0.917 * appearance.crystal_radius_m / appearance.droplet_radius_m
+        self.assertAlmostEqual(float(areas[0] / areas[100]), expected_ratio, places=6)
 
     def test_smaller_droplets_make_thicker_cloud(
         self,
@@ -200,7 +273,7 @@ class TestCloudConditions(unittest.TestCase):
             show_grown_clouds.make_cloud(
                 cloud_water_kg_per_kg,
                 atmosphere=atmosphere,
-                droplet_radius_m=_radius,
+                appearance=show_grown_clouds.CloudAppearance(droplet_radius_m=_radius),
             ) for _radius in (5e-6, 10e-6)
         ]
         numpy.testing.assert_allclose(clouds[0].extinctions_per_m, 2.0 * clouds[1].extinctions_per_m)

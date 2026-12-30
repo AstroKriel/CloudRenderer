@@ -77,6 +77,10 @@ Domain(
 
 Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so low puffs can do with 3 km, while towers need about 11 km.
 
+### Clouds of ice
+
+About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `HighLayer` in `src/cloud_renderer/cloud_conditions.py` sets how high, how moist, and how windy it is, and `high_layer=None` leaves it out, which also runs faster.
+
 ### Adding a landscape
 
 ```bash

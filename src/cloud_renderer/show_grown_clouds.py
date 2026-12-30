@@ -14,6 +14,7 @@ import numpy
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
+from cloud_renderer import condense_water
 from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
@@ -25,8 +26,9 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 ##
 
 WATER_DENSITY_KG_PER_M3: float = 1000.0
+ICE_DENSITY_KG_PER_M3: float = 917.0
 ## less than this is haze that cannot be seen, in kg per kg of air
-MIN_CLOUD_WATER_KG_PER_KG: float = 1e-5
+MIN_CLOUD_WATER_KG_PER_KG: float = 1e-6
 NUM_QUICK_OCTAVES: int = 8
 
 ##
@@ -43,16 +45,24 @@ class CloudAppearance:
     ---
     - `droplet_radius_m`:
         In m. The same water in smaller droplets has more surface, so it scatters more light and looks thicker.
+
+    - `crystal_radius_m`:
+        The same for ice, in m. Crystals grow larger than droplets, so clouds of ice look thinner.
     """
 
     droplet_radius_m: float = 10.0e-6
+    crystal_radius_m: float = 30.0e-6
     lighting: Lighting = field(default_factory=Lighting)
 
     def __post_init__(
         self,
     ) -> None:
-        if not self.droplet_radius_m > 0.0:
-            raise ValueError(f"`droplet_radius_m` must be positive; got {self.droplet_radius_m}.")
+        for param_name, param in (
+            ("droplet_radius_m", self.droplet_radius_m),
+            ("crystal_radius_m", self.crystal_radius_m),
+        ):
+            if not param > 0.0:
+                raise ValueError(f"`{param_name}` must be positive; got {param}.")
 
 
 ##
@@ -124,14 +134,24 @@ def make_cloud(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
-    droplet_radius_m: float,
+    appearance: CloudAppearance,
     box: Box | None = None,
 ) -> Cloud:
     """
-    Turn liquid water into the strength with which it scatters light. The cells fill `box`; if it is left out, that is the whole domain, centred on x = y = 0.
+    Turn droplets and ice into the strength with which it scatters light. The cells fill `box`; if it is left out, that is the whole domain, centred on x = y = 0.
 
-    A droplet much larger than the wavelength removes twice the light that falls on it: half is hit, and half bends around the edge. Adding that up over all droplets gives `3/2 * water per volume / (density of water * radius)`.
+    A droplet much larger than the wavelength removes twice the light that falls on it: half is hit, and half bends around the edge. Adding that up over all droplets gives `3/2 * water per volume / (density of water * radius)`. Crystals of ice are treated as balls too.
     """
+    ice_fractions = numpy.array(
+        [
+            condense_water.compute_ice_fraction(_temperature_k)
+            for _temperature_k in atmosphere.theta_k * atmosphere.exner
+        ],
+    )
+    ## the area that a kg of droplets, and a kg of crystals, puts in the way of light
+    areas_m2_per_kg = (1.0 - ice_fractions) / (
+        WATER_DENSITY_KG_PER_M3 * appearance.droplet_radius_m
+    ) + ice_fractions / (ICE_DENSITY_KG_PER_M3 * appearance.crystal_radius_m)
     visible_water_kg_per_kg = numpy.where(
         cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG, cloud_water_kg_per_kg, 0.0
     )
@@ -142,8 +162,7 @@ def make_cloud(
             upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
         )
     return Cloud(
-        extinctions_per_m=1.5 * visible_water_kg_per_kg * atmosphere.densities_kg_per_m3 /
-        (WATER_DENSITY_KG_PER_M3 * droplet_radius_m),
+        extinctions_per_m=1.5 * visible_water_kg_per_kg * atmosphere.densities_kg_per_m3 * areas_m2_per_kg,
         box=box,
     )
 
@@ -158,7 +177,7 @@ def make_scene(
         cloud=make_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            droplet_radius_m=appearance.droplet_radius_m,
+            appearance=appearance,
         ),
         lighting=appearance.lighting,
     )
@@ -176,7 +195,7 @@ def make_quick_scene(
         cloud=make_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            droplet_radius_m=appearance.droplet_radius_m,
+            appearance=appearance,
             box=box,
         ),
         lighting=appearance.lighting,
