@@ -83,6 +83,16 @@ Domain(
 
 Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so low puffs can do with 3 km, while towers need about 11 km.
 
+### Finding the best resolution
+
+```bash
+uv run demos/demo_best_resolution.py
+```
+
+How fine the cells can be depends on the computer. For regions of a few sizes, this grows and draws clouds on finer and finer cells, just as `view-scene` does, until they change too slowly, and then prints the finest `Domain` that kept up. It takes about five minutes, and any other program that is busy slows it down.
+
+`REGION_EXTENTS_M` in the script sets the sizes, and `MIN_SPEED_UP` how many times faster than real clouds is fast enough. The clouds differ from moment to moment, so the live window can turn out somewhat slower or faster.
+
 ### Clouds of ice
 
 About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `HighLayer` in `src/cloud_renderer/cloud_conditions.py` sets how high, how moist, and how windy it is, and `high_layer=None` leaves it out, which also runs faster.
