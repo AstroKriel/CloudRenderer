@@ -40,6 +40,9 @@ APPEARANCE: CloudAppearance = CloudAppearance()
 EDGE_WIDTH_M: float = 600.0
 ## or over this part of the width, if the region is so narrow that this is less
 MAX_EDGE_FRACTION: float = 0.25
+## a smaller window is quicker to draw, though the light on the clouds takes as long as before
+NUM_PIXELS_X: int = 800
+NUM_PIXELS_Z: int = 600
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
 
@@ -143,8 +146,8 @@ def view_scene(
                 azimuth=0.3,
                 elevation=-0.25,
                 field_of_view=0.6,
-                num_pixels_x=800,
-                num_pixels_z=600,
+                num_pixels_x=NUM_PIXELS_X,
+                num_pixels_z=NUM_PIXELS_Z,
             ),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
