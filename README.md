@@ -74,7 +74,7 @@ Three options change how much work there is:
 
 The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
 
-Larger cells or a smaller region help whichever part holds the clouds back, because the light is worked out for each cell before a picture is drawn. If it is drawing, a smaller window also helps, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. It helps most with large cells: with the default ones, a quarter of the pixels only made drawing about a fifth quicker.
+Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
 
 To keep the settings, put them in `PLAN` in `commands/view_scene.py`, or in `BELT` and `PLAN` in `commands/view_belt.py`.
 
