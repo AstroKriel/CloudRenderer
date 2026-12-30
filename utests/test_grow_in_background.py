@@ -15,6 +15,7 @@ import numpy
 
 ## local
 from cloud_renderer import cloud_conditions, show_grown_clouds
+from cloud_renderer.change_weather import WeatherChanges
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
     BackgroundClouds,
@@ -68,6 +69,36 @@ class TestBackgroundClouds(unittest.TestCase):
         self.assertGreater(
             float(numpy.max(frames[0].cloud_water_kg_per_kg)), show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         )
+
+    def test_weather_changes_when_asked_to(
+        self,
+    ) -> None:
+        plan = GrowthPlan(
+            domain=Domain(
+                extents_m=(2400.0, 2400.0, 4200.0),
+                num_cells=(16, 16, 28),
+            ),
+            frame_time_s=60.0,
+            speed_up=1e6,
+            weather_changes=WeatherChanges(change_time_s=120.0),
+        )
+        with BackgroundClouds(cloud_conditions.HEAPS, plan=plan) as clouds:
+            first_frame = wait_for_frame(clouds)
+            clouds.request_conditions(cloud_conditions.TOWERS)
+            frames = [wait_for_frame(clouds) for _ in range(12)]
+            clouds.request_random()
+            random_frames = [wait_for_frame(clouds) for _ in range(6)]
+        self.assertEqual(first_frame.conditions, cloud_conditions.HEAPS)
+        self.assertFalse(first_frame.is_changing)
+        self.assertTrue(any(_frame.is_changing for _frame in frames))
+        self.assertEqual(frames[-1].conditions, cloud_conditions.TOWERS)
+        self.assertFalse(frames[-1].is_changing)
+        ## the pictures need the air as it is by then
+        numpy.testing.assert_allclose(
+            frames[-1].atmosphere.theta_k,
+            cloud_conditions.make_atmosphere(cloud_conditions.TOWERS, domain=plan.domain).theta_k,
+        )
+        self.assertNotEqual(random_frames[-1].conditions, cloud_conditions.TOWERS)
 
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,

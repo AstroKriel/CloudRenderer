@@ -31,9 +31,11 @@ from cloud_renderer import (
     move_air,
     show_grown_clouds,
 )
+from cloud_renderer.change_weather import ChangingWeather, WeatherChanges
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
 ## === GLOBAL PARAMS
@@ -68,6 +70,9 @@ class GrowthPlan:
 
     - `land_heating`:
         The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
+
+    - `weather_changes`:
+        How quickly the weather changes, once it is asked to.
     """
 
     domain: Domain = Domain(
@@ -78,6 +83,7 @@ class GrowthPlan:
     speed_up: float = 60.0
     playback_multiple: float = 1.0
     land_heating: LandHeating | None = None
+    weather_changes: WeatherChanges = WeatherChanges()
 
     def __post_init__(
         self,
@@ -111,10 +117,33 @@ class GrowthPlan:
 
 @dataclass(frozen=True)
 class CloudFrame:
-    """The liquid water in each cell at one time, in kg per kg of air."""
+    """
+    The clouds at one time.
+
+    Fields
+    ---
+    - `cloud_water_kg_per_kg`:
+        The droplets and ice in each cell, in kg per kg of air.
+
+    - `atmosphere`:
+        The still air at this time, which changes with the weather.
+
+    - `conditions`, `is_changing`:
+        The weather, or the weather that it is on its way to if it is still changing.
+    """
 
     time_s: float
     cloud_water_kg_per_kg: FloatArray
+    atmosphere: Atmosphere
+    conditions: CloudConditions
+    is_changing: bool
+
+
+@dataclass(frozen=True)
+class WeatherRequest:
+    """Ask for some conditions, or for changes at random if `conditions` is `None`."""
+
+    conditions: CloudConditions | None
 
 
 ##
@@ -122,10 +151,29 @@ class CloudFrame:
 ##
 
 
+def _take_weather_requests(
+    *,
+    weather_requests: "Queue[WeatherRequest]",
+    changing_weather: ChangingWeather,
+    time_s: float,
+) -> None:
+    while True:
+        try:
+            weather_request = weather_requests.get_nowait()
+        except queue.Empty:
+            return
+        if weather_request.conditions is None:
+            changing_weather.request_random(time_s=time_s)
+        else:
+            changing_weather.request_conditions(weather_request.conditions, time_s=time_s)
+
+
 def _grow_forever(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
+    is_random: bool,
+    weather_requests: "Queue[WeatherRequest]",
     frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
@@ -136,25 +184,41 @@ def _grow_forever(
             1,
         ),
     )
-    atmosphere = cloud_conditions.make_atmosphere(
+    changing_weather = ChangingWeather(
         conditions,
         domain=plan.domain,
+        changes=plan.weather_changes,
     )
-    even_drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
-    drive = even_drive
+    if is_random:
+        changing_weather.request_random(
+            time_s=0.0,
+            starts_now=False,
+        )
+    weather = changing_weather.weather
+    drive = weather.drive
     has_new_land = plan.land_heating is not None
     state = cloud_conditions.start_uneven_air(
         conditions,
-        atmosphere=atmosphere,
+        atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
     has_started = False
-    is_low = atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
+    is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
-        if plan.land_heating is not None and has_new_land:
+        _take_weather_requests(
+            weather_requests=weather_requests,
+            changing_weather=changing_weather,
+            time_s=state.time_s,
+        )
+        state = changing_weather.advance(state)
+        has_new_weather = changing_weather.weather is not weather
+        weather = changing_weather.weather
+        if plan.land_heating is None:
+            drive = weather.drive
+        elif has_new_land or has_new_weather:
             drive = heat_ground.heat_from_land(
-                even_drive,
+                weather.drive,
                 land_heating=plan.land_heating,
                 domain=plan.domain,
                 time_s=state.time_s,
@@ -162,14 +226,14 @@ def _grow_forever(
             has_new_land = plan.land_heating.belt is not None
         state = move_air.advance_until(
             state,
-            atmosphere=atmosphere,
+            atmosphere=weather.atmosphere,
             end_time_s=state.time_s + plan.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_theta_k=state.liquid_theta_k,
             total_water_kg_per_kg=state.total_water_kg_per_kg,
-            atmosphere=atmosphere,
+            atmosphere=weather.atmosphere,
         )
         ## hurry through the time before the ground has made its first cloud
         has_started = has_started or float(
@@ -191,6 +255,9 @@ def _grow_forever(
                 time_s=state.time_s,
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64
                                                                    ),  # which is what pictures are drawn with
+                atmosphere=weather.atmosphere,
+                conditions=changing_weather.conditions,
+                is_changing=changing_weather.is_changing,
             ),
         )
 
@@ -199,6 +266,8 @@ def _grow_or_report_error(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
+    is_random: bool,
+    weather_requests: "Queue[WeatherRequest]",
     frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
@@ -206,6 +275,8 @@ def _grow_or_report_error(
         _grow_forever(
             conditions=conditions,
             plan=plan,
+            is_random=is_random,
+            weather_requests=weather_requests,
             frames=frames,
         )
     except Exception as error:
@@ -217,7 +288,7 @@ class BackgroundClouds:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
 
-    Use it in a `with` block, which stops the growing at the end.
+    Use it in a `with` block, which stops the growing at the end. The weather stays as `conditions` say, until it is asked to change. With `is_random` it changes by itself, for the first time after the usual steady time.
     """
 
     def __init__(
@@ -225,15 +296,19 @@ class BackgroundClouds:
         conditions: CloudConditions,
         *,
         plan: GrowthPlan,
+        is_random: bool = False,
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
         self._frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
+        self._weather_requests: Queue[WeatherRequest] = context.Queue()
         self._process: BaseProcess = context.Process(
             target=_grow_or_report_error,
             kwargs={
                 "conditions": conditions,
                 "plan": plan,
+                "is_random": is_random,
+                "weather_requests": self._weather_requests,
                 "frames": self._frames,
             },
             daemon=True,
@@ -253,6 +328,19 @@ class BackgroundClouds:
     ) -> None:
         self._process.terminate()
         self._process.join()
+
+    def request_conditions(
+        self,
+        conditions: CloudConditions,
+    ) -> None:
+        """Let the weather move to some conditions, and stay there."""
+        self._weather_requests.put(WeatherRequest(conditions))
+
+    def request_random(
+        self,
+    ) -> None:
+        """Let the weather start changing at random right away, and keep doing so."""
+        self._weather_requests.put(WeatherRequest(None))
 
     def take_frame(
         self,

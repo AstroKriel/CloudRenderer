@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 ## third-party
@@ -341,6 +342,21 @@ def describe_distortions(
     return distortions
 
 
+def describe_all_distortions(
+    all_conditions: Iterable[CloudConditions],
+    *,
+    domain: Domain,
+) -> list[str]:
+    """Do the same for weather that changes between several conditions, without repeating a sentence."""
+    distortions = [
+        _distortion for _conditions in all_conditions for _distortion in describe_distortions(
+            _conditions,
+            domain=domain,
+        )
+    ]
+    return list(dict.fromkeys(distortions))
+
+
 def _compute_stratosphere_theta(
     *,
     conditions: CloudConditions,
@@ -415,15 +431,9 @@ def make_atmosphere(
         surface_pressure_pa=conditions.surface_pressure_pa,
         domain=domain,
     )
-    saturation_water_kg_per_kg = numpy.array(
-        [
-            condense_water.compute_saturation_water(_temperature_k, _pressure_pa)
-            for _temperature_k, _pressure_pa in zip(
-                theta_k * dry_atmosphere.exner,
-                dry_atmosphere.pressure_pa,
-                strict=True,
-            )
-        ],
+    saturation_water_kg_per_kg = condense_water.compute_saturation_profile(
+        temperatures_k=theta_k * dry_atmosphere.exner,
+        pressures_pa=dry_atmosphere.pressure_pa,
     )
     humidities = _compute_humidities(
         conditions=conditions,

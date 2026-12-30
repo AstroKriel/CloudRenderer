@@ -1,0 +1,343 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import dataclasses
+from dataclasses import dataclass
+
+## third-party
+import numpy
+
+## personal
+from heimdall import validate_types
+from hlidskjalf.scene_types import FloatArray
+
+## local
+from cloud_renderer import (
+    cloud_conditions,
+    condense_water,
+    make_atmospheres,
+)
+from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.domain_types import Domain
+from cloud_renderer.drive_air import Drive
+from cloud_renderer.make_atmospheres import Atmosphere
+
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class WeatherChanges:
+    """
+    How the weather changes while a scene runs. All times are for the clouds, so fast forwarding shortens them for the viewer.
+
+    Fields
+    ---
+    - `options`:
+        The conditions to choose from at random; at least two different ones. The next choice always differs from the last.
+
+    - `change_time_s`:
+        How long a change takes, in s. Clouds need up to about an hour more to grow as tall as the new weather lets them. With half an hour, going from towers to small puffs covered over half of the sky for a while.
+
+    - `steady_time_s`:
+        How long the weather stays the same between two random changes, in s.
+
+    - `seed`:
+        The same seed gives the same choices; `None` gives new ones each time.
+    """
+
+    options: tuple[CloudConditions, ...] = tuple(cloud_conditions.CLOUD_TYPES.values())
+    change_time_s: float = 3600.0
+    steady_time_s: float = 7200.0
+    seed: int | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        validate_types.ensure_finite_scalar(
+            param=self.change_time_s,
+            param_name="change_time_s",
+            require_positive=True,
+            allow_zero=False,
+        )
+        validate_types.ensure_finite_scalar(
+            param=self.steady_time_s,
+            param_name="steady_time_s",
+            require_positive=True,
+            allow_zero=True,
+        )
+        num_different_options = len(set(self.options))
+        if num_different_options < 2:
+            raise ValueError(
+                f"`options` must hold at least two different conditions; got {num_different_options}.",
+            )
+
+
+@dataclass(frozen=True)
+class Weather:
+    """
+    What the air is pulled towards at one time.
+
+    Fields
+    ---
+    - `surface_pressure_pa`:
+        In Pa; `atmosphere` only has the pressure in the middle of each layer.
+    """
+
+    atmosphere: Atmosphere
+    drive: Drive
+    surface_pressure_pa: float
+
+
+##
+## === WEATHER IN BETWEEN
+##
+
+
+def make_weather(
+    conditions: CloudConditions,
+    *,
+    domain: Domain,
+) -> Weather:
+    atmosphere = cloud_conditions.make_atmosphere(
+        conditions,
+        domain=domain,
+    )
+    return Weather(
+        atmosphere=atmosphere,
+        drive=cloud_conditions.make_drive(conditions, atmosphere=atmosphere),
+        surface_pressure_pa=conditions.surface_pressure_pa,
+    )
+
+
+def _compute_saturation_profile(
+    atmosphere: Atmosphere,
+) -> FloatArray:
+    return condense_water.compute_saturation_profile(
+        temperatures_k=atmosphere.theta_k * atmosphere.exner,
+        pressures_pa=atmosphere.pressure_pa,
+    )
+
+
+def _blend_atmospheres(
+    *,
+    start_weather: Weather,
+    end_weather: Weather,
+    end_fraction: float,
+    surface_pressure_pa: float,
+) -> Atmosphere:
+    """
+    Mix temperature and relative humidity, and work out the water from them.
+
+    Mixing the water itself would make fog, as breath does on a cold day: cold air holds so much less water that a mix of two clear airs can be cloudy.
+    """
+    start_atmosphere, end_atmosphere = start_weather.atmosphere, end_weather.atmosphere
+    start_fraction = 1.0 - end_fraction
+    theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
+    ## the water changes the pressure by so little that this mix is close enough for the humidity
+    mixed_atmosphere = make_atmospheres.balance_atmosphere(
+        theta_k=theta_k,
+        total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
+        end_fraction * end_atmosphere.total_water_kg_per_kg,
+        surface_pressure_pa=surface_pressure_pa,
+        domain=start_atmosphere.domain,
+    )
+    start_humidities, end_humidities = (
+        _atmosphere.total_water_kg_per_kg / _compute_saturation_profile(_atmosphere)
+        for _atmosphere in (start_atmosphere, end_atmosphere)
+    )
+    humidities = start_fraction * start_humidities + end_fraction * end_humidities
+    return make_atmospheres.balance_atmosphere(
+        theta_k=theta_k,
+        total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
+        surface_pressure_pa=surface_pressure_pa,
+        domain=start_atmosphere.domain,
+    )
+
+
+def blend_weather(
+    *,
+    start_weather: Weather,
+    end_weather: Weather,
+    end_fraction: float,
+) -> Weather:
+    """Find the weather between two others; an `end_fraction` of 0 gives the first, and 1 the second."""
+    validate_types.ensure_in_bounds(
+        param=end_fraction,
+        param_name="end_fraction",
+        min_value=0.0,
+        max_value=1.0,
+    )
+    if end_fraction == 0.0:
+        return start_weather
+    elif end_fraction == 1.0:
+        return end_weather
+    else:
+        start_fraction = 1.0 - end_fraction
+        start_drive, end_drive = start_weather.drive, end_weather.drive
+        surface_pressure_pa = (
+            start_fraction * start_weather.surface_pressure_pa + end_fraction * end_weather.surface_pressure_pa
+        )
+        return Weather(
+            atmosphere=_blend_atmospheres(
+                start_weather=start_weather,
+                end_weather=end_weather,
+                end_fraction=end_fraction,
+                surface_pressure_pa=surface_pressure_pa,
+            ),
+            drive=Drive(
+                ground_heating_w_per_m2=start_fraction * start_drive.ground_heating_w_per_m2 +
+                end_fraction * end_drive.ground_heating_w_per_m2,
+                ground_evaporation_w_per_m2=start_fraction * start_drive.ground_evaporation_w_per_m2 +
+                end_fraction * end_drive.ground_evaporation_w_per_m2,
+                recovery_time_s=start_fraction * start_drive.recovery_time_s +
+                end_fraction * end_drive.recovery_time_s,
+                mean_wind_m_per_s=start_fraction * start_drive.mean_wind_m_per_s +
+                end_fraction * end_drive.mean_wind_m_per_s,
+            ),
+            surface_pressure_pa=surface_pressure_pa,
+        )
+
+
+##
+## === AIR THAT FOLLOWS
+##
+
+
+def move_air_to_weather(
+    state: AirState,
+    *,
+    old_weather: Weather,
+    new_weather: Weather,
+) -> AirState:
+    """
+    Change each layer of air as a whole, by as much as the weather changed. This stands in for air that blows in from elsewhere.
+
+    The pull of the drive alone would lag behind by its recovery time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
+    """
+    old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
+    number_type = state.liquid_theta_k.dtype
+    water_factors = numpy.divide(
+        new_atmosphere.total_water_kg_per_kg,
+        old_atmosphere.total_water_kg_per_kg,
+        out=numpy.ones_like(new_atmosphere.total_water_kg_per_kg),
+        where=old_atmosphere.total_water_kg_per_kg > 0.0,
+    )
+    theta_shifts_k = new_atmosphere.theta_k - old_atmosphere.theta_k
+    wind_shifts_m_per_s = new_weather.drive.mean_wind_m_per_s - old_weather.drive.mean_wind_m_per_s
+    return dataclasses.replace(
+        state,
+        velocity_m_per_s=Velocity(
+            x_faces=state.velocity_m_per_s.x_faces + wind_shifts_m_per_s.astype(number_type),
+            y_faces=state.velocity_m_per_s.y_faces,
+            z_faces=state.velocity_m_per_s.z_faces,
+        ),
+        liquid_theta_k=state.liquid_theta_k + theta_shifts_k.astype(number_type),
+        total_water_kg_per_kg=state.total_water_kg_per_kg * water_factors.astype(number_type),
+    )
+
+
+class ChangingWeather:
+    """
+    Weather that changes when asked to, or at random; it starts out steady.
+
+    Before each stretch of time, call `advance`, and grow the air with the `atmosphere` and the `drive` of `weather`.
+    """
+
+    def __init__(
+        self,
+        conditions: CloudConditions,
+        *,
+        domain: Domain,
+        changes: WeatherChanges,
+    ) -> None:
+        self.changes: WeatherChanges = changes
+        self.domain: Domain = domain
+        ## where the weather is, or where it is on its way to
+        self.conditions: CloudConditions = conditions
+        self.weather: Weather = make_weather(conditions, domain=domain)
+        self.is_random: bool = False
+        self._start_weather: Weather = self.weather
+        self._end_weather: Weather = self.weather
+        ## the first moment of the current stretch of steady weather, which may be in the future
+        self._steady_from_s: float = 0.0
+        self._random_generator: numpy.random.Generator = numpy.random.default_rng(changes.seed)
+
+    @property
+    def is_changing(
+        self,
+    ) -> bool:
+        return self.weather is not self._end_weather
+
+    def _start_change(
+        self,
+        conditions: CloudConditions,
+        *,
+        time_s: float,
+    ) -> None:
+        self.conditions = conditions
+        self._start_weather = self.weather
+        self._end_weather = make_weather(conditions, domain=self.domain)
+        self._steady_from_s = time_s + self.changes.change_time_s
+
+    def _start_random_change(
+        self,
+        time_s: float,
+    ) -> None:
+        other_options = [_option for _option in self.changes.options if _option != self.conditions]
+        option_index = int(self._random_generator.integers(len(other_options)))
+        self._start_change(other_options[option_index], time_s=time_s)
+
+    def request_conditions(
+        self,
+        conditions: CloudConditions,
+        *,
+        time_s: float,
+    ) -> None:
+        """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
+        self.is_random = False
+        if conditions != self.conditions:
+            self._start_change(conditions, time_s=time_s)
+
+    def request_random(
+        self,
+        *,
+        time_s: float,
+        starts_now: bool = True,
+    ) -> None:
+        """Keep changing at random; the first change starts at `time_s`, or after the usual steady time if not `starts_now`."""
+        self.is_random = True
+        if starts_now:
+            self._start_random_change(time_s)
+
+    def advance(
+        self,
+        state: AirState,
+    ) -> AirState:
+        """Bring the weather to the time of `state`, and return the air changed along with it."""
+        steady_until_s = self._steady_from_s + self.changes.steady_time_s
+        if self.is_random and not self.is_changing and state.time_s >= steady_until_s:
+            self._start_random_change(state.time_s)
+        if not self.is_changing:
+            return state
+        remaining_fraction = (self._steady_from_s - state.time_s) / self.changes.change_time_s
+        old_weather = self.weather
+        self.weather = blend_weather(
+            start_weather=self._start_weather,
+            end_weather=self._end_weather,
+            end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
+        )
+        return move_air_to_weather(
+            state,
+            old_weather=old_weather,
+            new_weather=self.weather,
+        )
+
+
+## } MODULE
