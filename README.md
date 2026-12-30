@@ -34,7 +34,7 @@ uv sync
 
 | Demo | What it shows | Time |
 |---|---|---|
-| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | 1 to 2 minutes |
+| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | half a minute |
 | `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
 | `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | a few minutes |
 
