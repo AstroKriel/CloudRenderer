@@ -31,6 +31,7 @@ from cloud_renderer import (
     move_air,
     show_grown_clouds,
 )
+from cloud_renderer.air_types import AirState
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandHeating
@@ -126,6 +127,7 @@ def _grow_forever(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
+    start_state: AirState | None,
     frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
@@ -143,11 +145,14 @@ def _grow_forever(
     even_drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
     drive = even_drive
     has_new_land = plan.land_heating is not None
-    state = cloud_conditions.start_uneven_air(
-        conditions,
-        atmosphere=atmosphere,
-        seed=int.from_bytes(os.urandom(4)),
-    )
+    if start_state is None:
+        state = cloud_conditions.start_uneven_air(
+            conditions,
+            atmosphere=atmosphere,
+            seed=int.from_bytes(os.urandom(4)),
+        )
+    else:
+        state = start_state
     has_started = False
     is_low = atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
     ready_s = time.perf_counter()
@@ -199,6 +204,7 @@ def _grow_or_report_error(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
+    start_state: AirState | None,
     frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
@@ -206,6 +212,7 @@ def _grow_or_report_error(
         _grow_forever(
             conditions=conditions,
             plan=plan,
+            start_state=start_state,
             frames=frames,
         )
     except Exception as error:
@@ -217,7 +224,7 @@ class BackgroundClouds:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
 
-    Use it in a `with` block, which stops the growing at the end.
+    Use it in a `with` block, which stops the growing at the end. They start from still air, or from `start_state` if there is one, which must fill the domain of the plan.
     """
 
     def __init__(
@@ -225,7 +232,13 @@ class BackgroundClouds:
         conditions: CloudConditions,
         *,
         plan: GrowthPlan,
+        start_state: AirState | None = None,
     ) -> None:
+        if start_state is not None and start_state.liquid_theta_k.shape != plan.domain.num_cells:
+            raise ValueError(
+                f"`start_state` must have the cells of the plan, {plan.domain.num_cells}; got"
+                f" {start_state.liquid_theta_k.shape}.",
+            )
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
         self._frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
@@ -234,6 +247,7 @@ class BackgroundClouds:
             kwargs={
                 "conditions": conditions,
                 "plan": plan,
+                "start_state": start_state,
                 "frames": self._frames,
             },
             daemon=True,

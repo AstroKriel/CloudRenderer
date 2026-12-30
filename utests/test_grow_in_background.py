@@ -69,6 +69,43 @@ class TestBackgroundClouds(unittest.TestCase):
             float(numpy.max(frames[0].cloud_water_kg_per_kg)), show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         )
 
+    def test_clouds_carry_on_from_a_start_state(
+        self,
+    ) -> None:
+        plan = GrowthPlan(
+            domain=Domain(
+                extents_m=(2400.0, 2400.0, 4200.0),
+                num_cells=(16, 16, 28),
+            ),
+            speed_up=1e6,
+        )
+        conditions = cloud_conditions.HEAPS
+        start_state = dataclasses.replace(
+            cloud_conditions.start_air(
+                conditions,
+                atmosphere=cloud_conditions.make_atmosphere(conditions, domain=plan.domain),
+            ),
+            time_s=5000.0,
+        )
+        with BackgroundClouds(conditions, plan=plan, start_state=start_state) as clouds:
+            frame = wait_for_frame(clouds)
+        self.assertGreater(frame.time_s, 5000.0)
+
+    def test_start_state_on_other_cells_is_rejected(
+        self,
+    ) -> None:
+        conditions = cloud_conditions.HEAPS
+        domain = Domain(
+            extents_m=(2400.0, 2400.0, 4200.0),
+            num_cells=(16, 16, 28),
+        )
+        start_state = cloud_conditions.start_air(
+            conditions,
+            atmosphere=cloud_conditions.make_atmosphere(conditions, domain=domain),
+        )
+        with self.assertRaisesRegex(ValueError, "`start_state`"):
+            BackgroundClouds(conditions, plan=GrowthPlan(), start_state=start_state)
+
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,
     ) -> None:
