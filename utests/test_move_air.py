@@ -26,7 +26,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
 
 ##
 ## === HELPERS
@@ -35,10 +35,17 @@ from cloud_renderer.make_atmospheres import Atmosphere
 CELL_WIDTHS: Vector = (100.0, 80.0, 50.0)
 
 
+def make_thinning_densities(
+    num_layers: int,
+) -> LayerDensities:
+    """Let the density halve every three layers, which is far quicker than in real air."""
+    return make_atmospheres.average_densities(0.5**(numpy.arange(num_layers) / 3.0))
+
+
 def make_random_velocity(
     num_cells: tuple[int, int, int],
 ) -> Velocity:
-    """Make a flow without any pattern, that still stops at the ground and at the lid."""
+    """Make a flow without any pattern, that still stops at the ground and at the top."""
     random_generator = numpy.random.default_rng(1)
     z_faces = random_generator.normal(size=(num_cells[0], num_cells[1], num_cells[2] + 1))
     z_faces[:, :, 0] = 0.0
@@ -89,19 +96,24 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells in [(8, 1, 6), (8, 10, 6), (7, 9, 5)]:
+            densities = make_thinning_densities(num_cells[2])
             velocity_m_per_s = remove_divergence.remove_divergence(
                 make_random_velocity(num_cells),
                 cell_widths_m=CELL_WIDTHS,
+                densities=densities,
             )
-            numpy.testing.assert_allclose(velocity_m_per_s.compute_divergence(CELL_WIDTHS), 0.0, atol=1e-15)
+            divergence = velocity_m_per_s.compute_divergence(CELL_WIDTHS, densities=densities)
+            numpy.testing.assert_allclose(divergence, 0.0, atol=1e-15)
             numpy.testing.assert_array_equal(velocity_m_per_s.z_faces[:, :, [0, -1]], 0.0)
 
     def test_even_field_stays_even(
         self,
     ) -> None:
+        densities = make_thinning_densities(6)
         velocity_m_per_s = remove_divergence.remove_divergence(
             make_random_velocity((8, 10, 6)),
             cell_widths_m=CELL_WIDTHS,
+            densities=densities,
         )
         rates = carry_fields.compute_carrying_rates(
             values=numpy.full((8, 10, 6), 3.0),
@@ -109,6 +121,7 @@ class TestMoveAir(unittest.TestCase):
             face_velocities_y=velocity_m_per_s.y_faces,
             face_velocities_z=velocity_m_per_s.z_faces,
             cell_widths_m=CELL_WIDTHS,
+            densities=densities,
         )
         numpy.testing.assert_allclose(rates, 0.0, atol=1e-14)
 
@@ -149,7 +162,7 @@ class TestMoveAir(unittest.TestCase):
                 num_cells=(8, 1, 16),
             ),
         )
-        ## as stable as the air of any type of cloud is below its lid, but all the way from the ground
+        ## as stable as the air of any type of cloud is below the tropopause, but all the way from the ground
         atmosphere = dataclasses.replace(
             fair_atmosphere,
             theta_k=300.0 + cloud_conditions.SMALL_PUFFS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
@@ -186,13 +199,18 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells_y in [1, 20]:
-            _, start_state, end_state = grow_small_bubble(num_cells_y)
+            atmosphere, start_state, end_state = grow_small_bubble(num_cells_y)
+            densities = atmosphere.densities_kg_per_m3
             self.assertEqual(end_state.time_s, 300.0)
             self.assertGreater(float(numpy.max(end_state.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
-                numpy.sum(end_state.total_water_kg_per_kg) / numpy.sum(start_state.total_water_kg_per_kg)
+                numpy.sum(densities * end_state.total_water_kg_per_kg) /
+                numpy.sum(densities * start_state.total_water_kg_per_kg)
             )
-            heat_ratio = float(numpy.sum(end_state.liquid_theta_k) / numpy.sum(start_state.liquid_theta_k))
+            heat_ratio = float(
+                numpy.sum(densities * end_state.liquid_theta_k) /
+                numpy.sum(densities * start_state.liquid_theta_k)
+            )
             self.assertAlmostEqual(water_ratio, 1.0, places=12)
             self.assertAlmostEqual(heat_ratio, 1.0, places=12)
 

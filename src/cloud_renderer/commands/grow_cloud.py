@@ -26,8 +26,8 @@ from cloud_renderer.domain_types import Domain
 ##
 
 DOMAIN: Domain = Domain(
-    extents_m=(3520.0, 3520.0, 3840.0),
-    num_cells=(88, 88, 96),
+    extents_m=(3520.0, 3520.0, 8000.0),
+    num_cells=(88, 88, 200),
 )
 NUM_MINUTES: int = 18
 

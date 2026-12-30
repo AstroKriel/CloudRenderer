@@ -19,12 +19,13 @@ from cloud_renderer import (
     combine_grids,
     condense_water,
     drive_air,
+    make_atmospheres,
     remove_divergence,
 )
 from cloud_renderer.air_types import AirState, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
 
 ##
 ## === GLOBAL PARAMS
@@ -48,7 +49,7 @@ def _add_lift(
     z_rates: AirArray,
     buoyancy: AirArray,
 ) -> None:
-    """Add the buoyancy between two cells to the face that they share; no air goes through the ground or the lid."""
+    """Add the buoyancy between two cells to the face that they share; no air goes through the ground or the top."""
     num_cells_x, num_cells_y, num_cells_z = buoyancy.shape
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
@@ -65,6 +66,7 @@ def _compute_velocity_rates(
     velocity_m_per_s: Velocity,
     buoyancy: AirArray,
     cell_widths_m: Vector,
+    densities: LayerDensities,
 ) -> Velocity:
     """
     Compute how the flow carries its own momentum, and how buoyancy lifts it.
@@ -77,6 +79,7 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_x(velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_x(velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
+        densities=densities,
     )
     y_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.y_faces,
@@ -84,19 +87,25 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_y(velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_y(velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
+        densities=densities,
     )
+    ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
+    ## air enters these cells as leaves them
+    cell_densities, face_densities = densities
+    face_layers = make_atmospheres.average_densities(face_densities)
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.z_faces,
-        face_velocities_x=combine_grids.average_neighbouring_layers(
-            velocity_m_per_s.x_faces, has_still_edges=False
-        ),
-        face_velocities_y=combine_grids.average_neighbouring_layers(
-            velocity_m_per_s.y_faces, has_still_edges=False
-        ),
-        face_velocities_z=combine_grids.average_neighbouring_layers(
-            velocity_m_per_s.z_faces, has_still_edges=True
-        ),
+        face_velocities_x=combine_grids.
+        average_neighbouring_layers(cell_densities * velocity_m_per_s.x_faces, has_still_edges=False) /
+        face_densities,
+        face_velocities_y=combine_grids.
+        average_neighbouring_layers(cell_densities * velocity_m_per_s.y_faces, has_still_edges=False) /
+        face_densities,
+        face_velocities_z=combine_grids.
+        average_neighbouring_layers(face_densities * velocity_m_per_s.z_faces, has_still_edges=True) /
+        face_layers.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
+        densities=face_layers,
     )
     _add_lift(z_rates, buoyancy=buoyancy)
     return Velocity(
@@ -119,6 +128,9 @@ def _take_euler_step(
 ) -> AirState:
     """Move the air on by one step, as if its rates of change stayed the same throughout."""
     cell_widths_m = atmosphere.domain.cell_widths_m
+    densities = make_atmospheres.average_densities(
+        atmosphere.densities_kg_per_m3.astype(state.liquid_theta_k.dtype),
+    )
     velocity_m_per_s = state.velocity_m_per_s
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
@@ -128,6 +140,7 @@ def _take_euler_step(
             atmosphere=atmosphere,
         ),
         cell_widths_m=cell_widths_m,
+        densities=densities,
     )
     scalar_rates = [
         carry_fields.compute_carrying_rates(
@@ -136,6 +149,7 @@ def _take_euler_step(
             face_velocities_y=velocity_m_per_s.y_faces,
             face_velocities_z=velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
+            densities=densities,
         ) for _values in (state.liquid_theta_k, state.total_water_kg_per_kg)
     ]
     return AirState(
@@ -158,6 +172,7 @@ def _take_euler_step(
                 ),
             ),
             cell_widths_m=cell_widths_m,
+            densities=densities,
         ),
         liquid_theta_k=combine_grids.apply_rates(
             state.liquid_theta_k,

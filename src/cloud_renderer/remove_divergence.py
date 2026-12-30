@@ -5,11 +5,12 @@
 ##
 
 ## stdlib
-import functools
+from typing import Any
 
 ## third-party
 import numba
 import numpy
+from numpy.typing import NDArray
 import scipy.fft as scipy_fft
 
 ## personal
@@ -18,35 +19,11 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer.air_types import Velocity
 from cloud_renderer.grid_types import AirArray
+from cloud_renderer.make_atmospheres import LayerDensities
 
 ##
 ## === PRESSURE
 ##
-
-
-@functools.lru_cache(maxsize=4)
-def _compute_wave_factors(
-    *,
-    num_cells: tuple[int, int, int],
-    cell_widths_m: Vector,
-) -> AirArray:
-    """Compute what taking differences of differences multiplies each wave by; remembered, since every step needs it."""
-    num_cells_x, num_cells_y, num_cells_z = num_cells
-    ## the waves along x are those of a real field, so half of them say it all
-    factors_x = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_x // 2 + 1) / num_cells_x) -
-                 2.0) / cell_widths_m[0]**2
-    factors_y = (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_cells_y) / num_cells_y) -
-                 2.0) / cell_widths_m[1]**2
-    factors_z = (2.0 * numpy.cos(numpy.pi * numpy.arange(num_cells_z) / num_cells_z) -
-                 2.0) / cell_widths_m[2]**2
-    wave_factors = (
-        factors_x[:, numpy.newaxis, numpy.newaxis] + factors_y[numpy.newaxis, :, numpy.newaxis] +
-        factors_z[numpy.newaxis, numpy.newaxis, :]
-    )
-    ## the mean has no differences; dividing by 1 leaves the mean that `_solve_poisson` chooses
-    wave_factors[0, 0, 0] = 1.0
-    wave_factors.setflags(write=False)
-    return wave_factors
 
 
 @numba.njit(
@@ -73,7 +50,7 @@ def _push_air(
         left_x = index_x - 1
         for index_y in range(num_cells_y):
             left_y = index_y - 1
-            ## nothing pushes air through the ground or the lid
+            ## nothing pushes air through the ground or the top
             new_z_faces[index_x, index_y, 0] = z_faces[index_x, index_y, 0]
             new_z_faces[index_x, index_y, num_cells_z] = z_faces[index_x, index_y, num_cells_z]
             for index_z in range(num_cells_z):
@@ -94,49 +71,102 @@ def _push_air(
     return new_x_faces, new_y_faces, new_z_faces
 
 
+@numba.njit(
+    parallel=True,
+    error_model="numpy",
+)
+def _solve_columns(
+    source_waves: NDArray[numpy.complexfloating[Any]],
+    factors_x: NDArray[numpy.float64],
+    factors_y: NDArray[numpy.float64],
+    densities: LayerDensities,
+    cell_width_z_m: float,
+) -> NDArray[numpy.complexfloating[Any]]:
+    """
+    Solve for one column of numbers per horizontal wave.
+
+    In each column, a layer only depends on the one below and the one above it. So use each layer to remove itself from the next one going up, and then fill in the answers going down (the Thomas algorithm).
+    """
+    num_waves_x, num_waves_y, num_cells_z = source_waves.shape
+    solution_waves = numpy.empty_like(source_waves)
+    ## 64-bit numbers here, because rounding errors would pile up along the column
+    cell_densities = densities.cells_kg_per_m3.astype(numpy.float64)
+    links = densities.faces_kg_per_m3.astype(numpy.float64) / cell_width_z_m**2
+    ## nothing pushes air through the ground or the top
+    links[0] = 0.0
+    links[-1] = 0.0
+    for index_x in numba.prange(num_waves_x):
+        factors_above = numpy.empty(num_cells_z)
+        partial_solution = numpy.empty(num_cells_z, dtype=numpy.complex128)
+        for index_y in range(num_waves_y):
+            wave_factor = factors_x[index_x] + factors_y[index_y]
+            is_mean = index_x == 0 and index_y == 0
+            factor_above = 0.0
+            value_below = 0.0j
+            for index_z in range(num_cells_z):
+                link_below, link_above = links[index_z], links[index_z + 1]
+                pivot = wave_factor * cell_densities[index_z
+                                                     ] - link_below - link_above - link_below * factor_above
+                source = cell_densities[index_z] * source_waves[index_x, index_y, index_z]
+                if is_mean and index_z == num_cells_z - 1:
+                    ## only the differences of the pressure matter, so one value is free to choose
+                    pivot = 1.0
+                    source = 0.0j
+                    link_below = 0.0
+                factor_above = link_above / pivot
+                value_below = (source - link_below * value_below) / pivot
+                factors_above[index_z] = factor_above
+                partial_solution[index_z] = value_below
+            value_above = 0.0j
+            for index_z in range(num_cells_z - 1, -1, -1):
+                value_above = partial_solution[index_z] - factors_above[index_z] * value_above
+                solution_waves[index_x, index_y, index_z] = value_above
+    return solution_waves
+
+
+def _compute_wave_factors(
+    num_waves: int,
+    *,
+    num_cells: int,
+    cell_width_m: float,
+) -> NDArray[numpy.float64]:
+    """Compute what taking differences of differences along one side multiplies each wave by."""
+    return (2.0 * numpy.cos(2.0 * numpy.pi * numpy.arange(num_waves) / num_cells) - 2.0) / cell_width_m**2
+
+
 def _solve_poisson(
     *,
     source: AirArray,
     cell_widths_m: Vector,
+    densities: LayerDensities,
 ) -> AirArray:
     """
-    Find the field whose differences of differences equal `source`; its mean is zero.
+    Find the pressure whose push makes the air lose `source`, up to a constant.
 
-    Waves turn this into a division, because the second difference of a wave is the same wave times a number. Cosines are used vertically, since they are flat at the ground and at the lid, where no air is pushed through.
+    Horizontally, waves turn this into a multiplication, because the second difference of a wave is the same wave times a number. Vertically, the density changes, which mixes waves, so the layers are solved one after the other.
     """
-    num_cells_x, num_cells_y, num_cells_z = source.shape
-    source_waves = numpy.asarray(
-        scipy_fft.dct(
-            source,
-            axis=2,
-            workers=-1,
-        ),
-    )
+    num_cells_x, num_cells_y, _ = source.shape
     source_waves = numpy.asarray(
         scipy_fft.rfft2(
-            source_waves,
+            source,
             axes=(1, 0),
             workers=-1,
         ),
     )
-    ## only the differences of the pressure matter, so its mean is free to choose
-    source_waves[0, 0, 0] = 0.0
-    wave_factors = _compute_wave_factors(
-        num_cells=(num_cells_x, num_cells_y, num_cells_z),
-        cell_widths_m=cell_widths_m,
-    )
-    solution = numpy.asarray(
-        scipy_fft.irfft2(
-            source_waves / wave_factors.astype(source.dtype),
-            s=(num_cells_y, num_cells_x),
-            axes=(1, 0),
-            workers=-1,
-        ),
+    ## the waves along x are those of a real field, so half of them say it all
+    num_waves_x = num_cells_x // 2 + 1
+    solution_waves = _solve_columns(
+        source_waves,
+        _compute_wave_factors(num_waves_x, num_cells=num_cells_x, cell_width_m=cell_widths_m[0]),
+        _compute_wave_factors(num_cells_y, num_cells=num_cells_y, cell_width_m=cell_widths_m[1]),
+        densities,
+        cell_widths_m[2],
     )
     return numpy.asarray(
-        scipy_fft.idct(
-            solution,
-            axis=2,
+        scipy_fft.irfft2(
+            solution_waves,
+            s=(num_cells_y, num_cells_x),
+            axes=(1, 0),
             workers=-1,
         ),
     )
@@ -146,6 +176,7 @@ def remove_divergence(
     velocity_m_per_s: Velocity,
     *,
     cell_widths_m: Vector,
+    densities: LayerDensities,
 ) -> Velocity:
     """
     Push the air with whatever pressure makes as much of it leave each cell as enters.
@@ -153,8 +184,12 @@ def remove_divergence(
     Sound crosses a cloud in seconds, while the cloud grows over minutes. So let sound be infinitely fast: the pressure then adjusts at once, and the time step need not follow it.
     """
     potential = _solve_poisson(
-        source=velocity_m_per_s.compute_divergence(cell_widths_m),
+        source=velocity_m_per_s.compute_divergence(
+            cell_widths_m,
+            densities=densities,
+        ),
         cell_widths_m=cell_widths_m,
+        densities=densities,
     )
     x_faces, y_faces, z_faces = _push_air(
         x_faces=velocity_m_per_s.x_faces,

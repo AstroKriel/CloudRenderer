@@ -6,6 +6,7 @@
 
 ## stdlib
 from dataclasses import dataclass
+from typing import NamedTuple
 
 ## third-party
 import numpy
@@ -15,6 +16,7 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.grid_types import AirArray
 
 ##
 ## === GLOBAL PARAMS
@@ -30,6 +32,41 @@ VAPOUR_LIGHTNESS: float = 0.608
 ##
 ## === DATA TYPES
 ##
+
+
+class LayerDensities(NamedTuple):
+    """
+    How heavy still air is, in kg/m^3, from the ground up. Air gets thinner with height, so rising air has to spread out.
+
+    Fields
+    ---
+    - `cells_kg_per_m3`:
+        In the middle of each layer of cells.
+
+    - `faces_kg_per_m3`:
+        Between the layers, including the ground and the top; there is one more of these.
+    """
+
+    cells_kg_per_m3: AirArray
+    faces_kg_per_m3: AirArray
+
+
+def average_densities(
+    densities_kg_per_m3: AirArray,
+) -> LayerDensities:
+    """Find the densities between the layers; no air crosses the ground and the top, so those just repeat a layer."""
+    padded_densities = numpy.pad(
+        densities_kg_per_m3,
+        1,
+        mode="edge",
+    )
+    return LayerDensities(
+        cells_kg_per_m3=densities_kg_per_m3,
+        faces_kg_per_m3=numpy.asarray(
+            0.5 * (padded_densities[1:] + padded_densities[:-1]),
+            dtype=densities_kg_per_m3.dtype,
+        ),
+    )
 
 
 @dataclass(frozen=True)
@@ -53,6 +90,9 @@ class Atmosphere:
 
     - `pressure_pa`:
         In Pa.
+
+    - `densities_kg_per_m3`:
+        The mass of the air per volume, in kg/m^3.
     """
 
     domain: Domain
@@ -61,6 +101,7 @@ class Atmosphere:
     total_water_kg_per_kg: FloatArray
     exner: FloatArray
     pressure_pa: FloatArray
+    densities_kg_per_m3: FloatArray
 
     @property
     def virtual_theta_k(
@@ -117,13 +158,15 @@ def balance_atmosphere(
     ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual theta)
     exner_drops = GRAVITY_M_PER_S2 * domain.cell_widths_m[2] / HEAT_CAPACITY_J_PER_KG_K / virtual_theta_k
     exner = surface_exner - numpy.cumsum(exner_drops) + 0.5 * exner_drops
+    pressure_pa = REFERENCE_PRESSURE_PA * exner**(HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K)
     return Atmosphere(
         domain=domain,
         heights_m=compute_layer_heights(domain),
         theta_k=theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         exner=exner,
-        pressure_pa=REFERENCE_PRESSURE_PA * exner**(HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K),
+        pressure_pa=pressure_pa,
+        densities_kg_per_m3=pressure_pa / (GAS_CONSTANT_J_PER_KG_K * theta_k * exner),
     )
 
 

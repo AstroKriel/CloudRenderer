@@ -39,8 +39,8 @@ from cloud_renderer.domain_types import Domain
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 DOMAIN: Domain = Domain(
-    extents_m=(3600.0, 3600.0, 3840.0),
-    num_cells=(90, 90, 96) if SAVE_TO_GALLERY else (60, 60, 64),
+    extents_m=(3600.0, 3600.0, 7200.0),
+    num_cells=(90, 90, 180) if SAVE_TO_GALLERY else (60, 60, 120),
 )
 NUM_PIXELS_X: int = 400 if SAVE_TO_GALLERY else 300
 ## each path of light is random, so the noise falls as one over the square root of this
@@ -67,8 +67,8 @@ def main() -> None:
         atmosphere=atmosphere,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 0.5 * DOMAIN.extents_m[2]),
-        distance=7000.0,
+        target=(0.0, 0.0, 2500.0),
+        distance=10_000.0,
         azimuth=0.3,
         elevation=-0.25,
         field_of_view=0.5,

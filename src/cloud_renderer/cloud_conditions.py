@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import math
 from dataclasses import dataclass
 
 ## third-party
@@ -36,7 +37,7 @@ class CloudConditions:
     """
     The physical conditions that a cloud grows in; what kind of cloud appears follows from them.
 
-    From the ground up, the air has a mixed layer, a layer that clouds grow through, and a warm lid. To change one condition of a type below, use `dataclasses.replace(TOWERS, wind_shear_per_s=0.004)`.
+    From the ground up, the air has a mixed layer, a layer that clouds grow through, and the stratosphere, where it stops getting colder. Nothing else stops a cloud: it rises for as long as it is warmer than the air around it. To change one condition of a type below, use `dataclasses.replace(TOWERS, wind_shear_per_s=0.004)`.
 
     Fields
     ---
@@ -52,8 +53,8 @@ class CloudConditions:
     - `humidity`:
         The relative humidity above the mixed layer, from 0 to 1. Dry air evaporates the edges of a cloud as it mixes in.
 
-    - `lid_height_m`, `lid_strength_k`:
-        Where a warm layer stops the clouds, in m, and how much warmer it is, in K.
+    - `tropopause_height_m`:
+        Where it stops getting colder with height, in m; the stratosphere begins there. On Earth it is 8 to 18 km up, and only the strongest storms reach it.
 
     - `wind_shear_per_s`:
         How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
@@ -73,8 +74,7 @@ class CloudConditions:
     mixed_depth_m: float = 700.0
     theta_gradient_k_per_m: float = 4.5e-3
     humidity: float = 0.8
-    lid_height_m: float = 3000.0
-    lid_strength_k: float = 6.0
+    tropopause_height_m: float = 11_000.0
     wind_shear_per_s: float = 0.0
     surface_pressure_pa: float = 101_500.0
     ground_heating_w_per_m2: float = 120.0
@@ -93,10 +93,10 @@ class CloudConditions:
     ) -> None:
         if not 0.0 <= self.humidity < 1.0:
             raise ValueError(f"`humidity` must be at least 0 and below 1; got {self.humidity}.")
-        if not 0.0 < self.mixed_depth_m < self.lid_height_m:
+        if not 0.0 < self.mixed_depth_m < self.tropopause_height_m:
             raise ValueError(
-                "`mixed_depth_m` must be above 0 and below `lid_height_m`;"
-                f" got {self.mixed_depth_m} and {self.lid_height_m}.",
+                "`mixed_depth_m` must be above 0 and below `tropopause_height_m`;"
+                f" got {self.mixed_depth_m} and {self.tropopause_height_m}.",
             )
 
 
@@ -123,8 +123,14 @@ CLOUD_TYPES: dict[str, CloudConditions] = {
 ## === CONDITIONS TO AIR
 ##
 
-LID_THICKNESS_M: float = 300.0
 THETA_UNEVENNESS_K: float = 0.1
+## for the estimate of the tallest clouds: how much warmer than the mixed layer they start, and which part of them is
+## replaced by the air around them per metre. Few clouds mix as little as this; the clouds of every type stayed below
+## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
+LIFT_THETA_K: float = 0.5
+MIXING_PER_M: float = 1.0e-4
+LIFT_STEP_M: float = 100.0
+MIN_CLOUD_ROOM_M: float = 2000.0
 ## in a narrower region, the sides visibly hold clouds back: at 1600 m, `HEAPS` only reach two thirds of their height
 MIN_WIDTH_M: float = 3000.0
 ## a careful choice, not a measured limit
@@ -132,6 +138,47 @@ MAX_CELL_RATIO: float = 2.0
 ## 32-bit numbers have about seven digits; what they round off is tiny next to what a grid of 100 m cells leaves out,
 ## and the computer gets through twice as many at a time
 AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
+
+
+def estimate_cloud_top(
+    conditions: CloudConditions,
+) -> float:
+    """
+    Estimate how high the very tallest clouds can rise, in m; most stop far below that.
+
+    Follow one lump of air from the mixed layer upwards, which slowly mixes with the air around it, and find where it is last lighter than its surroundings.
+    """
+    lift_height_m = 1.5 * conditions.tropopause_height_m
+    num_layers = math.ceil(lift_height_m / LIFT_STEP_M)
+    atmosphere = make_atmosphere(
+        conditions,
+        domain=Domain(
+            extents_m=(LIFT_STEP_M, LIFT_STEP_M, num_layers * LIFT_STEP_M),
+            num_cells=(1, 1, num_layers),
+        ),
+    )
+    mixing_fractions = numpy.where(
+        atmosphere.heights_m > conditions.mixed_depth_m,
+        MIXING_PER_M * LIFT_STEP_M,
+        0.0,
+    )
+    theta_k = numpy.empty(num_layers)
+    total_water_kg_per_kg = numpy.empty(num_layers)
+    lump_theta_k = conditions.surface_theta_k + LIFT_THETA_K
+    lump_water_kg_per_kg = conditions.surface_water_kg_per_kg
+    for index_z, mixing_fraction in enumerate(mixing_fractions):
+        lump_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - lump_theta_k)
+        lump_water_kg_per_kg += mixing_fraction * (
+            atmosphere.total_water_kg_per_kg[index_z] - lump_water_kg_per_kg
+        )
+        theta_k[index_z] = lump_theta_k
+        total_water_kg_per_kg[index_z] = lump_water_kg_per_kg
+    buoyancy = condense_water.compute_buoyancy(
+        liquid_theta_k=theta_k[numpy.newaxis, numpy.newaxis, :],
+        total_water_kg_per_kg=total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
+        atmosphere=atmosphere,
+    )[0, 0]
+    return float(numpy.max(atmosphere.heights_m[buoyancy > 0.0], initial=0.0))
 
 
 def describe_distortions(
@@ -164,13 +211,41 @@ def describe_distortions(
             f"the longest side of a cell is {cell_ratio:.1f} times the shortest, which may distort the clouds; use at"
             f" most {MAX_CELL_RATIO:.0f}.",
         )
-    lid_top_m = conditions.lid_height_m + LID_THICKNESS_M
-    if domain.extents_m[2] < lid_top_m:
+    top_height_m = max(
+        estimate_cloud_top(conditions),
+        conditions.mixed_depth_m + MIN_CLOUD_ROOM_M,
+    )
+    if domain.extents_m[2] < top_height_m:
         distortions.append(
-            f"the region is only {domain.extents_m[2]:.0f} m tall, so tall clouds may hit the top; the warm layer that"
-            f" should stop them ends at {lid_top_m:.0f} m.",
+            f"the region is only {domain.extents_m[2]:.0f} m tall, so the tallest clouds may hit the top; they can rise to"
+            f" about {top_height_m:.0f} m.",
         )
     return distortions
+
+
+def _compute_stratosphere_theta(
+    *,
+    conditions: CloudConditions,
+    heights_m: FloatArray,
+) -> FloatArray:
+    """Compute the potential temperature of air that is as cold as it is at the tropopause."""
+    mixed_theta_k = conditions.surface_theta_k
+    theta_gradient_k_per_m = conditions.theta_gradient_k_per_m
+    base_theta_k = mixed_theta_k + theta_gradient_k_per_m * (
+        conditions.tropopause_height_m - conditions.mixed_depth_m
+    )
+    ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
+    weight_k_per_m = make_atmospheres.GRAVITY_M_PER_S2 / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+    surface_exner = (conditions.surface_pressure_pa / make_atmospheres.REFERENCE_PRESSURE_PA)**(
+        make_atmospheres.GAS_CONSTANT_J_PER_KG_K / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+    )
+    inverse_theta_integral = conditions.mixed_depth_m / mixed_theta_k + math.log(
+        base_theta_k / mixed_theta_k,
+    ) / theta_gradient_k_per_m
+    base_temperature_k = base_theta_k * (surface_exner - weight_k_per_m * inverse_theta_integral)
+    return base_theta_k * numpy.exp(
+        weight_k_per_m * (heights_m - conditions.tropopause_height_m) / base_temperature_k,
+    )
 
 
 def _compute_theta(
@@ -179,11 +254,14 @@ def _compute_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - conditions.mixed_depth_m, 0.0)
-    lid_fractions = numpy.clip((heights_m - conditions.lid_height_m) / LID_THICKNESS_M, 0.0, 1.0)
-    return (
-        conditions.surface_theta_k + conditions.theta_gradient_k_per_m * heights_above_mixed +
-        conditions.lid_strength_k * lid_fractions
-    )
+    theta_k = conditions.surface_theta_k + conditions.theta_gradient_k_per_m * heights_above_mixed
+    is_high = heights_m > conditions.tropopause_height_m
+    if numpy.any(is_high):
+        theta_k[is_high] = _compute_stratosphere_theta(
+            conditions=conditions,
+            heights_m=heights_m[is_high],
+        )
+    return theta_k
 
 
 def make_atmosphere(
@@ -287,6 +365,7 @@ def start_air(
                 z_faces=state.velocity_m_per_s.z_faces,
             ),
             cell_widths_m=atmosphere.domain.cell_widths_m,
+            densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
         ),
         liquid_theta_k=state.liquid_theta_k,
         total_water_kg_per_kg=state.total_water_kg_per_kg,

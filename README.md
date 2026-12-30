@@ -70,12 +70,12 @@ A `Domain` sets how far the simulated region reaches, in metres, and how many ce
 
 ```python
 Domain(
-    extents_m=(3200.0, 3200.0, 4000.0),
-    num_cells=(64, 64, 80),
+    extents_m=(3200.0, 3200.0, 9600.0),
+    num_cells=(64, 64, 192),
 )
 ```
 
-Both commands warn about a region that may distort the clouds, such as a very narrow one.
+Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so low puffs can do with 3 km, while towers need about 11 km.
 
 ### Adding a landscape
 

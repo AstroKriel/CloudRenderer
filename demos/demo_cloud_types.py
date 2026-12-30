@@ -39,8 +39,8 @@ from cloud_renderer.domain_types import Domain
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 DOMAIN: Domain = Domain(
-    extents_m=(6400.0, 6400.0, 4800.0),
-    num_cells=(100, 100, 75) if SAVE_TO_GALLERY else (64, 64, 48),
+    extents_m=(6400.0, 6400.0, 11_200.0),
+    num_cells=(100, 100, 175) if SAVE_TO_GALLERY else (64, 64, 112),
 )
 ## the type that README.md shows
 GALLERY_TYPE: str = "small_puffs"
@@ -70,9 +70,11 @@ def render_pictures_over_time(
         conditions,
         atmosphere=atmosphere,
     )
+    ## step back for clouds that can grow tall
+    view_height_m = max(4800.0, 0.8 * cloud_conditions.estimate_cloud_top(conditions))
     camera = OrbitCamera(
-        target=(0.0, 0.0, 0.4 * DOMAIN.extents_m[2]),
-        distance=1.6 * DOMAIN.extents_m[0],
+        target=(0.0, 0.0, 0.4 * view_height_m),
+        distance=2.1 * view_height_m,
         azimuth=0.3,
         elevation=-0.25,
         field_of_view=0.6,

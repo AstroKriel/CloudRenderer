@@ -16,6 +16,7 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import combine_grids
 from cloud_renderer.grid_types import AirArray
+from cloud_renderer.make_atmospheres import LayerDensities
 
 ##
 ## === DATA TYPES
@@ -35,7 +36,7 @@ class Velocity:
         Shape (num_cells_x, num_cells_y, num_cells_z); face `i` is on the lower side of cell `i`, and the sides are periodic.
 
     - `z_faces`:
-        Shape (num_cells_x, num_cells_y, num_cells_z + 1); zero at the ground and at the lid.
+        Shape (num_cells_x, num_cells_y, num_cells_z + 1); zero at the ground and at the top.
     """
 
     x_faces: AirArray
@@ -45,13 +46,16 @@ class Velocity:
     def compute_divergence(
         self,
         cell_widths_m: Vector,
+        *,
+        densities: LayerDensities,
     ) -> AirArray:
-        """Compute how much more air leaves each cell than enters it, per volume, in 1/s."""
+        """Compute which part of its air each cell loses, in 1/s; what leaves counts for more where air is denser."""
         return combine_grids.compute_net_outflow(
             x_faces=self.x_faces,
             y_faces=self.y_faces,
             z_faces=self.z_faces,
             cell_widths_m=cell_widths_m,
+            densities=densities,
         )
 
     @property
