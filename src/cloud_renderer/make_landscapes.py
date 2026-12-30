@@ -281,14 +281,16 @@ def compute_ground_shares(
     hill_height_m: float,
 ) -> GroundShares:
     """Say what covers the ground: water below height 0, rock on steep slopes, and trees or grass on the rest."""
+    rock = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
+    is_low = height < CONIFER_MIN_HEIGHT * hill_height_m
     if height <= 0.0:
         return GroundShares(1.0, 0.0, 0.0, 0.0, 0.0)
-    rock = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
-    if forest_value <= forest_edge:
+    elif forest_value <= forest_edge:
         return GroundShares(0.0, 1.0 - rock, 0.0, 0.0, rock)
-    if height < CONIFER_MIN_HEIGHT * hill_height_m:
+    elif is_low:
         return GroundShares(0.0, 0.0, 1.0 - rock, 0.0, rock)
-    return GroundShares(0.0, 0.0, 0.0, 1.0 - rock, rock)
+    else:
+        return GroundShares(0.0, 0.0, 0.0, 1.0 - rock, rock)
 
 
 ##
@@ -337,27 +339,41 @@ def _compute_land_color(
 ) -> Vector:
     height = interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m)
     is_side = max(abs(x) - half_width_x_m, abs(y) - half_width_y_m) > -0.5 * spacing_m
-    if is_side or z < min(height, 0.0) - spacing_m:
+    is_underneath = z < min(height, 0.0) - spacing_m
+    is_shore = height < 0.02 * hill_height_m
+    if is_side or is_underneath:
         return EARTH_COLOR
-    if height <= 0.0:
+    elif height <= 0.0:
         return vector_operators.blend_vectors(
             SHALLOW_WATER_COLOR, DEEP_WATER_COLOR, min(-5.0 * height / hill_height_m, 1.0)
         )
-    if height < 0.02 * hill_height_m:
+    elif is_shore:
         return SAND_COLOR
-    slope_x = interpolate_height(x + SLOPE_DISTANCE_M, y, heights_m, lower_x_m, lower_y_m, spacing_m) - height
-    slope_y = interpolate_height(x, y + SLOPE_DISTANCE_M, heights_m, lower_x_m, lower_y_m, spacing_m) - height
-    ground = compute_ground_shares(
-        height,
-        numpy.sqrt(slope_x**2 + slope_y**2) / SLOPE_DISTANCE_M,
-        interpolate_height(x, y, forest_values, lower_x_m, lower_y_m, spacing_m),
-        forest_edge,
-        hill_height_m,
-    )
-    grass_color = vector_operators.blend_vectors(GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0))
-    ## only one of these three is not 0
-    plant_color = BROADLEAF_COLOR if ground.broadleaf > 0.0 else CONIFER_COLOR if ground.conifer > 0.0 else grass_color
-    return vector_operators.blend_vectors(plant_color, ROCK_COLOR, ground.rock)
+    else:
+        slope_x = interpolate_height(
+            x + SLOPE_DISTANCE_M, y, heights_m, lower_x_m, lower_y_m, spacing_m
+        ) - height
+        slope_y = interpolate_height(
+            x, y + SLOPE_DISTANCE_M, heights_m, lower_x_m, lower_y_m, spacing_m
+        ) - height
+        ground_shares = compute_ground_shares(
+            height,
+            numpy.sqrt(slope_x**2 + slope_y**2) / SLOPE_DISTANCE_M,
+            interpolate_height(x, y, forest_values, lower_x_m, lower_y_m, spacing_m),
+            forest_edge,
+            hill_height_m,
+        )
+        grass_color = vector_operators.blend_vectors(
+            GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0)
+        )
+        ## no point has two types of plants
+        if ground_shares.broadleaf > 0.0:
+            plant_color = BROADLEAF_COLOR
+        elif ground_shares.conifer > 0.0:
+            plant_color = CONIFER_COLOR
+        else:
+            plant_color = grass_color
+        return vector_operators.blend_vectors(plant_color, ROCK_COLOR, ground_shares.rock)
 
 
 def _compute_height_factor(
@@ -394,7 +410,9 @@ def make_land(
     lower_x_m, lower_y_m, _ = box.lower_corner
     upper_x_m, upper_y_m, _ = box.upper_corner
     half_width_x_m, half_width_y_m = 0.5 * (upper_x_m - lower_x_m), 0.5 * (upper_y_m - lower_y_m)
-    if not (math.isclose(lower_x_m, -half_width_x_m) and math.isclose(lower_y_m, -half_width_y_m)):
+    is_centered_x = math.isclose(lower_x_m, -half_width_x_m)
+    is_centered_y = math.isclose(lower_y_m, -half_width_y_m)
+    if not (is_centered_x and is_centered_y):
         raise ValueError(
             f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}."
         )

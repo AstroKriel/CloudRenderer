@@ -66,11 +66,12 @@ class Belt:
             allow_zero=False,
         )
         cell_width_m = self.view_domain.cell_widths_m[0]
-        if not math.isclose(
-                self.num_ghost_cells * cell_width_m,
-                self.ghost_length_m,
-                abs_tol=1e-6 * cell_width_m,
-        ):
+        length_is_whole_number = math.isclose(
+            self.num_ghost_cells * cell_width_m,
+            self.ghost_length_m,
+            abs_tol=1e-6 * cell_width_m,
+        )
+        if not length_is_whole_number:
             raise ValueError(
                 f"`ghost_length_m` must be a whole number of cells, which are {cell_width_m} m long; got"
                 f" {self.ghost_length_m} m.",
@@ -113,10 +114,11 @@ def describe_repetition(
     """Say so if clouds come back into view before they have changed much, in one sentence; empty if they do not."""
     if belt.ghost_time_s >= MIN_GHOST_TIME_S:
         return []
-    return [
-        f"clouds are only out of sight for {belt.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use a"
-        f" ghost zone of at least {belt.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a slower belt.",
-    ]
+    else:
+        return [
+            f"clouds are only out of sight for {belt.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use"
+            f" a ghost zone of at least {belt.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a slower belt.",
+        ]
 
 
 ## } MODULE

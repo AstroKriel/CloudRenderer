@@ -90,8 +90,8 @@ class TestNoiseClouds(unittest.TestCase):
             clear_distance = prepare_grids.get_clear_distance(tuple(point), cloud_grids)
             for fraction in [0.0, 0.5, 1.0]:
                 passed_point = tuple(point + fraction * clear_distance * direction)
-                if clear_distance > 0.0 and prepare_grids.get_clear_distance(passed_point,
-                                                                             cloud_grids) >= 0.0:
+                is_inside = prepare_grids.get_clear_distance(passed_point, cloud_grids) >= 0.0
+                if clear_distance > 0.0 and is_inside:
                     num_jumps += 1
                     extinction = prepare_grids.interpolate_at_point(
                         cloud_grids.extinctions_per_m, passed_point, cloud_grids

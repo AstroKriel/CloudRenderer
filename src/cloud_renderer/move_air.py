@@ -209,8 +209,8 @@ def _take_euler_step(
 
 
 def _remove_divergence(
-    air_state: AirState,
     *,
+    air_state: AirState,
     cell_widths_m: Vector,
     layer_densities: LayerDensities,
 ) -> AirState:
@@ -246,7 +246,8 @@ def compute_time_step(
             cell_widths_m,
             strict=True,
     ):
-        if max_speed * time_step_s > COURANT_NUMBER * cell_width_m:
+        step_is_too_long = max_speed * time_step_s > COURANT_NUMBER * cell_width_m
+        if step_is_too_long:
             time_step_s = COURANT_NUMBER * cell_width_m / max_speed
     return time_step_s
 
@@ -287,7 +288,7 @@ def advance_air(
     )
     second_air_state = _take_euler_step(
         air_state=_remove_divergence(
-            moved_first_air_state,
+            air_state=moved_first_air_state,
             cell_widths_m=cell_widths_m,
             layer_densities=layer_densities,
         ),
@@ -297,7 +298,7 @@ def advance_air(
         time_step_s=time_step_s,
     )
     return _remove_divergence(
-        AirState(
+        air_state=AirState(
             velocity_m_per_s=Velocity(
                 x_faces=combine_grids.average_grids(
                     moved_start_air_state.velocity_m_per_s.x_faces,

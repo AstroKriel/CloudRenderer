@@ -277,8 +277,8 @@ class ChangingWeather:
 
     def _start_change(
         self,
-        conditions: CloudConditions,
         *,
+        conditions: CloudConditions,
         time_s: float,
     ) -> None:
         self.conditions = conditions
@@ -292,7 +292,10 @@ class ChangingWeather:
     ) -> None:
         other_options = [_option for _option in self.weather_changes.options if _option != self.conditions]
         option_index = int(self._random_generator.integers(len(other_options)))
-        self._start_change(other_options[option_index], time_s=time_s)
+        self._start_change(
+            conditions=other_options[option_index],
+            time_s=time_s,
+        )
 
     def request_conditions(
         self,
@@ -303,7 +306,10 @@ class ChangingWeather:
         """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
         self.is_random = False
         if conditions != self.conditions:
-            self._start_change(conditions, time_s=time_s)
+            self._start_change(
+                conditions=conditions,
+                time_s=time_s,
+            )
 
     def request_random(
         self,
@@ -326,18 +332,19 @@ class ChangingWeather:
             self._start_random_change(air_state.time_s)
         if not self.is_changing:
             return air_state
-        remaining_fraction = (self._steady_from_s - air_state.time_s) / self.weather_changes.change_time_s
-        old_weather = self.weather
-        self.weather = blend_weather(
-            start_weather=self._start_weather,
-            end_weather=self._end_weather,
-            end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
-        )
-        return move_air_to_weather(
-            air_state,
-            old_weather=old_weather,
-            new_weather=self.weather,
-        )
+        else:
+            remaining_fraction = (self._steady_from_s - air_state.time_s) / self.weather_changes.change_time_s
+            old_weather = self.weather
+            self.weather = blend_weather(
+                start_weather=self._start_weather,
+                end_weather=self._end_weather,
+                end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
+            )
+            return move_air_to_weather(
+                air_state,
+                old_weather=old_weather,
+                new_weather=self.weather,
+            )
 
 
 ## } MODULE

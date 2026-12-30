@@ -400,7 +400,8 @@ def _compute_theta(
             (0.0, missing_theta_k, 0.0),
         )
     is_high = heights_m > conditions.tropopause_height_m
-    if numpy.any(is_high):
+    has_stratosphere = bool(numpy.any(is_high))
+    if has_stratosphere:
         theta_k[is_high] = _compute_stratosphere_theta(
             conditions=conditions,
             heights_m=heights_m[is_high],
@@ -461,8 +462,8 @@ def make_atmosphere(
 
 
 def _compute_high_weights(
-    high_layer: HighLayer,
     *,
+    high_layer: HighLayer,
     heights_m: FloatArray,
 ) -> FloatArray:
     """Compute how much each layer of cells belongs to the high layer, from 0 to 1."""
@@ -488,8 +489,12 @@ def _compute_humidities(
     )
     if conditions.high_layer is None:
         return humidities
-    high_weights = _compute_high_weights(conditions.high_layer, heights_m=heights_m)
-    return humidities + high_weights * (conditions.high_layer.humidity - humidities)
+    else:
+        high_weights = _compute_high_weights(
+            high_layer=conditions.high_layer,
+            heights_m=heights_m,
+        )
+        return humidities + high_weights * (conditions.high_layer.humidity - humidities)
 
 
 def _compute_mean_wind(
@@ -501,11 +506,12 @@ def _compute_mean_wind(
     high_layer = conditions.high_layer
     if high_layer is None:
         return wind_m_per_s
-    ## keep the wind lower down as it is, so that the clouds there stay above the same land
-    shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
-    return wind_m_per_s + high_layer.wind_shear_per_s * (
-        numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m
-    )
+    else:
+        ## keep the wind lower down as it is, so that the clouds there stay above the same land
+        shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
+        return wind_m_per_s + high_layer.wind_shear_per_s * (
+            numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m
+        )
 
 
 def make_drive(
@@ -558,8 +564,8 @@ def start_air(
 
 
 def _make_patches(
-    domain: Domain,
     *,
+    domain: Domain,
     random_generator: numpy.random.Generator,
 ) -> FloatArray:
     """Make smooth random patches across the region, around 0, with a standard deviation of 1 if there is room for them."""
@@ -572,7 +578,10 @@ def _make_patches(
         dtype=numpy.float64,
     )
     spread = float(numpy.std(patches))
-    return patches / spread if spread > 0.0 else patches
+    if spread > 0.0:
+        return patches / spread
+    else:
+        return patches
 
 
 def start_uneven_air(
@@ -596,10 +605,11 @@ def start_uneven_air(
     total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
     if conditions.high_layer is not None:
         patches = _make_patches(
-            atmosphere.domain,
+            domain=atmosphere.domain,
             random_generator=random_generator,
         )[:, :, numpy.newaxis] * _compute_high_weights(
-            conditions.high_layer, heights_m=atmosphere.heights_m
+            high_layer=conditions.high_layer,
+            heights_m=atmosphere.heights_m,
         )
         theta_changes_k += HIGH_THETA_UNEVENNESS_K * patches
         total_water_kg_per_kg *= numpy.maximum(1.0 + conditions.high_layer.humidity_unevenness * patches, 0.0)

@@ -78,12 +78,13 @@ def compute_surrounding_color(
     colors = light_params.colors
     if direction[2] < 0.0:
         return (colors[GROUND_ROW, 0], colors[GROUND_ROW, 1], colors[GROUND_ROW, 2])
-    horizon_weight = numpy.exp(-SKY_FALLOFF * direction[2])
-    return (
-        colors[ZENITH_ROW, 0] + horizon_weight * (colors[HORIZON_ROW, 0] - colors[ZENITH_ROW, 0]),
-        colors[ZENITH_ROW, 1] + horizon_weight * (colors[HORIZON_ROW, 1] - colors[ZENITH_ROW, 1]),
-        colors[ZENITH_ROW, 2] + horizon_weight * (colors[HORIZON_ROW, 2] - colors[ZENITH_ROW, 2]),
-    )
+    else:
+        horizon_weight = numpy.exp(-SKY_FALLOFF * direction[2])
+        return (
+            colors[ZENITH_ROW, 0] + horizon_weight * (colors[HORIZON_ROW, 0] - colors[ZENITH_ROW, 0]),
+            colors[ZENITH_ROW, 1] + horizon_weight * (colors[HORIZON_ROW, 1] - colors[ZENITH_ROW, 1]),
+            colors[ZENITH_ROW, 2] + horizon_weight * (colors[HORIZON_ROW, 2] - colors[ZENITH_ROW, 2]),
+        )
 
 
 @numba.njit(error_model="numpy")

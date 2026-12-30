@@ -57,9 +57,11 @@ def make_cloud_grids(
     """Measure the clear air around a cloud, so that rays can jump across it as they do towards a fractal."""
     ## interpolation spreads cloud by up to one cell diagonal, and a ray starts up to half of one from a cell centre
     cell_diagonal = float(numpy.linalg.norm(cloud.cell_widths_m))
-    if bool(numpy.any(cloud.extinctions_per_m > 0.0)):
+    is_cloudy = cloud.extinctions_per_m > 0.0
+    has_cloud = bool(numpy.any(is_cloudy))
+    if has_cloud:
         center_distances = measure_distances.compute_distances_to_cells(
-            cloud.extinctions_per_m > 0.0,
+            is_cloudy,
             cloud.cell_widths_m,
         )
         clear_distances_m = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)

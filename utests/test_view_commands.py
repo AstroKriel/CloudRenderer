@@ -41,7 +41,10 @@ class TestMakePlan(unittest.TestCase):
     def test_belt_without_changes_keeps_everything(
         self,
     ) -> None:
-        belt = view_belt.make_belt(region_width_m=None, cell_width_m=None)
+        belt = view_belt.make_belt(
+            region_width_m=None,
+            cell_width_m=None,
+        )
         self.assertEqual(belt, view_belt.BELT)
         self.assertEqual(view_belt.make_plan(belt, playback_multiple=None), view_belt.PLAN)
         self.assertEqual(view_belt.make_appearance(belt), view_belt.APPEARANCE)
@@ -50,7 +53,10 @@ class TestMakePlan(unittest.TestCase):
         self,
     ) -> None:
         ## 3200 m of ghost zone is not a whole number of these cells
-        belt = view_belt.make_belt(region_width_m=4800.0, cell_width_m=150.0)
+        belt = view_belt.make_belt(
+            region_width_m=4800.0,
+            cell_width_m=150.0,
+        )
         plan = view_belt.make_plan(belt, playback_multiple=2.0)
         self.assertEqual(belt.ghost_length_m, 3300.0)
         self.assertEqual(plan.domain, belt.air_domain)

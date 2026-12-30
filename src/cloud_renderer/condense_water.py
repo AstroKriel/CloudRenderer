@@ -99,22 +99,25 @@ def compute_condensed_water(
 
     Condensing warms the air, and warmer air holds more vapour. Newton's method finds the temperature where the two agree.
     """
-    if total_water_kg_per_kg <= compute_saturation_water(liquid_temperature_k, pressure_pa):
+    is_clear = total_water_kg_per_kg <= compute_saturation_water(liquid_temperature_k, pressure_pa)
+    if is_clear:
         return 0.0
-    temperature_k = liquid_temperature_k
-    for _ in range(MAX_NEWTON_STEPS):
-        saturation_water_kg_per_kg = compute_saturation_water(temperature_k, pressure_pa)
-        ## the slope over liquid is close enough to the one over ice to home in on the answer
-        saturation_slope = saturation_water_kg_per_kg * 17.67 * 243.5 / (temperature_k - 29.65)**2
-        heating_per_water_k = compute_heating_per_water(temperature_k)
-        excess = liquid_temperature_k + heating_per_water_k * (
-            total_water_kg_per_kg - saturation_water_kg_per_kg
-        ) - temperature_k
-        temperature_step = excess / (1.0 + heating_per_water_k * saturation_slope)
-        temperature_k += temperature_step
-        if abs(temperature_step) < MAX_TEMPERATURE_ERROR_K:
-            break
-    return max((temperature_k - liquid_temperature_k) / compute_heating_per_water(temperature_k), 0.0)
+    else:
+        temperature_k = liquid_temperature_k
+        for _ in range(MAX_NEWTON_STEPS):
+            saturation_water_kg_per_kg = compute_saturation_water(temperature_k, pressure_pa)
+            ## the slope over liquid is close enough to the one over ice to home in on the answer
+            saturation_slope = saturation_water_kg_per_kg * 17.67 * 243.5 / (temperature_k - 29.65)**2
+            heating_per_water_k = compute_heating_per_water(temperature_k)
+            excess = liquid_temperature_k + heating_per_water_k * (
+                total_water_kg_per_kg - saturation_water_kg_per_kg
+            ) - temperature_k
+            temperature_step = excess / (1.0 + heating_per_water_k * saturation_slope)
+            temperature_k += temperature_step
+            has_converged = abs(temperature_step) < MAX_TEMPERATURE_ERROR_K
+            if has_converged:
+                break
+        return max((temperature_k - liquid_temperature_k) / compute_heating_per_water(temperature_k), 0.0)
 
 
 @numba.njit(error_model="numpy")
@@ -143,16 +146,16 @@ def _condense_cells(
     pressure_pa: AirArray,
 ) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_theta_k.shape
-    liquid_water_kg_per_kg = numpy.empty_like(liquid_theta_k)
+    cloud_water_kg_per_kg = numpy.empty_like(liquid_theta_k)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
-                liquid_water_kg_per_kg[index_x, index_y, index_z] = compute_condensed_water(
+                cloud_water_kg_per_kg[index_x, index_y, index_z] = compute_condensed_water(
                     liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
                     total_water_kg_per_kg[index_x, index_y, index_z],
                     pressure_pa[index_z],
                 )
-    return liquid_water_kg_per_kg
+    return cloud_water_kg_per_kg
 
 
 @numba.njit(
@@ -171,13 +174,13 @@ def _lift_cells(
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
-                condensed = cloud_water_kg_per_kg[index_x, index_y, index_z]
-                vapour = total_water_kg_per_kg[index_x, index_y, index_z] - condensed
+                cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
+                vapour = total_water_kg_per_kg[index_x, index_y, index_z] - cloud_water
                 theta_k = compute_temperature(
                     liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
-                    condensed,
+                    cloud_water,
                 ) / exner[index_z]
-                virtual_factor = 1.0 + make_atmospheres.VAPOUR_LIGHTNESS * vapour - condensed
+                virtual_factor = 1.0 + make_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = make_atmospheres.GRAVITY_M_PER_S2 * (
                     theta_k * virtual_factor / virtual_theta_k[index_z] - 1.0
                 )

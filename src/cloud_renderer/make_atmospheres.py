@@ -185,7 +185,8 @@ def make_atmosphere(
 ) -> Atmosphere:
     """Read a sounding at the height of each layer of cells."""
     heights_m = compute_layer_heights(domain)
-    if heights_m[-1] > sounding.heights_m[-1]:
+    is_too_tall = heights_m[-1] > sounding.heights_m[-1]
+    if is_too_tall:
         raise ValueError(
             f"the grid reaches {heights_m[-1]:.0f} m, but `sounding` stops at {sounding.heights_m[-1]:.0f} m.",
         )

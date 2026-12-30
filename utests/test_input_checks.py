@@ -80,7 +80,10 @@ class TestInputChecks(unittest.TestCase):
     ) -> None:
         for make_fn, good_params, param_name, values in BAD_VALUES:
             for value in values:
-                with self.subTest(param_name=param_name, value=value), self.assertRaisesRegex(
+                with self.subTest(
+                        param_name=param_name,
+                        value=value,
+                ), self.assertRaisesRegex(
                         ValueError,
                         f"`{param_name}",
                 ):

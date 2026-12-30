@@ -124,6 +124,21 @@ def make_appearance(
     )
 
 
+def make_orbital_camera(
+    belt: Belt,
+) -> OrbitalCamera:
+    """Step far enough back to see the ice clouds, about 10 km up, however short the belt is."""
+    return OrbitalCamera(
+        target=(0.0, 0.0, 5100.0),
+        distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
+        azimuth=0.42,
+        elevation=0.12,
+        field_of_view=0.45,
+        num_pixels_x=NUM_PIXELS_X,
+        num_pixels_z=NUM_PIXELS_Z,
+    )
+
+
 def view_belt(
     *,
     cloud_type: str,
@@ -187,16 +202,7 @@ def view_belt(
                 atmosphere=_cloud_frame.atmosphere,
                 appearance=appearance,
             ),
-            orbital_camera=OrbitalCamera(
-                ## far enough back to see the ice clouds, about 10 km up, however short the belt is
-                target=(0.0, 0.0, 5100.0),
-                distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
-                azimuth=0.42,
-                elevation=0.12,
-                field_of_view=0.45,
-                num_pixels_x=NUM_PIXELS_X,
-                num_pixels_z=NUM_PIXELS_Z,
-            ),
+            orbital_camera=make_orbital_camera(belt),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
             title=f"{cloud_type.replace('_', ' ')} on a belt",

@@ -61,7 +61,8 @@ def compute_cloud_top(
         is_cloudy = numpy.any(
             cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG, axis=(0, 1)
         )
-        if bool(numpy.any(is_cloudy)):
+        has_cloud = bool(numpy.any(is_cloudy))
+        if has_cloud:
             cloud_top = max(cloud_top, float(numpy.max(atmosphere.heights_m[is_cloudy])))
     return cloud_top
 
@@ -148,7 +149,10 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
-            cloud_conditions.HighLayer(bottom_height_m=9000.0, top_height_m=8000.0)
+            cloud_conditions.HighLayer(
+                bottom_height_m=9000.0,
+                top_height_m=8000.0,
+            )
 
     def test_tallest_cloud_follows_from_the_weather(
         self,
@@ -226,7 +230,10 @@ class TestCloudConditions(unittest.TestCase):
             ((6400.0, 6400.0, 12_800.0), (64, 64, 384), ["3.0 times"]),
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
-            with self.subTest(extents_m=extents_m, num_cells=num_cells):
+            with self.subTest(
+                    extents_m=extents_m,
+                    num_cells=num_cells,
+            ):
                 distortions = cloud_conditions.describe_distortions(
                     cloud_conditions.HEAPS,
                     domain=Domain(

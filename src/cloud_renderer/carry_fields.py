@@ -26,16 +26,19 @@ def _limit_slope(
     difference_above: float,
 ) -> float:
     """Choose the slope inside a cell; zero at a peak or a trough, so that no new ones appear (monotonised central)."""
-    if difference_below * difference_above <= 0.0:
+    is_peak_or_trough = difference_below * difference_above <= 0.0
+    if is_peak_or_trough:
         return 0.0
-    slope_magn = min(
-        2.0 * abs(difference_below),
-        2.0 * abs(difference_above),
-        0.5 * abs(difference_below + difference_above),
-    )
-    if difference_below < 0.0:
-        return -slope_magn
-    return slope_magn
+    else:
+        slope_magn = min(
+            2.0 * abs(difference_below),
+            2.0 * abs(difference_above),
+            0.5 * abs(difference_below + difference_above),
+        )
+        if difference_below < 0.0:
+            return -slope_magn
+        else:
+            return slope_magn
 
 
 @numba.njit(error_model="numpy")
@@ -47,8 +50,9 @@ def _compute_flux(
     if velocity_m_per_s >= 0.0:
         slope = _limit_slope(values[1] - values[0], values[2] - values[1])
         return velocity_m_per_s * (values[1] + 0.5 * slope)
-    slope = _limit_slope(values[2] - values[1], values[3] - values[2])
-    return velocity_m_per_s * (values[2] - 0.5 * slope)
+    else:
+        slope = _limit_slope(values[2] - values[1], values[3] - values[2])
+        return velocity_m_per_s * (values[2] - 0.5 * slope)
 
 
 @numba.njit(
@@ -75,11 +79,11 @@ def compute_carrying_rates(
     typed_width_y = values.dtype.type(cell_widths_m[1])
     typed_width_z = values.dtype.type(cell_widths_m[2])
     for index_x in numba.prange(num_cells_x):
-        left_x, left_xx = index_x - 1, index_x - 2
-        right_x, right_xx = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x
+        left_x, far_left_x = index_x - 1, index_x - 2
+        right_x, far_right_x = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x
         for index_y in range(num_cells_y):
-            left_y, left_yy = (index_y - 1) % num_cells_y, (index_y - 2) % num_cells_y
-            right_y, right_yy = (index_y + 1) % num_cells_y, (index_y + 2) % num_cells_y
+            left_y, far_left_y = (index_y - 1) % num_cells_y, (index_y - 2) % num_cells_y
+            right_y, far_right_y = (index_y + 1) % num_cells_y, (index_y + 2) % num_cells_y
             ## nothing passes through the ground
             flux_below = 0.0
             for index_z in range(num_cells_z):
@@ -88,19 +92,19 @@ def compute_carrying_rates(
                 near_right = values[right_x, index_y, index_z]
                 net_outflow_x = _compute_flux(
                     face_velocities_x[right_x, index_y, index_z],
-                    (near_left, value, near_right, values[right_xx, index_y, index_z]),
+                    (near_left, value, near_right, values[far_right_x, index_y, index_z]),
                 ) - _compute_flux(
                     face_velocities_x[index_x, index_y, index_z],
-                    (values[left_xx, index_y, index_z], near_left, value, near_right),
+                    (values[far_left_x, index_y, index_z], near_left, value, near_right),
                 )
                 near_left = values[index_x, left_y, index_z]
                 near_right = values[index_x, right_y, index_z]
                 net_outflow_y = _compute_flux(
                     face_velocities_y[index_x, right_y, index_z],
-                    (near_left, value, near_right, values[index_x, right_yy, index_z]),
+                    (near_left, value, near_right, values[index_x, far_right_y, index_z]),
                 ) - _compute_flux(
                     face_velocities_y[index_x, index_y, index_z],
-                    (values[index_x, left_yy, index_z], near_left, value, near_right),
+                    (values[index_x, far_left_y, index_z], near_left, value, near_right),
                 )
                 ## there is nothing beyond the ground and the top, so repeat the last cell
                 flux_above = layer_densities.faces_kg_per_m3[index_z + 1] * _compute_flux(

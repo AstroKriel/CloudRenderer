@@ -144,10 +144,12 @@ def _find_scattering(
             continue
         random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction_per_m
         point = vector_operators.add_scaled_vector(point, direction, random_distance)
-        if prepare_grids.get_clear_distance(point, cloud_grids) < 0.0:
+        is_outside = prepare_grids.get_clear_distance(point, cloud_grids) < 0.0
+        if is_outside:
             return point, False
         extinction = prepare_grids.interpolate_at_point(cloud_grids.extinctions_per_m, point, cloud_grids)
-        if numpy.random.random() * max_extinction_per_m < extinction:
+        is_real_droplet = numpy.random.random() * max_extinction_per_m < extinction
+        if is_real_droplet:
             return point, True
 
 

@@ -59,7 +59,10 @@ class TestDropIce(unittest.TestCase):
     def test_ice_falls_into_the_layer_below(
         self,
     ) -> None:
-        atmosphere, theta_rates, water_rates = compute_rates(cloud_index=100, cloud_water_kg_per_kg=1e-4)
+        atmosphere, theta_rates, water_rates = compute_rates(
+            cloud_index=100,
+            cloud_water_kg_per_kg=1e-4,
+        )
         densities_kg_per_m3 = atmosphere.densities_kg_per_m3
         self.assertEqual(numpy.flatnonzero(water_rates).tolist(), [99, 100])
         self.assertGreater(water_rates[99], 0.0)
@@ -82,7 +85,10 @@ class TestDropIce(unittest.TestCase):
     def test_droplets_do_not_fall(
         self,
     ) -> None:
-        _, theta_rates, water_rates = compute_rates(cloud_index=20, cloud_water_kg_per_kg=1e-3)
+        _, theta_rates, water_rates = compute_rates(
+            cloud_index=20,
+            cloud_water_kg_per_kg=1e-3,
+        )
         numpy.testing.assert_array_equal(water_rates, 0.0)
         numpy.testing.assert_array_equal(theta_rates, 0.0)
 

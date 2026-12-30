@@ -125,8 +125,8 @@ def _solve_columns(
 
 
 def _compute_wave_factors(
-    num_waves: int,
     *,
+    num_waves: int,
     num_cells: int,
     cell_width_m: float,
 ) -> NDArray[numpy.float64]:
@@ -157,8 +157,16 @@ def _solve_poisson(
     num_waves_x = num_cells_x // 2 + 1
     solution_waves = _solve_columns(
         source_waves,
-        _compute_wave_factors(num_waves_x, num_cells=num_cells_x, cell_width_m=cell_widths_m[0]),
-        _compute_wave_factors(num_cells_y, num_cells=num_cells_y, cell_width_m=cell_widths_m[1]),
+        _compute_wave_factors(
+            num_waves=num_waves_x,
+            num_cells=num_cells_x,
+            cell_width_m=cell_widths_m[0],
+        ),
+        _compute_wave_factors(
+            num_waves=num_cells_y,
+            num_cells=num_cells_y,
+            cell_width_m=cell_widths_m[1],
+        ),
         layer_densities,
         cell_widths_m[2],
     )

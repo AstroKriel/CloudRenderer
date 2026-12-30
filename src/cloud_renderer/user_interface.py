@@ -48,7 +48,8 @@ def _convert_str_to_cloud_path(
     text: str,
 ) -> Path:
     file_path = Path(text)
-    if file_path.suffix != ".npz" or not file_path.is_file():
+    is_saved_cloud = file_path.suffix == ".npz" and file_path.is_file()
+    if not is_saved_cloud:
         raise argparse.ArgumentTypeError(
             f"file must be an existing `.npz` file, saved by `grow-cloud`; got `{text}`.",
         )
@@ -62,7 +63,8 @@ def _convert_str_to_positive_number(
         number = float(text)
     except ValueError:
         number = math.nan
-    if not (math.isfinite(number) and number > 0.0):
+    is_finite = math.isfinite(number)
+    if not (is_finite and number > 0.0):
         raise argparse.ArgumentTypeError(f"must be a number above 0; got `{text}`.")
     return number
 

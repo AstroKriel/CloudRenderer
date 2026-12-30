@@ -144,7 +144,7 @@ class LandscapeScene:
             ray_origin=ray_origin,
             ray_directions=ray_directions,
         )
-        hits_land = numpy.isfinite(traced_rays.hit_distances)
+        is_land_hit = numpy.isfinite(traced_rays.hit_distances)
         sky_colors = shine_light.compute_visible_colors(
             ray_directions,
             shine_light.make_light_params(self.clouds.lighting),
@@ -152,7 +152,7 @@ class LandscapeScene:
         return self.clouds.draw_in_front(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            behind_colors=numpy.where(hits_land[:, numpy.newaxis], traced_rays.colors, sky_colors),
+            behind_colors=numpy.where(is_land_hit[:, numpy.newaxis], traced_rays.colors, sky_colors),
             behind_distances_m=traced_rays.hit_distances,
         )
 

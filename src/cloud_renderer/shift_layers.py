@@ -148,14 +148,15 @@ def shift_layers(
     moving_layers = numpy.flatnonzero(distances_in_cells)
     if moving_layers.size == 0:
         return values
-    whole_shifts = numpy.floor(distances_in_cells)
-    return _shift_along_x(
-        values,
-        whole_shifts.astype(numpy.int64),
-        (distances_in_cells - whole_shifts).astype(values.dtype),
-        int(moving_layers[0]),
-        int(moving_layers[-1]),
-    )
+    else:
+        whole_shifts = numpy.floor(distances_in_cells)
+        return _shift_along_x(
+            values,
+            whole_shifts.astype(numpy.int64),
+            (distances_in_cells - whole_shifts).astype(values.dtype),
+            int(moving_layers[0]),
+            int(moving_layers[-1]),
+        )
 
 
 def shift_air(

@@ -61,17 +61,18 @@ class GrowthTimes:
         self,
     ) -> float | None:
         """The average time to grow the air from one frame to the next; `None` before the first frame."""
-        if len(self._recent_frames) == 0:
+        num_recent_frames = len(self._recent_frames)
+        if num_recent_frames == 0:
             return None
-        return sum(_timed_frame.growing_time_s
-                   for _timed_frame in self._recent_frames) / len(self._recent_frames)
+        return sum(_timed_frame.growing_time_s for _timed_frame in self._recent_frames) / num_recent_frames
 
     @property
     def speed_up(
         self,
     ) -> float | None:
         """How many times faster than real clouds they change; `None` before the second frame."""
-        if len(self._recent_frames) < 2:
+        num_recent_frames = len(self._recent_frames)
+        if num_recent_frames < 2:
             return None
         first_timed_frame = self._recent_frames[0]
         last_timed_frame = self._recent_frames[-1]
@@ -86,7 +87,8 @@ class GrowthTimes:
         """Write the measurements as text, by name, and say what holds the clouds back; empty before the second frame."""
         if self.speed_up is None or self.growing_time_s is None or drawing_time_s is None:
             return {}
-        if self.speed_up >= MIN_PACE_FRACTION * self.plan.played_speed_up:
+        pace_is_kept = self.speed_up >= MIN_PACE_FRACTION * self.plan.played_speed_up
+        if pace_is_kept:
             limit_text = "nothing, it keeps up"
         elif self.growing_time_s > drawing_time_s:
             limit_text = "growing"
