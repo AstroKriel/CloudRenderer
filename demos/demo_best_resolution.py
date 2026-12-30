@@ -296,7 +296,7 @@ def find_finest_cells(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    camera = view_scene.make_camera(CONDITIONS)
+    camera = view_scene.make_camera((CONDITIONS, ))
     for extents_m in REGION_EXTENTS_M:
         region = " x ".join(f"{_extent_m / 1000.0:g}" for _extent_m in extents_m) + " km"
         manage_log.log_task(f"trying a region of {region}")

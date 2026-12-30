@@ -44,6 +44,24 @@ The ground keeps warming and moistening the air, so clouds form and vanish for a
 
 Each picture skips further ahead, while the clouds still grow in the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
 
+### Changing the weather
+
+```bash
+uv run cloud_renderer view-scene --cloud-type heaps --changing-weather
+```
+
+This starts with heaps, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, heaps, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-belt` works the same way.
+
+`WeatherChanges` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `PLAN`:
+
+```python
+GrowthPlan(
+    weather_changes=WeatherChanges(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
+)
+```
+
+`demos/demo_changing_weather.py` saves an animation of small puffs that change to towers and back.
+
 ### Growing a single cloud
 
 ```bash
@@ -58,7 +76,7 @@ uv run cloud_renderer view-cloud --file-path <path/to/cloud>.npz
 
 ### Changing the conditions
 
-Each cloud type is a `CloudConditions` in `src/cloud_renderer/cloud_conditions.py`, which sets properties such as the humidity, stability and wind shear of the air. Copy a type to change it, and add the copy to `CLOUD_TYPES`, so that both commands accept it:
+Each cloud type is a `CloudConditions` in `src/cloud_renderer/cloud_conditions.py`, which sets properties such as the humidity, stability and wind shear of the air. Copy a type to change it, and add the copy to `CLOUD_TYPES`, so that every command accepts it, and the window gives it the next number key:
 
 ```python
 import dataclasses

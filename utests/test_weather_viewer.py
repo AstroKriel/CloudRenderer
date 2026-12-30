@@ -1,0 +1,122 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import unittest
+from unittest import mock
+
+## third-party
+import numpy
+import pygame
+
+## personal
+from hlidskjalf.scene_types import OrbitCamera
+
+## local
+from cloud_renderer import cloud_conditions, weather_viewer
+from cloud_renderer.domain_types import Domain
+from cloud_renderer.grow_in_background import CloudFrame
+from cloud_renderer.weather_viewer import WeatherViewer
+
+##
+## === HELPERS
+##
+
+
+def make_viewer(
+    clouds: mock.Mock,
+) -> WeatherViewer:
+    return WeatherViewer(
+        mock.Mock(),
+        clouds=clouds,
+        make_scene_fn=mock.Mock(),
+        camera=OrbitCamera(
+            target=(0.0, 0.0, 0.0),
+            distance=1.0,
+            azimuth=0.0,
+            elevation=0.0,
+            field_of_view=0.6,
+            num_pixels_x=4,
+            num_pixels_z=4,
+        ),
+        title="towers",
+    )
+
+
+def make_frame(
+    *,
+    is_changing: bool,
+) -> CloudFrame:
+    return CloudFrame(
+        time_s=0.0,
+        cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
+        atmosphere=cloud_conditions.make_atmosphere(
+            cloud_conditions.SMALL_PUFFS,
+            domain=Domain(
+                extents_m=(400.0, 400.0, 12_800.0),
+                num_cells=(1, 1, 32),
+            ),
+        ),
+        conditions=cloud_conditions.SMALL_PUFFS,
+        is_changing=is_changing,
+    )
+
+
+##
+## === TEST SUITE
+##
+
+
+class TestWeatherViewer(unittest.TestCase):
+
+    def test_number_keys_ask_for_weather(
+        self,
+    ) -> None:
+        clouds = mock.Mock()
+        viewer = make_viewer(clouds)
+        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+        clouds.request_conditions.assert_called_once_with(cloud_conditions.HEAPS)
+        clouds.request_random.assert_not_called()
+        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
+        clouds.request_random.assert_called_once_with()
+
+    def test_escape_still_closes_the_window(
+        self,
+    ) -> None:
+        clouds = mock.Mock()
+        viewer = make_viewer(clouds)
+        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+        self.assertFalse(viewer.is_open)
+        self.assertEqual(clouds.mock_calls, [])
+
+    def test_title_says_which_weather_it_is(
+        self,
+    ) -> None:
+        clouds = mock.Mock()
+        viewer = make_viewer(clouds)
+        with mock.patch.object(pygame.display, "set_caption") as set_caption:
+            for is_changing in (True, True, False):
+                clouds.take_frame.return_value = make_frame(is_changing=is_changing)
+                viewer.update_scene()
+        self.assertEqual(
+            [_call.args[0] for _call in set_caption.call_args_list],
+            ["changing to small puffs", "small puffs"],
+        )
+
+    def test_keys_are_described(
+        self,
+    ) -> None:
+        self.assertIn("2 for heaps", weather_viewer.describe_keys())
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST
