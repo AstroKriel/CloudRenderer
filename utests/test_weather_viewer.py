@@ -13,7 +13,7 @@ import numpy
 import pygame
 
 ## personal
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 
 ## local
 from cloud_renderer import cloud_conditions, weather_viewer
@@ -34,7 +34,7 @@ def make_viewer(
         clouds=clouds,
         plan=GrowthPlan(),
         make_scene_fn=mock.Mock(),
-        camera=OrbitCamera(
+        orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.0),
             distance=1.0,
             azimuth=0.0,

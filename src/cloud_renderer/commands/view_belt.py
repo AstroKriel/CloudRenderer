@@ -12,7 +12,7 @@ import math
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import OrbitCamera
+from hlidskjalf.scene_types import OrbitalCamera
 from huginn import manage_log
 
 ## local
@@ -187,7 +187,7 @@ def view_belt(
                 atmosphere=_frame.atmosphere,
                 appearance=appearance,
             ),
-            camera=OrbitCamera(
+            orbital_camera=OrbitalCamera(
                 ## far enough back to see the ice clouds, about 10 km up, however short the belt is
                 target=(0.0, 0.0, 5100.0),
                 distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
