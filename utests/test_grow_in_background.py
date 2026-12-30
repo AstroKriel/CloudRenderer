@@ -58,15 +58,29 @@ class TestBackgroundClouds(unittest.TestCase):
             ),
             frame_time_s=60.0,
             speed_up=1e6,
+            playback_multiple=2.0,
         )
         with BackgroundClouds(cloud_conditions.HEAPS, plan=plan) as clouds:
             frames = [wait_for_frame(clouds) for _ in range(3)]
-        numpy.testing.assert_allclose(numpy.diff([_frame.time_s for _frame in frames]), plan.frame_time_s)
+        numpy.testing.assert_allclose(numpy.diff([_frame.time_s for _frame in frames]), 120.0)
         self.assertEqual(frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears
         self.assertGreater(
             float(numpy.max(frames[0].cloud_water_kg_per_kg)), show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         )
+
+    def test_fast_forward_moves_frames_apart_without_rushing_them(
+        self,
+    ) -> None:
+        plan = GrowthPlan(playback_multiple=4.0)
+        self.assertEqual(plan.played_frame_time_s, 4.0 * plan.frame_time_s)
+        self.assertEqual(plan.frame_wait_s, GrowthPlan().frame_wait_s)
+
+    def test_standing_still_is_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "`playback_multiple`"):
+            GrowthPlan(playback_multiple=0.0)
 
     def test_failed_growth_is_reported(
         self,
