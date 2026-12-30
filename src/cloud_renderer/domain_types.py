@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import math
 from dataclasses import dataclass
 
 ## personal
@@ -69,6 +70,79 @@ class Domain:
             self.extents_m[1] / self.num_cells[1],
             self.extents_m[2] / self.num_cells[2],
         )
+
+
+##
+## === OTHER SIZES
+##
+
+
+def _count_cells(
+    *,
+    extent_m: float,
+    cell_width_m: float,
+) -> int:
+    num_cells = max(round(extent_m / cell_width_m), 1)
+    is_whole_number = math.isclose(
+        num_cells * cell_width_m,
+        extent_m,
+        rel_tol=1e-6,
+    )
+    if not is_whole_number:
+        lower_extent_m = max(math.floor(extent_m / cell_width_m), 1) * cell_width_m
+        raise ValueError(
+            f"a region that is {extent_m:g} m wide cannot be divided into cells of {cell_width_m:g} m; the nearest widths"
+            f" that can are {lower_extent_m:g} m and {lower_extent_m + cell_width_m:g} m.",
+        )
+    return num_cells
+
+
+def resize_domain(
+    domain: Domain,
+    *,
+    region_width_m: float | None = None,
+    cell_width_m: float | None = None,
+) -> Domain:
+    """
+    Make a domain with another width, or other cells; whatever is `None` stays as it is.
+
+    `region_width_m` is the extent along x; the extent along y keeps its share of it, and the height stays. `cell_width_m` is for all three axes. The cells are only cubes if the height is a whole number of them; otherwise they are slightly taller or flatter.
+    """
+    for param_name, param in (
+        ("region_width_m", region_width_m),
+        ("cell_width_m", cell_width_m),
+    ):
+        validate_types.ensure_finite_scalar(
+            param=param,
+            param_name=param_name,
+            allow_none=True,
+            require_positive=True,
+            allow_zero=False,
+        )
+    extent_x_m, extent_y_m, extent_z_m = domain.extents_m
+    cell_width_x_m, cell_width_y_m, _ = domain.cell_widths_m
+    num_cells_z = domain.num_cells[2]
+    if region_width_m is not None:
+        extent_y_m *= region_width_m / extent_x_m
+        extent_x_m = region_width_m
+    if cell_width_m is not None:
+        cell_width_x_m = cell_width_m
+        cell_width_y_m = cell_width_m
+        num_cells_z = max(round(extent_z_m / cell_width_m), 1)
+    return Domain(
+        extents_m=(extent_x_m, extent_y_m, extent_z_m),
+        num_cells=(
+            _count_cells(
+                extent_m=extent_x_m,
+                cell_width_m=cell_width_x_m,
+            ),
+            _count_cells(
+                extent_m=extent_y_m,
+                cell_width_m=cell_width_y_m,
+            ),
+            num_cells_z,
+        ),
+    )
 
 
 ## } MODULE

@@ -6,6 +6,7 @@
 
 ## stdlib
 import argparse
+import math
 from pathlib import Path
 from typing import ClassVar
 
@@ -24,6 +25,8 @@ from cloud_renderer.commands import (
     view_cloud,
     view_scene,
 )
+from cloud_renderer.domain_types import Domain
+from cloud_renderer.grow_in_background import GrowthPlan
 
 ##
 ## === INPUT VALUE TYPES
@@ -52,6 +55,18 @@ def _convert_str_to_cloud_path(
     return file_path
 
 
+def _convert_str_to_positive_number(
+    text: str,
+) -> float:
+    try:
+        number = float(text)
+    except ValueError:
+        number = math.nan
+    if not (math.isfinite(number) and number > 0.0):
+        raise argparse.ArgumentTypeError(f"must be a number above 0; got `{text}`.")
+    return number
+
+
 class InputValueTypes(cmd_args.InputValueTypes):
     CLOUD_TYPE: ClassVar[cmd_args.InputValueType] = cmd_args.InputValueType(
         placeholder_name="name",
@@ -60,6 +75,10 @@ class InputValueTypes(cmd_args.InputValueTypes):
     CLOUD_PATH: ClassVar[cmd_args.InputValueType] = cmd_args.InputValueType(
         placeholder_name="path",
         convert_fn=_convert_str_to_cloud_path,
+    )
+    POSITIVE_NUMBER: ClassVar[cmd_args.InputValueType] = cmd_args.InputValueType(
+        placeholder_name="number",
+        convert_fn=_convert_str_to_positive_number,
     )
 
 
@@ -77,6 +96,48 @@ _CHANGING_WEATHER_ARG = cmd_args.FlagArgument(
     long_arg_name="changing-weather",
     description="start with this cloud type, and keep changing to another one at random",
 )
+_SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
+    long_arg_name="show-performance",
+    description=
+    "write how fast the clouds change and are drawn in the top right corner, and once more when the window closes",
+)
+
+
+def _make_region_width_arg(
+    *,
+    domain: Domain,
+    description: str,
+) -> cmd_args.NamedArgument:
+    return cmd_args.NamedArgument(
+        long_arg_name="region-width-m",
+        description=f"{description} (default: {domain.extents_m[0]:g})",
+        input_value_type=InputValueTypes.POSITIVE_NUMBER,
+    )
+
+
+def _make_cell_width_arg(
+    *,
+    domain: Domain,
+) -> cmd_args.NamedArgument:
+    return cmd_args.NamedArgument(
+        long_arg_name="cell-width-m",
+        description=
+        f"how wide each cell of air is, in m; half as wide shows more detail, but takes about 16 times as long to simulate (default: {domain.cell_widths_m[0]:g})",
+        input_value_type=InputValueTypes.POSITIVE_NUMBER,
+    )
+
+
+def _make_playback_multiple_arg(
+    *,
+    plan: GrowthPlan,
+) -> cmd_args.NamedArgument:
+    return cmd_args.NamedArgument(
+        long_arg_name="playback-multiple",
+        description=
+        f"how fast time passes: 1 is the pace we recommend, 4 is four times as fast, 0.5 is slow motion (default: {plan.playback_multiple:g})",
+        input_value_type=InputValueTypes.POSITIVE_NUMBER,
+    )
+
 
 ##
 ## === COMMAND TABLE
@@ -94,14 +155,34 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     description=
                     "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
                     fn=view_scene.view_scene,
-                    args=[_CLOUD_TYPE_ARG, _CHANGING_WEATHER_ARG],
+                    args=[
+                        _CLOUD_TYPE_ARG,
+                        _CHANGING_WEATHER_ARG,
+                        _make_region_width_arg(
+                            domain=view_scene.PLAN.domain,
+                            description="how wide the region is, in m, along both sides",
+                        ),
+                        _make_cell_width_arg(domain=view_scene.PLAN.domain),
+                        _make_playback_multiple_arg(plan=view_scene.PLAN),
+                        _SHOW_PERFORMANCE_ARG,
+                    ],
                 ),
                 manage_cli.Command(
                     name="view-belt",
                     description=
                     "open a window on clouds that pass by above a landscape without end; the mouse and keys work as in `view-scene`",
                     fn=view_belt.view_belt,
-                    args=[_CLOUD_TYPE_ARG, _CHANGING_WEATHER_ARG],
+                    args=[
+                        _CLOUD_TYPE_ARG,
+                        _CHANGING_WEATHER_ARG,
+                        _make_region_width_arg(
+                            domain=view_belt.BELT.view_domain,
+                            description="how long the part of the belt in view is, in m; it is half as wide as that",
+                        ),
+                        _make_cell_width_arg(domain=view_belt.BELT.view_domain),
+                        _make_playback_multiple_arg(plan=view_belt.PLAN),
+                        _SHOW_PERFORMANCE_ARG,
+                    ],
                 ),
             ],
         ),

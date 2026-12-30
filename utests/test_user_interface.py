@@ -72,6 +72,13 @@ class TestUserInterface(unittest.TestCase):
         output = run_tool("grow-cloud", "--cloud-type", "tower")
         self.assertIn("cloud type must be one of small_puffs, heaps, towers; got `tower`.", output)
 
+    def test_sizes_must_be_above_zero(
+        self,
+    ) -> None:
+        for text in ("0", "-100", "wide", "inf"):
+            output = run_tool("view-scene", f"--cell-width-m={text}")
+            self.assertIn(f"must be a number above 0; got `{text}`.", output)
+
     def test_missing_file_is_rejected(
         self,
     ) -> None:

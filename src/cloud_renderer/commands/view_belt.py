@@ -4,6 +4,10 @@
 ## === DEPENDENCIES
 ##
 
+## stdlib
+import dataclasses
+import math
+
 ## third-party
 import numpy
 
@@ -15,6 +19,7 @@ from huginn import manage_log
 from cloud_renderer import (
     belt_types,
     cloud_conditions,
+    domain_types,
     show_belts,
     weather_viewer,
 )
@@ -53,6 +58,8 @@ PLAN: GrowthPlan = GrowthPlan(
         belt=BELT,
     ),
 )
+## clouds fade near a side over no more than this part of the distance to the other side
+MAX_FADE_FRACTION: float = 0.25
 ## land takes longer to draw than clouds, so the window is smaller than that of `view-scene`
 NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
@@ -64,24 +71,90 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
+def make_belt(
+    *,
+    region_width_m: float | None,
+    cell_width_m: float | None,
+) -> Belt:
+    """Change `BELT` in whatever is not `None`; the ghost zone grows to a whole number of cells."""
+    view_domain = domain_types.resize_domain(
+        BELT.view_domain,
+        region_width_m=region_width_m,
+        cell_width_m=cell_width_m,
+    )
+    cell_width_x_m = view_domain.cell_widths_m[0]
+    ## less than a thousandth of a cell is a rounding error, not another cell
+    num_ghost_cells = math.ceil(BELT.ghost_length_m / cell_width_x_m - 1e-3)
+    return dataclasses.replace(
+        BELT,
+        view_domain=view_domain,
+        ghost_length_m=num_ghost_cells * cell_width_x_m,
+    )
+
+
+def make_plan(
+    belt: Belt,
+    *,
+    playback_multiple: float | None,
+) -> GrowthPlan:
+    """Let `PLAN` grow the air of `belt`, at its own pace if `playback_multiple` is `None`."""
+    if playback_multiple is None:
+        playback_multiple = PLAN.playback_multiple
+    if PLAN.land_heating is None:
+        land_heating = None
+    else:
+        land_heating = dataclasses.replace(PLAN.land_heating, belt=belt)
+    return dataclasses.replace(
+        PLAN,
+        domain=belt.air_domain,
+        playback_multiple=playback_multiple,
+        land_heating=land_heating,
+    )
+
+
+def make_appearance(
+    belt: Belt,
+) -> BeltAppearance:
+    """Let clouds fade over a shorter distance than `APPEARANCE` says if `belt` is too short or narrow for it."""
+    extent_x_m, extent_y_m, _ = belt.view_domain.extents_m
+    return dataclasses.replace(
+        APPEARANCE,
+        end_width_m=min(APPEARANCE.end_width_m, MAX_FADE_FRACTION * extent_x_m),
+        edge_width_m=min(APPEARANCE.edge_width_m, MAX_FADE_FRACTION * extent_y_m),
+    )
+
+
 def view_belt(
     *,
     cloud_type: str,
     changing_weather: bool,
+    region_width_m: float | None,
+    cell_width_m: float | None,
+    playback_multiple: float | None,
+    show_performance: bool,
 ) -> None:
     """Open a window on clouds that pass by above a landscape without end, and wait until it is closed."""
+    belt = make_belt(
+        region_width_m=region_width_m,
+        cell_width_m=cell_width_m,
+    )
+    plan = make_plan(
+        belt,
+        playback_multiple=playback_multiple,
+    )
+    appearance = make_appearance(belt)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (conditions, *PLAN.weather_changes.options)
+        expected_conditions = (conditions, *plan.weather_changes.options)
     else:
         expected_conditions = (conditions, )
     ## the part in view may be narrower than the ring, but the air only feels the ring
     distortions = [
-        *cloud_conditions.describe_all_distortions(expected_conditions, domain=PLAN.domain),
-        *belt_types.describe_repetition(BELT),
+        *cloud_conditions.describe_all_distortions(expected_conditions, domain=plan.domain),
+        *belt_types.describe_repetition(belt),
     ]
     for distortion in distortions:
         manage_log.log_outcome(
@@ -90,33 +163,34 @@ def view_belt(
         )
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        domain=PLAN.domain,
+        domain=plan.domain,
     )
     with BackgroundClouds(
         conditions,
-        plan=PLAN,
+        plan=plan,
         is_random=changing_weather,
     ) as clouds:
         viewer = WeatherViewer(
             show_belts.make_belt_scene(
-                numpy.zeros(PLAN.domain.num_cells),
-                belt=BELT,
+                numpy.zeros(plan.domain.num_cells),
+                belt=belt,
                 time_s=0.0,
                 atmosphere=atmosphere,
-                appearance=APPEARANCE,
+                appearance=appearance,
             ),
             clouds=clouds,
+            plan=plan,
             make_scene_fn=lambda _frame: show_belts.make_belt_scene(
                 _frame.cloud_water_kg_per_kg,
-                belt=BELT,
+                belt=belt,
                 time_s=_frame.time_s,
                 atmosphere=_frame.atmosphere,
-                appearance=APPEARANCE,
+                appearance=appearance,
             ),
             camera=OrbitCamera(
-                ## far enough back to see the ice clouds, about 10 km up
+                ## far enough back to see the ice clouds, about 10 km up, however short the belt is
                 target=(0.0, 0.0, 5100.0),
-                distance=3.2 * BELT.view_domain.extents_m[0],
+                distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
                 azimuth=0.42,
                 elevation=0.12,
                 field_of_view=0.45,
@@ -124,9 +198,13 @@ def view_belt(
                 num_pixels_z=NUM_PIXELS_Z,
             ),
             show_camera_info=SHOW_CAMERA_INFO,
+            show_performance=show_performance,
             title=f"{cloud_type.replace('_', ' ')} on a belt",
         )
         viewer.run()
+    if show_performance:
+        for name, value in viewer.describe_performance().items():
+            manage_log.log_note(f"{name}: {value}")
     manage_log.log_outcome(
         "closed the window",
         status=manage_log.OutcomeStatus.SUCCESS,

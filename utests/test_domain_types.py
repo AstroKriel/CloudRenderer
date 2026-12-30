@@ -8,6 +8,7 @@
 import unittest
 
 ## local
+from cloud_renderer import domain_types
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -52,6 +53,45 @@ class TestDomain(unittest.TestCase):
                 extents_m=(3200.0, 4000.0),  # pyright: ignore[reportArgumentType]
                 num_cells=num_cells,
             )
+
+
+class TestResizeDomain(unittest.TestCase):
+
+    DOMAIN: Domain = Domain(
+        extents_m=(9600.0, 4800.0, 12_800.0),
+        num_cells=(96, 48, 128),
+    )
+
+    def test_nothing_changes_by_itself(
+        self,
+    ) -> None:
+        self.assertEqual(domain_types.resize_domain(self.DOMAIN), self.DOMAIN)
+
+    def test_wider_region_keeps_its_cells_and_shape(
+        self,
+    ) -> None:
+        domain = domain_types.resize_domain(self.DOMAIN, region_width_m=19_200.0)
+        self.assertEqual(domain.extents_m, (19_200.0, 9600.0, 12_800.0))
+        self.assertEqual(domain.num_cells, (192, 96, 128))
+
+    def test_smaller_cells_keep_the_region(
+        self,
+    ) -> None:
+        domain = domain_types.resize_domain(self.DOMAIN, cell_width_m=50.0)
+        self.assertEqual(domain.extents_m, self.DOMAIN.extents_m)
+        self.assertEqual(domain.num_cells, (192, 96, 256))
+
+    def test_height_need_not_be_a_whole_number_of_cells(
+        self,
+    ) -> None:
+        domain = domain_types.resize_domain(self.DOMAIN, cell_width_m=150.0)
+        self.assertEqual(domain.num_cells, (64, 32, 85))
+
+    def test_part_of_a_cell_is_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(ValueError, "the nearest widths that can are 9520 m and 9660 m"):
+            domain_types.resize_domain(self.DOMAIN, cell_width_m=140.0)
 
 
 ##

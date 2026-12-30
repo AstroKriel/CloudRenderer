@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import time
 from collections.abc import Callable
 from typing import TypeAlias
 
@@ -16,9 +17,14 @@ from hlidskjalf.scene_types import OrbitCamera, Scene
 from hlidskjalf.views import view_scenes
 
 ## local
-from cloud_renderer import cloud_conditions, shine_light
+from cloud_renderer import cloud_conditions, measure_growth, shine_light
 from cloud_renderer.cloud_conditions import CloudConditions
-from cloud_renderer.grow_in_background import BackgroundClouds, CloudFrame
+from cloud_renderer.grow_in_background import (
+    BackgroundClouds,
+    CloudFrame,
+    GrowthPlan,
+)
+from cloud_renderer.measure_growth import GrowthTimes
 
 ##
 ## === TYPE ALIASES
@@ -77,7 +83,7 @@ class WeatherViewer(view_scenes.SceneViewer):
     """
     A window on clouds that keep growing, where the number keys ask for other weather; the title says which weather it is.
 
-    `make_scene_fn` turns each frame of the clouds into what is drawn.
+    `make_scene_fn` turns each frame of the clouds into what is drawn. `plan` is the one that the clouds grow by, which `show_performance` compares their speed with.
     """
 
     def __init__(
@@ -85,10 +91,12 @@ class WeatherViewer(view_scenes.SceneViewer):
         scene: Scene,
         *,
         clouds: BackgroundClouds,
+        plan: GrowthPlan,
         make_scene_fn: MakeSceneFn,
         camera: OrbitCamera,
         title: str,
         show_camera_info: bool = False,
+        show_performance: bool = False,
     ) -> None:
         super().__init__(
             scene,
@@ -96,10 +104,12 @@ class WeatherViewer(view_scenes.SceneViewer):
             display_fn=shine_light.convert_to_colors,
             update_fn=self._take_scene,
             show_camera_info=show_camera_info,
+            show_performance=show_performance,
             title=title,
         )
         self._clouds: BackgroundClouds = clouds
         self._make_scene_fn: MakeSceneFn = make_scene_fn
+        self._growth_times: GrowthTimes = GrowthTimes(plan)
 
     def _take_scene(
         self,
@@ -107,11 +117,22 @@ class WeatherViewer(view_scenes.SceneViewer):
         frame = self._clouds.take_frame()
         if frame is None:
             return None
+        self._growth_times.add_frame(frame, arrival_s=time.perf_counter())
         title = describe_weather(frame)
         if title != self.title:
             self.title: str = title
             pygame.display.set_caption(title)
         return self._make_scene_fn(frame)
+
+    def describe_performance(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
+        self,
+    ) -> dict[str, str]:
+        """Write the size of the region, then how quickly its clouds are drawn and grow."""
+        return {
+            **measure_growth.describe_size(self._growth_times.plan),
+            **super().describe_performance(),
+            **self._growth_times.describe(drawing_time_s=self.picture_times.drawing_seconds),
+        }
 
     def handle_event(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
         self,

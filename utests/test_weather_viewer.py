@@ -18,7 +18,7 @@ from hlidskjalf.scene_types import OrbitCamera
 ## local
 from cloud_renderer import cloud_conditions, weather_viewer
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import CloudFrame
+from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
 from cloud_renderer.weather_viewer import WeatherViewer
 
 ##
@@ -32,6 +32,7 @@ def make_viewer(
     return WeatherViewer(
         mock.Mock(),
         clouds=clouds,
+        plan=GrowthPlan(),
         make_scene_fn=mock.Mock(),
         camera=OrbitCamera(
             target=(0.0, 0.0, 0.0),
@@ -62,6 +63,7 @@ def make_frame(
         ),
         conditions=cloud_conditions.SMALL_PUFFS,
         is_changing=is_changing,
+        growing_time_s=0.1,
     )
 
 
@@ -105,6 +107,24 @@ class TestWeatherViewer(unittest.TestCase):
             [_call.args[0] for _call in set_caption.call_args_list],
             ["changing to small puffs", "small puffs"],
         )
+
+    def test_performance_starts_with_the_size_of_the_region(
+        self,
+    ) -> None:
+        clouds = mock.Mock()
+        clouds.take_frame.return_value = make_frame(is_changing=False)
+        viewer = make_viewer(clouds)
+        self.assertEqual(list(viewer.describe_performance()), ["simulated air", "cell width", "cells"])
+        with mock.patch.object(pygame.display, "set_caption"):
+            for _ in range(2):
+                viewer.update_scene()
+        viewer.picture_times.add_picture(
+            num_pixels_x=4,
+            num_pixels_z=4,
+            start_seconds=0.0,
+            stop_seconds=0.2,
+        )
+        self.assertEqual(viewer.describe_performance()["growing time"], "100 ms per picture")
 
     def test_keys_are_described(
         self,
