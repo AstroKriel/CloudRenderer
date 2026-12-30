@@ -57,6 +57,8 @@ SLICE_AXES: plot_data.ArrayAxes = plot_data.ArrayAxes(
     axis0_bounds=StrictlyIncreasingBounds(-0.5e-3 * DOMAIN.extents_m[0], 0.5e-3 * DOMAIN.extents_m[0]),
     axis1_bounds=StrictlyIncreasingBounds(0.0, 1e-3 * DOMAIN.extents_m[2]),
 )
+## half the gap between the panels
+COLORBAR_GAP_PT: float = 5.0
 BOTH_SIGNS: add_color.PaletteConfig = add_color.DivergingPaletteConfig()
 WATER: add_color.PaletteConfig = add_color.SequentialPaletteConfig(palette_name="Blues")
 
@@ -99,14 +101,20 @@ def main() -> None:
         share_y_axis=True,
     )
     for panel, (label, values, palette_config, value_bounds) in zip(panel_grid[0], quantities, strict=True):
-        plot_data.plot_2d_array(
+        palette = plot_data.plot_2d_array(
             panel=panel,
             array_2d=values,
             array_axes=SLICE_AXES,
             colorbar_bounds=value_bounds,
             palette_config=palette_config,
-            colorbar_label=label,
+            add_colorbar=False,
+        )
+        add_color.add_colorbar(
+            panels=panel,
+            palette=palette,
+            label=label,
             colorbar_side=box_positions.Positions.Side.Top,
+            colorbar_gap_pt=COLORBAR_GAP_PT,
         )
         plot_data.plot_2d_contours(
             panel=panel,
