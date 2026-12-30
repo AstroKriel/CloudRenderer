@@ -72,6 +72,8 @@ def view_scene(
         conditions,
         domain=PLAN.domain,
     )
+    ## step back for clouds that can grow tall
+    view_height_m = max(4800.0, 0.8 * cloud_conditions.estimate_cloud_top(conditions))
     with BackgroundClouds(conditions, plan=PLAN) as clouds:
 
         def update_scene() -> MarchedCloudScene | None:
@@ -87,8 +89,8 @@ def view_scene(
                 atmosphere=atmosphere,
             ),
             camera=OrbitCamera(
-                target=(0.0, 0.0, 0.4 * PLAN.domain.extents_m[2]),
-                distance=1.6 * max(PLAN.domain.extents_m[:2]),
+                target=(0.0, 0.0, 0.4 * view_height_m),
+                distance=2.1 * view_height_m,
                 azimuth=0.3,
                 elevation=-0.25,
                 field_of_view=0.6,

@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import dataclasses
 from pathlib import Path
 
 ## third-party
@@ -35,7 +36,7 @@ NEUTRAL: make_atmospheres.Sounding = make_atmospheres.Sounding(
 
 class TestSteadyVortices:
     """
-    A row of vortices that turn against each other between the ground and the lid.
+    A row of vortices that turn against each other between the ground and the top.
 
     The pressure holds them in place for ever (Taylor and Green, 1937), so any change is an error.
     """
@@ -89,6 +90,11 @@ class TestSteadyVortices:
                 extents_m=(self.box_width, self.box_width / num_cells, self.box_width),
                 num_cells=(num_cells, 1, num_cells),
             ),
+        )
+        ## the exact answer is for air that is equally dense everywhere
+        atmosphere = dataclasses.replace(
+            atmosphere,
+            densities_kg_per_m3=numpy.ones(num_cells),
         )
         start_state = self._make_state(atmosphere)
         end_state = move_air.advance_until(

@@ -34,8 +34,8 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 
 BELT: Belt = Belt(
     view_domain=Domain(
-        extents_m=(9600.0, 4800.0, 4800.0),
-        num_cells=(96, 48, 48),
+        extents_m=(9600.0, 4800.0, 12_800.0),
+        num_cells=(96, 48, 128),
     ),
 )
 APPEARANCE: BeltAppearance = BeltAppearance(
@@ -109,10 +109,10 @@ def view_belt(
                 appearance=APPEARANCE,
             ),
             camera=OrbitCamera(
-                target=(0.0, 0.0, 700.0),
-                distance=1.9 * BELT.view_domain.extents_m[0],
+                target=(0.0, 0.0, 2500.0),
+                distance=2.3 * BELT.view_domain.extents_m[0],
                 azimuth=0.42,
-                elevation=0.4,
+                elevation=0.25,
                 field_of_view=0.45,
                 num_pixels_x=NUM_PIXELS_X,
                 num_pixels_z=NUM_PIXELS_Z,

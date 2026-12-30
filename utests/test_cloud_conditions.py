@@ -97,6 +97,33 @@ class TestCloudConditions(unittest.TestCase):
             compute_cloud_top(cloud_conditions.SMALL_PUFFS) + 500.0,
         )
 
+    def test_tallest_cloud_follows_from_the_weather(
+        self,
+    ) -> None:
+        """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
+        cloud_tops_m = [
+            cloud_conditions.estimate_cloud_top(_conditions) for _conditions in
+            (cloud_conditions.SMALL_PUFFS, cloud_conditions.HEAPS, cloud_conditions.TOWERS)
+        ]
+        self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
+        self.assertGreater(cloud_tops_m[1], cloud_tops_m[0] + 3000.0)
+        self.assertLess(cloud_tops_m[2], cloud_conditions.TOWERS.tropopause_height_m + 1000.0)
+
+    def test_stratosphere_is_as_cold_as_the_tropopause(
+        self,
+    ) -> None:
+        atmosphere = cloud_conditions.make_atmosphere(
+            cloud_conditions.HEAPS,
+            domain=Domain(
+                extents_m=(100.0, 100.0, 16_000.0),
+                num_cells=(1, 1, 160),
+            ),
+        )
+        temperatures_k = atmosphere.theta_k * atmosphere.exner
+        is_high = atmosphere.heights_m > cloud_conditions.HEAPS.tropopause_height_m
+        self.assertGreater(float(temperatures_k[0]), 290.0)
+        numpy.testing.assert_allclose(temperatures_k[is_high], temperatures_k[~is_high][-1], atol=0.5)
+
     def test_one_condition_can_be_changed(
         self,
     ) -> None:
@@ -139,11 +166,11 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         for extents_m, num_cells, expected_patterns in [
-            ((6400.0, 6400.0, 4800.0), (64, 64, 48), []),
-            ((3200.0, 3200.0, 4000.0), (32, 32, 80), []),
-            ((6400.0, 50.0, 4800.0), (64, 1, 48), []),
-            ((1600.0, 6400.0, 4800.0), (16, 64, 48), ["1600 m wide"]),
-            ((6400.0, 6400.0, 4800.0), (64, 64, 144), ["3.0 times"]),
+            ((6400.0, 6400.0, 9600.0), (64, 64, 96), []),
+            ((3200.0, 3200.0, 9600.0), (32, 32, 192), []),
+            ((6400.0, 50.0, 9600.0), (64, 1, 96), []),
+            ((1600.0, 6400.0, 9600.0), (16, 64, 96), ["1600 m wide"]),
+            ((6400.0, 6400.0, 9600.0), (64, 64, 288), ["3.0 times"]),
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
             with self.subTest(extents_m=extents_m, num_cells=num_cells):

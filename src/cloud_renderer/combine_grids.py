@@ -13,6 +13,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer.grid_types import AirArray
+from cloud_renderer.make_atmospheres import LayerDensities
 
 ## These are one-line sums that numpy could do too. Numpy uses one core, and makes a new grid for every step of a
 ## sum; a compiled loop uses all cores, and goes over the grid once.
@@ -162,8 +163,9 @@ def compute_net_outflow(
     y_faces: AirArray,
     z_faces: AirArray,
     cell_widths_m: Vector,
+    densities: LayerDensities,
 ) -> AirArray:
-    """Add up what leaves each cell through its six faces, per volume; the faces are laid out as in `Velocity`."""
+    """Add up the air that leaves each cell through its six faces, per air in the cell; the faces are laid out as in `Velocity`."""
     num_cells_x, num_cells_y, num_cells_z = x_faces.shape
     net_outflow = numpy.empty_like(x_faces)
     typed_width_x = x_faces.dtype.type(cell_widths_m[0])
@@ -176,10 +178,11 @@ def compute_net_outflow(
             for index_z in range(num_cells_z):
                 net_outflow[index_x, index_y, index_z] = (
                     (x_faces[right_x, index_y, index_z] - x_faces[index_x, index_y, index_z]) / typed_width_x
-                    +
-                    (y_faces[index_x, right_y, index_z] - y_faces[index_x, index_y, index_z]) / typed_width_y
-                    + (z_faces[index_x, index_y, index_z + 1] - z_faces[index_x, index_y, index_z]) /
-                    typed_width_z
+                    + (y_faces[index_x, right_y, index_z] - y_faces[index_x, index_y, index_z]) /
+                    typed_width_y + (
+                        densities.faces_kg_per_m3[index_z + 1] * z_faces[index_x, index_y, index_z + 1] -
+                        densities.faces_kg_per_m3[index_z] * z_faces[index_x, index_y, index_z]
+                    ) / (typed_width_z * densities.cells_kg_per_m3[index_z])
                 )
     return net_outflow
 

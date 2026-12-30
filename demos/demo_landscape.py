@@ -42,8 +42,8 @@ OUTPUT_DIR: Path = Path(__file__).parent
 NUM_PASSES: int = 4
 CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
 DOMAIN: Domain = Domain(
-    extents_m=(9600.0, 6400.0, 4800.0),
-    num_cells=(96, 64, 48),
+    extents_m=(9600.0, 6400.0, 9600.0),
+    num_cells=(96, 64, 96),
 )
 LANDSCAPE: Landscape = Landscape()
 ## how differently water, plants, rock, and slopes warm the air: 0 is not at all, and 1 is as on a sunny day without wind
@@ -55,10 +55,10 @@ EDGE_WIDTH_M: float = 600.0
 ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
 LIGHTING: Lighting = Lighting(horizon_color=(0.25, 0.45, 0.78))
 CAMERA: OrbitCamera = OrbitCamera(
-    target=(0.0, 0.0, 700.0),
-    distance=18500.0,
+    target=(0.0, 0.0, 2500.0),
+    distance=22_000.0,
     azimuth=0.42,
-    elevation=0.4,
+    elevation=0.25,
     field_of_view=0.45,
     num_pixels_x=960,
     num_pixels_z=600,

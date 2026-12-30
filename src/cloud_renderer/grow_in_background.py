@@ -68,8 +68,8 @@ class GrowthPlan:
     """
 
     domain: Domain = Domain(
-        extents_m=(6400.0, 6400.0, 4800.0),
-        num_cells=(64, 64, 48),
+        extents_m=(6400.0, 6400.0, 12_800.0),
+        num_cells=(64, 64, 128),
     )
     frame_time_s: float = 10.0
     speed_up: float = 60.0

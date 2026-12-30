@@ -25,9 +25,9 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## === GLOBAL PARAMS
 ##
 
-## more than a cloud holds, in kg per kg of air: lifting air from the ground up to a lid at 3 km condenses 4.6e-3.
+## more than a cloud holds, in kg per kg of air: the thickest cloud in 3 hours of `HEAPS` and of `TOWERS` had 5.8e-3.
 ## the most in the clouds of the moment would do too, but it jumps, and then the ends of the belt flicker
-MAX_CLOUD_WATER_KG_PER_KG: float = 5e-3
+MAX_CLOUD_WATER_KG_PER_KG: float = 7e-3
 
 ##
 ## === DATA TYPES

@@ -5,6 +5,8 @@
 ##
 
 ## stdlib
+import dataclasses
+import math
 from pathlib import Path
 
 ## third-party
@@ -44,7 +46,7 @@ class TestGravityWaves:
     """
     Air that is nudged in a stable atmosphere bobs up and down, like a cork.
 
-    For a standing wave in a box, the frequency is `N * k_x / |k|`, where `N^2 = gravity * d(theta_k)/dz / theta_k` says how stable the air is.
+    For a standing wave in a box, the frequency is `N * k_x / |k|`, where `N^2 = gravity * d(theta_k)/dz / theta_k` says how stable the air is. Where the density falls by a factor e over a height H, `|k|^2` gains a term `1 / (4 H^2)`, and the wave grows with height.
     """
 
     def __init__(
@@ -55,6 +57,8 @@ class TestGravityWaves:
         ## cells that are twice as tall as they are wide, cubes, and half as tall
         self.cell_counts_z: list[int] = [32, 64, 128]
         self.theta_gradient_k_per_m: float = 0.003  # K/m
+        ## real air thins out over about 8 km; a box this small only shows it if that goes much quicker
+        self.density_heights_m: list[float] = [math.inf, 400.0]
         self.start_speed: float = 1e-3
         self.max_relative_error: float = 0.01
 
@@ -62,6 +66,7 @@ class TestGravityWaves:
         self,
         *,
         num_cells_z: int,
+        density_height_m: float,
         frequency: float,
     ) -> tuple[list[float], list[float]]:
         """Follow the wave for one period; return the times, and the size of the wave in the vertical velocity."""
@@ -78,6 +83,10 @@ class TestGravityWaves:
             ),
             domain=domain,
         )
+        atmosphere = dataclasses.replace(
+            atmosphere,
+            densities_kg_per_m3=numpy.exp(-atmosphere.heights_m / density_height_m),
+        )
         x_corners, z_corners = numpy.meshgrid(
             numpy.linspace(0.0, box_width, self.num_cells_x + 1),
             numpy.linspace(0.0, box_width, num_cells_z + 1),
@@ -85,9 +94,17 @@ class TestGravityWaves:
         )
         stream_values = numpy.sin(2.0 * numpy.pi * x_corners / box_width) * numpy.sin(
             numpy.pi * z_corners / box_width,
-        )
-        x_faces = numpy.diff(stream_values, axis=1)[:-1, numpy.newaxis, :] / domain.cell_widths_m[2]
-        z_faces = -numpy.diff(stream_values, axis=0)[:, numpy.newaxis, :] / domain.cell_widths_m[0]
+        ) * numpy.exp(-0.5 * z_corners / density_height_m)
+        ## this is a flow of mass, so divide by the density to get the speed
+        densities = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
+        x_faces = numpy.diff(
+            stream_values,
+            axis=1,
+        )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / densities.cells_kg_per_m3
+        z_faces = -numpy.diff(
+            stream_values,
+            axis=0,
+        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / densities.faces_kg_per_m3
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
         state = AirState(
@@ -109,58 +126,93 @@ class TestGravityWaves:
                 end_time_s=float(end_time_s),
             )
             times.append(state.time_s)
-            overlap = float(numpy.sum(state.velocity_m_per_s.z_faces * z_faces))
-            wave_sizes.append(overlap / speed_scale / float(numpy.sum(z_faces**2)))
+            overlap = float(numpy.sum(densities.faces_kg_per_m3 * state.velocity_m_per_s.z_faces * z_faces))
+            wave_sizes.append(
+                overlap / speed_scale / float(numpy.sum(densities.faces_kg_per_m3 * z_faces**2))
+            )
         return times, wave_sizes
 
     def _save_figure(
         self,
         *,
-        histories: list[tuple[list[float], list[float]]],
-        frequency: float,
+        histories: list[list[tuple[list[float], list[float]]]],
+        frequencies: list[float],
     ) -> None:
         figure_path = Path(__file__).parent.parent / "figures" / "gravity_waves.png"
         figure_path.parent.mkdir(exist_ok=True)
-        fig, ax = mpl_plot.subplots()
-        exact_times = numpy.array(histories[0][0])
-        ax.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
-        for marker, num_cells_z, (times, wave_sizes) in zip("ox+", self.cell_counts_z, histories,
-                                                            strict=True):
-            ax.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
-        ax.set_xlabel("time (s)")
-        ax.set_ylabel("vertical velocity / start")
-        ax.legend()
+        fig, axs = mpl_plot.subplots(nrows=2, sharex=True, figsize=(6.4, 8.0))
+        for ax, density_height_m, frequency, histories_of_height in zip(
+                axs,
+                self.density_heights_m,
+                frequencies,
+                histories,
+                strict=True,
+        ):
+            exact_times = numpy.array(histories_of_height[0][0])
+            ax.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
+            for marker, num_cells_z, (times, wave_sizes) in zip(
+                    "ox+",
+                    self.cell_counts_z,
+                    histories_of_height,
+                    strict=True,
+            ):
+                ax.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
+            ax.set_title(f"density falls by a factor e over {density_height_m:.0f} m")
+            ax.set_ylabel("vertical velocity / start")
+        axs[0].legend()
+        axs[1].set_xlabel("time (s)")
         fig.savefig(figure_path, dpi=200)
         mpl_plot.close(fig)
+
+    def _compute_frequency(
+        self,
+        density_height_m: float,
+    ) -> float:
+        mean_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
+        stability = math.sqrt(make_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta)
+        ## the wave is one box wide and half a wave tall
+        wavenumber_x = 2.0 * math.pi / self.box_width
+        wavenumber_z = math.pi / self.box_width
+        wavenumber_squared = wavenumber_x**2 + wavenumber_z**2 + 0.25 / density_height_m**2
+        return stability * wavenumber_x / math.sqrt(wavenumber_squared)
 
     def run(
         self,
     ) -> None:
-        ## the wave is one box wide and half a wave tall, so k_z is half of k_x
-        mean_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
-        stability = numpy.sqrt(make_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta)
-        frequency = float(stability / numpy.sqrt(1.0 + 0.5**2))
+        frequencies = [
+            self._compute_frequency(_density_height_m) for _density_height_m in self.density_heights_m
+        ]
         histories = [
-            self._measure_history(
-                num_cells_z=_num_cells_z,
-                frequency=frequency,
-            ) for _num_cells_z in self.cell_counts_z
+            [
+                self._measure_history(
+                    num_cells_z=_num_cells_z,
+                    density_height_m=_density_height_m,
+                    frequency=_frequency,
+                ) for _num_cells_z in self.cell_counts_z
+            ] for _density_height_m, _frequency in zip(self.density_heights_m, frequencies, strict=True)
         ]
         self._save_figure(
             histories=histories,
-            frequency=frequency,
+            frequencies=frequencies,
         )
         failed: list[str] = []
-        for num_cells_z, (times, wave_sizes) in zip(self.cell_counts_z, histories, strict=True):
-            measured_frequency = measure_frequency(
-                times=times,
-                wave_sizes=wave_sizes,
-            )
-            relative_error = abs(measured_frequency / frequency - 1.0)
-            print(f"{num_cells_z} cells tall: relative error {relative_error:.1e}")
-            if relative_error >= self.max_relative_error:
-                failed.append(f"{num_cells_z} cells tall: {measured_frequency:.5f} 1/s")
-        assert not failed, f"expected a frequency of {frequency:.5f} 1/s; got {failed}"
+        for density_height_m, frequency, histories_of_height in zip(
+                self.density_heights_m,
+                frequencies,
+                histories,
+                strict=True,
+        ):
+            for num_cells_z, (times, wave_sizes) in zip(self.cell_counts_z, histories_of_height, strict=True):
+                measured_frequency = measure_frequency(
+                    times=times,
+                    wave_sizes=wave_sizes,
+                )
+                relative_error = abs(measured_frequency / frequency - 1.0)
+                name = f"density height {density_height_m:.0f} m, {num_cells_z} cells tall"
+                print(f"{name}: relative error {relative_error:.1e}")
+                if relative_error >= self.max_relative_error:
+                    failed.append(f"{name}: {measured_frequency:.5f} 1/s instead of {frequency:.5f} 1/s")
+        assert not failed, f"wrong frequencies: {failed}"
 
 
 ##

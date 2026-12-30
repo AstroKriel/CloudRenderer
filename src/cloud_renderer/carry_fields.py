@@ -13,6 +13,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer.grid_types import AirArray
+from cloud_renderer.make_atmospheres import LayerDensities
 
 ##
 ## === FLUXES
@@ -61,11 +62,12 @@ def compute_carrying_rates(
     face_velocities_y: AirArray,
     face_velocities_z: AirArray,
     cell_widths_m: Vector,
+    densities: LayerDensities,
 ) -> AirArray:
     """
     Compute how fast each cell gains or loses a quantity that the flow carries along.
 
-    What leaves one cell enters the next, so the total is conserved to rounding error. Face `i` is on the lower side of cell `i`. The sides are periodic; the vertical faces include the top one, so there is one more of them than there are cells.
+    What leaves one cell enters the next, so the total over all of the air is conserved to rounding error. `values` is an amount per kg of air, and the same flow carries more air where that is denser. Face `i` is on the lower side of cell `i`. The sides are periodic; the vertical faces include the top one, so there is one more of them than there are cells.
     """
     num_cells_x, num_cells_y, num_cells_z = values.shape
     rates = numpy.empty_like(values)
@@ -100,8 +102,8 @@ def compute_carrying_rates(
                     face_velocities_y[index_x, index_y, index_z],
                     (values[index_x, left_yy, index_z], near_left, value, near_right),
                 )
-                ## there is nothing beyond the ground and the lid, so repeat the last cell
-                flux_above = _compute_flux(
+                ## there is nothing beyond the ground and the top, so repeat the last cell
+                flux_above = densities.faces_kg_per_m3[index_z + 1] * _compute_flux(
                     face_velocities_z[index_x, index_y, index_z + 1],
                     (
                         values[index_x, index_y, max(index_z - 1, 0)],
@@ -112,7 +114,7 @@ def compute_carrying_rates(
                 )
                 rates[index_x, index_y, index_z] = -(
                     net_outflow_x / typed_width_x + net_outflow_y / typed_width_y +
-                    (flux_above - flux_below) / typed_width_z
+                    (flux_above - flux_below) / (typed_width_z * densities.cells_kg_per_m3[index_z])
                 )
                 flux_below = flux_above
     return rates

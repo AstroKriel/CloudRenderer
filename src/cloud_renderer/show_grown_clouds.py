@@ -14,7 +14,6 @@ import numpy
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import make_atmospheres
 from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
@@ -133,10 +132,6 @@ def make_cloud(
 
     A droplet much larger than the wavelength removes twice the light that falls on it: half is hit, and half bends around the edge. Adding that up over all droplets gives `3/2 * water per volume / (density of water * radius)`.
     """
-    temperatures_k = atmosphere.theta_k * atmosphere.exner
-    air_densities_kg_per_m3 = atmosphere.pressure_pa / (
-        make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperatures_k
-    )
     visible_water_kg_per_kg = numpy.where(
         cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG, cloud_water_kg_per_kg, 0.0
     )
@@ -147,7 +142,7 @@ def make_cloud(
             upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
         )
     return Cloud(
-        extinctions_per_m=1.5 * visible_water_kg_per_kg * air_densities_kg_per_m3 /
+        extinctions_per_m=1.5 * visible_water_kg_per_kg * atmosphere.densities_kg_per_m3 /
         (WATER_DENSITY_KG_PER_M3 * droplet_radius_m),
         box=box,
     )
