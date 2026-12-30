@@ -2,10 +2,10 @@
 """
 Show why clouds are white, and how to render that quickly: shape a cloud from random noise, and render it with two methods, one per row of the figure.
 
-- Path tracing follows random paths of light. Its parameter is the most times that light may scatter: once leaves the cloud almost black, and many times turn it white. The answer is right, but each picture needs many paths per pixel (`NUM_PATHS`), or it is noisy.
-- The approximation marches along each ray once, and stands in for light that scatters many times with a sum of weaker and softer copies of the light that scatters once (Wrenninge, Kulla, and Lundqvist, 2013). Its parameter is the number of copies, called octaves. More of them brighten the cloud until it stops changing, at about 16. It is then as bright as the path-traced one on average, but shaded differently. Light from the sky is added in every frame, which is why one octave looks blue.
+- Path traced: follow random paths of light. Its parameter is the most times that light may scatter: once leaves the cloud almost black, and many times turn it white. The answer is right, but each picture needs many paths per pixel (`NUM_PATHS`), or it is noisy.
+- Summed octaves: march along each ray once, and add up several versions, called octaves, of the light that scatters once. Every octave is the same calculation of a single scattering, but for each next one the cloud lets more of the light in, the droplets spread it more evenly, and it counts for less. No octave stands for a number of scatterings. This approximates light that scatters many times, as in Wrenninge, Kulla & Lundqvist (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518. Its parameter is the number of octaves. More of them brighten the cloud until it stops changing, at about 16. It is then as bright as the path-traced one on average, but shaded differently. Light from the sky is added in every frame, which is why one octave looks blue.
 
-Each frame shows how long it took to render, without the time to prepare the cloud. The time for path tracing grows with `NUM_PATHS`: 100 here, and 400 in `gallery/`.
+Each frame shows how long it took to render, without the time to prepare the cloud. The time for path tracing grows with `NUM_PATHS`: 100 here, and 256 in `gallery/`.
 
 Add numbers to `SCATTERING_COUNTS` or `OCTAVE_COUNTS` to add frames. Run it with `uv run demos/demo_rendered_noise.py`; the figure is saved next to it. It takes one or two minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about ten minutes.
 """
@@ -49,20 +49,22 @@ SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 ## path tracing: the most times that light may scatter; each number adds a frame to the first row
 SCATTERING_COUNTS: tuple[int, ...] = (1, 10, 1000)
-## the approximation: how many copies of the light that scatters once are summed; each number adds a frame to
-## the second row
+## summed octaves: how many versions of the light that scatters once are summed; each number adds a frame to the
+## second row
 OCTAVE_COUNTS: tuple[int, ...] = (1, 4, 16)
-NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
+NUM_PIXELS_X: int = 800 if SAVE_TO_GALLERY else 480
 ## random paths per pixel; the Monte Carlo noise falls as one over the square root of this
-NUM_PATHS: int = 400 if SAVE_TO_GALLERY else 100
-## rays per pixel for the approximation, which has no such noise; they only smooth the edges
+NUM_PATHS: int = 256 if SAVE_TO_GALLERY else 100
+## rays per pixel for the summed octaves, which have no such noise; they only smooth the edges
 NUM_MARCHES: int = 4
 NUM_PIXELS_Z: int = 3 * NUM_PIXELS_X // 4
 ## a thin white gap shows that the frames are separate; they fill the rest of the figure
 PANEL_GAP_PT: float = 4.0
 CM_PER_PT: float = 2.54 / 72.0
 LABEL_SIZE_PT: float = 11.0
+## wider than a page, so that the labels take up little of each frame
 LAYOUT: style_figure.FigureLayout = style_figure.FigureLayout(
+    figure_width=style_figure.FigureWidth(max_width_cm=26.0),
     figure_padding=style_figure.FigurePadding(
         left_pt=0.0,
         right_pt=0.0,
@@ -107,7 +109,7 @@ def draw_frame(
     num_passes: int,
 ) -> None:
     """Render a frame and draw it on a panel, with its label at the top and its render time at the bottom."""
-    manage_log.log_task(f"rendering the cloud: {', '.join(label.splitlines())}")
+    manage_log.log_task(f"rendering the cloud: {label}")
     colors, render_time_s = render_frame(
         scene=scene,
         camera=camera,
@@ -144,8 +146,8 @@ def main() -> None:
         seed=3,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 1300.0),  # above the middle of the cloud, to leave room for the labels
-        distance=4800.0,
+        target=(0.0, 0.0, 1200.0),  # above the middle of the cloud, to leave room for the labels
+        distance=4200.0,
         azimuth=0.3,
         elevation=-0.25,
         field_of_view=0.45,
@@ -168,7 +170,7 @@ def main() -> None:
     for panel, max_scatterings in zip(panel_grid[0], SCATTERING_COUNTS, strict=False):
         draw_frame(
             panel=panel,
-            label=f"path tracing\nmax scatterings: {max_scatterings}",
+            label="path traced: 1 scattering" if max_scatterings == 1 else f"path traced: up to {max_scatterings} scatterings",
             scene=traced_cloud.TracedCloudScene(
                 cloud,
                 max_scatterings=max_scatterings,
@@ -179,7 +181,7 @@ def main() -> None:
     for panel, num_octaves in zip(panel_grid[1], OCTAVE_COUNTS, strict=False):
         draw_frame(
             panel=panel,
-            label=f"approximation\noctaves: {num_octaves}",
+            label=f"summed octaves: {num_octaves}",
             scene=marched_cloud.MarchedCloudScene(
                 cloud,
                 num_octaves=num_octaves,

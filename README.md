@@ -34,11 +34,13 @@ uv sync
 
 | Demo | What it shows | Time |
 |---|---|---|
-| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing against a much quicker approximation, for different numbers of scatterings and octaves | 1 to 2 minutes |
+| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | 1 to 2 minutes |
 | `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
 | `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | a few minutes |
 
 Each saves its figure in `demos/`.
+
+Summed octaves are not path tracings with different numbers of scatterings. Every octave is the same calculation of a single scattering, but for each next one the cloud lets more of the light in, the droplets spread it more evenly, and it counts for less (Wrenninge, Kulla & Lundqvist 2013).
 
 ### Watching clouds form
 
@@ -157,6 +159,12 @@ CloudRenderer/
 ├── utests/  # unit tests
 └── vtests/  # validation tests
 ```
+
+---
+
+## References
+
+- Wrenninge, M., Kulla, C. & Lundqvist, V. (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518: the summed octaves in `marched_cloud`, which approximate light that scatters many times.
 
 ---
 
