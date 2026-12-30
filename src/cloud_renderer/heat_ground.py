@@ -90,7 +90,8 @@ class GroundType:
 
 ## the Bowen ratios of plants are averages or typical values by day in summer, from the 27 sites of
 ## Wilson et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989; that of lakes is within the 0.04 to 0.69
-## of the 45 lakes of Woolway et al. (2018), Limnol. Oceanogr. 63, 2436; and that of rock is what dry land in Tibet has.
+## of the 45 lakes of Woolway et al. (2018), Limnol. Oceanogr. 63, 2436; and that of rock, which has no typical value,
+## is within the 2.73 to 3.11 of the driest land in Tibet, from Deng et al. (2024), Agric. For. Meteorol. 356, 110186.
 ## The energy shares are rough guesses: forest is darker than grass, rock is brighter and hotter, and a lake stores most
 ## of the energy
 WATER: GroundType = GroundType(
