@@ -44,8 +44,8 @@ OUTPUT_DIR: Path = Path(__file__).parent
 CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
 BELT: Belt = Belt(
     view_domain=Domain(
-        extents_m=(12_800.0, 6400.0, 9600.0),
-        num_cells=(128, 64, 96),
+        extents_m=(12_800.0, 6400.0, 12_800.0),
+        num_cells=(128, 64, 128),
     ),
 )
 APPEARANCE: BeltAppearance = BeltAppearance(
@@ -65,13 +65,14 @@ NUM_FRAMES: int = 90
 PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PASSES: int = 2
 CAMERA: OrbitCamera = OrbitCamera(
-    target=(0.0, 0.0, 2500.0),
-    distance=26_000.0,
+    ## far enough back to see the ice clouds, about 10 km up
+    target=(0.0, 0.0, 5100.0),
+    distance=33_000.0,
     azimuth=0.42,
-    elevation=0.25,
+    elevation=0.12,
     field_of_view=0.45,
     num_pixels_x=640,
-    num_pixels_z=360,
+    num_pixels_z=560,
 )
 
 ##

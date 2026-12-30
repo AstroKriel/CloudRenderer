@@ -116,6 +116,7 @@ def _grow_forever(
         seed=int.from_bytes(os.urandom(4)),
     )
     has_started = False
+    is_low = atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
         if plan.land_heating is not None and has_new_land:
@@ -137,9 +138,9 @@ def _grow_forever(
             total_water_kg_per_kg=state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
-        ## hurry through the clear sky before the first cloud
+        ## hurry through the time before the ground has made its first cloud
         has_started = has_started or float(
-            numpy.max(cloud_water_kg_per_kg)
+            numpy.max(cloud_water_kg_per_kg[:, :, is_low])
         ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue

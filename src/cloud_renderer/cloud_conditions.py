@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 ## third-party
 import numpy
+from scipy import ndimage as scipy_ndimage
 
 ## personal
 from hlidskjalf.scene_types import FloatArray
@@ -33,6 +34,48 @@ from cloud_renderer.start_bubbles import Bubble
 
 
 @dataclass(frozen=True)
+class HighLayer:
+    """
+    Moist air high up, such as drifts in ahead of a front, where thin clouds of ice can form.
+
+    Fields
+    ---
+    - `bottom_height_m`, `top_height_m`:
+        In m.
+
+    - `humidity`:
+        The average relative humidity next to ice, where 1 is just enough for cloud. The air is uneven, so some of it makes cloud below 1 as well.
+
+    - `humidity_unevenness`:
+        By which part of itself the water typically differs from place to place at the start.
+
+    - `theta_gradient_k_per_m`:
+        How quickly potential temperature rises with height, in K/m. Clouds need a small value to turn over.
+
+    - `wind_shear_per_s`:
+        How much faster the wind along x blows for each metre of height, in 1/s, from `SHEAR_ROOM_M` below the layer up to its top. It pulls falling ice into streaks.
+    """
+
+    bottom_height_m: float = 9600.0
+    top_height_m: float = 10_600.0
+    humidity: float = 1.02
+    humidity_unevenness: float = 0.08
+    theta_gradient_k_per_m: float = 1.0e-3
+    wind_shear_per_s: float = 3.0e-3
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if not 0.0 < self.bottom_height_m < self.top_height_m:
+            raise ValueError(
+                "`bottom_height_m` must be above 0 and below `top_height_m`;"
+                f" got {self.bottom_height_m} and {self.top_height_m}.",
+            )
+        if not 0.0 <= self.humidity <= 1.5:
+            raise ValueError(f"`humidity` must be from 0 to 1.5; got {self.humidity}.")
+
+
+@dataclass(frozen=True)
 class CloudConditions:
     """
     The physical conditions that a cloud grows in; what kind of cloud appears follows from them.
@@ -51,10 +94,13 @@ class CloudConditions:
         How quickly potential temperature rises with height above the mixed layer, in K/m. This is the stability of the air. Condensing warms rising cloud by just under 0.006 K/m, and by less where dry air mixes in. With a much smaller gradient, the cloud stays warmer than its surroundings and shoots up; with a larger one, it soon stops.
 
     - `humidity`:
-        The relative humidity above the mixed layer, from 0 to 1. Dry air evaporates the edges of a cloud as it mixes in.
+        The relative humidity from the mixed layer to the tropopause, from 0 to 1, next to droplets or ice, whichever the cold allows. Dry air evaporates the edges of a cloud as it mixes in.
 
     - `tropopause_height_m`:
         Where it stops getting colder with height, in m; the stratosphere begins there. On Earth it is 8 to 18 km up, and only the strongest storms reach it.
+
+    - `high_layer`:
+        Moist air high up, which makes thin clouds of ice; `None` leaves them out.
 
     - `wind_shear_per_s`:
         How much faster the wind along x blows for each metre of height, in 1/s. The view moves with the average wind.
@@ -75,6 +121,7 @@ class CloudConditions:
     theta_gradient_k_per_m: float = 4.5e-3
     humidity: float = 0.8
     tropopause_height_m: float = 11_000.0
+    high_layer: HighLayer | None = HighLayer()
     wind_shear_per_s: float = 0.0
     surface_pressure_pa: float = 101_500.0
     ground_heating_w_per_m2: float = 120.0
@@ -124,6 +171,14 @@ CLOUD_TYPES: dict[str, CloudConditions] = {
 ##
 
 THETA_UNEVENNESS_K: float = 0.1
+## the stratosphere is very dry, because water freezes out of the air on its way there
+STRATOSPHERE_HUMIDITY: float = 0.05
+## how wide the damper and warmer patches in the high layer are: the standard deviation of their blurring, in m
+HIGH_PATCH_WIDTH_M: float = 300.0
+HIGH_THETA_UNEVENNESS_K: float = 0.15
+## the high layer fades in and out over this distance
+HIGH_EDGE_M: float = 300.0
+SHEAR_ROOM_M: float = 2600.0
 ## for the estimate of the tallest clouds: how much warmer than the mixed layer they start, and which part of them is
 ## replaced by the air around them per metre. Few clouds mix as little as this; the clouds of every type stayed below
 ## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
@@ -164,18 +219,25 @@ def estimate_cloud_top(
     )
     theta_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    lump_theta_k = conditions.surface_theta_k + LIFT_THETA_K
-    lump_water_kg_per_kg = conditions.surface_water_kg_per_kg
+    layer_theta_k = conditions.surface_theta_k + LIFT_THETA_K
+    layer_water_kg_per_kg = conditions.surface_water_kg_per_kg
     for index_z, mixing_fraction in enumerate(mixing_fractions):
-        lump_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - lump_theta_k)
-        lump_water_kg_per_kg += mixing_fraction * (
-            atmosphere.total_water_kg_per_kg[index_z] - lump_water_kg_per_kg
+        layer_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - layer_theta_k)
+        layer_water_kg_per_kg += mixing_fraction * (
+            atmosphere.total_water_kg_per_kg[index_z] - layer_water_kg_per_kg
         )
-        theta_k[index_z] = lump_theta_k
-        total_water_kg_per_kg[index_z] = lump_water_kg_per_kg
+        theta_k[index_z] = layer_theta_k
+        total_water_kg_per_kg[index_z] = layer_water_kg_per_kg
+    lump_theta_k = theta_k[numpy.newaxis, numpy.newaxis, :]
+    lump_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
     buoyancy = condense_water.compute_buoyancy(
-        liquid_theta_k=theta_k[numpy.newaxis, numpy.newaxis, :],
-        total_water_kg_per_kg=total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
+        liquid_theta_k=lump_theta_k,
+        total_water_kg_per_kg=lump_water_kg_per_kg,
+        cloud_water_kg_per_kg=condense_water.compute_cloud_water(
+            liquid_theta_k=lump_theta_k,
+            total_water_kg_per_kg=lump_water_kg_per_kg,
+            atmosphere=atmosphere,
+        ),
         atmosphere=atmosphere,
     )[0, 0]
     return float(numpy.max(atmosphere.heights_m[buoyancy > 0.0], initial=0.0))
@@ -255,6 +317,16 @@ def _compute_theta(
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - conditions.mixed_depth_m, 0.0)
     theta_k = conditions.surface_theta_k + conditions.theta_gradient_k_per_m * heights_above_mixed
+    high_layer = conditions.high_layer
+    if high_layer is not None:
+        ## more stable air just above makes up for the layer itself, so that it leaves no trace further up
+        depth_m = high_layer.top_height_m - high_layer.bottom_height_m
+        missing_theta_k = (conditions.theta_gradient_k_per_m - high_layer.theta_gradient_k_per_m) * depth_m
+        theta_k -= numpy.interp(
+            heights_m,
+            (high_layer.bottom_height_m, high_layer.top_height_m, high_layer.top_height_m + HIGH_EDGE_M),
+            (0.0, missing_theta_k, 0.0),
+        )
     is_high = heights_m > conditions.tropopause_height_m
     if numpy.any(is_high):
         theta_k[is_high] = _compute_stratosphere_theta(
@@ -297,12 +369,18 @@ def make_atmosphere(
             )
         ],
     )
+    humidities = _compute_humidities(
+        conditions=conditions,
+        heights_m=heights_m,
+    )
     total_water_kg_per_kg = numpy.where(
         heights_m < conditions.mixed_depth_m,
         conditions.surface_water_kg_per_kg,
-        numpy.minimum(conditions.humidity * saturation_water_kg_per_kg, conditions.surface_water_kg_per_kg),
+        numpy.minimum(humidities * saturation_water_kg_per_kg, conditions.surface_water_kg_per_kg),
     )
-    is_cloudy = bool(numpy.any(total_water_kg_per_kg >= saturation_water_kg_per_kg))
+    ## the high layer is allowed to be
+    is_mixed = heights_m < conditions.mixed_depth_m
+    is_cloudy = bool(numpy.any(is_mixed & (total_water_kg_per_kg >= saturation_water_kg_per_kg)))
     if is_cloudy:
         raise ValueError(
             "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_depth_m`,"
@@ -316,12 +394,52 @@ def make_atmosphere(
     )
 
 
+def _compute_high_weights(
+    high_layer: HighLayer,
+    *,
+    heights_m: FloatArray,
+) -> FloatArray:
+    """Compute how much each layer of cells belongs to the high layer, from 0 to 1."""
+    return numpy.clip(
+        numpy.minimum(
+            heights_m - high_layer.bottom_height_m + HIGH_EDGE_M,
+            high_layer.top_height_m - heights_m,
+        ) / HIGH_EDGE_M,
+        0.0,
+        1.0,
+    )
+
+
+def _compute_humidities(
+    *,
+    conditions: CloudConditions,
+    heights_m: FloatArray,
+) -> FloatArray:
+    humidities = numpy.where(
+        heights_m < conditions.tropopause_height_m,
+        conditions.humidity,
+        STRATOSPHERE_HUMIDITY,
+    )
+    if conditions.high_layer is None:
+        return humidities
+    high_weights = _compute_high_weights(conditions.high_layer, heights_m=heights_m)
+    return humidities + high_weights * (conditions.high_layer.humidity - humidities)
+
+
 def _compute_mean_wind(
     *,
     conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
-    return conditions.wind_shear_per_s * (heights_m - numpy.mean(heights_m))
+    wind_m_per_s = conditions.wind_shear_per_s * (heights_m - numpy.mean(heights_m))
+    high_layer = conditions.high_layer
+    if high_layer is None:
+        return wind_m_per_s
+    ## keep the wind lower down as it is, so that the clouds there stay above the same land
+    shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
+    return wind_m_per_s + high_layer.wind_shear_per_s * (
+        numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m
+    )
 
 
 def make_drive(
@@ -373,6 +491,24 @@ def start_air(
     ).convert_to(AIR_NUMBER_TYPE)
 
 
+def _make_patches(
+    domain: Domain,
+    *,
+    random_generator: numpy.random.Generator,
+) -> FloatArray:
+    """Make smooth random patches across the region, around 0, with a standard deviation of 1 if there is room for them."""
+    patches = numpy.asarray(
+        scipy_ndimage.gaussian_filter(
+            random_generator.normal(size=domain.num_cells[:2]),
+            sigma=[HIGH_PATCH_WIDTH_M / _cell_width_m for _cell_width_m in domain.cell_widths_m[:2]],
+            mode="wrap",
+        ),
+        dtype=numpy.float64,
+    )
+    spread = float(numpy.std(patches))
+    return patches / spread if spread > 0.0 else patches
+
+
 def start_uneven_air(
     conditions: CloudConditions,
     *,
@@ -382,7 +518,7 @@ def start_uneven_air(
     """
     Set the wind blowing, with no bubble; the mixed layer is only slightly uneven from cell to cell.
 
-    Heat from the ground needs some unevenness to grow from. Perfectly even air would warm evenly, and never rise.
+    Heat from the ground needs some unevenness to grow from. Perfectly even air would warm evenly, and never rise. The high layer starts with damper and drier patches, some of which are cloudy.
     """
     num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)
@@ -391,6 +527,16 @@ def start_uneven_air(
         THETA_UNEVENNESS_K * random_generator.normal(size=num_cells),
         0.0,
     )
+    total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
+    if conditions.high_layer is not None:
+        patches = _make_patches(
+            atmosphere.domain,
+            random_generator=random_generator,
+        )[:, :, numpy.newaxis] * _compute_high_weights(
+            conditions.high_layer, heights_m=atmosphere.heights_m
+        )
+        theta_changes_k += HIGH_THETA_UNEVENNESS_K * patches
+        total_water_kg_per_kg *= numpy.maximum(1.0 + conditions.high_layer.humidity_unevenness * patches, 0.0)
     wind_m_per_s = _compute_mean_wind(
         conditions=conditions,
         heights_m=atmosphere.heights_m,
@@ -402,7 +548,7 @@ def start_uneven_air(
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
         liquid_theta_k=atmosphere.theta_k + theta_changes_k,
-        total_water_kg_per_kg=numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy(),
+        total_water_kg_per_kg=total_water_kg_per_kg,
         time_s=0.0,
     ).convert_to(AIR_NUMBER_TYPE)
 

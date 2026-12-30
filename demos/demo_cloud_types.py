@@ -39,8 +39,8 @@ from cloud_renderer.domain_types import Domain
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 DOMAIN: Domain = Domain(
-    extents_m=(6400.0, 6400.0, 11_200.0),
-    num_cells=(100, 100, 175) if SAVE_TO_GALLERY else (64, 64, 112),
+    extents_m=(6400.0, 6400.0, 12_800.0),
+    num_cells=(100, 100, 200) if SAVE_TO_GALLERY else (64, 64, 128),
 )
 ## the type that README.md shows
 GALLERY_TYPE: str = "small_puffs"

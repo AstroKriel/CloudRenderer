@@ -19,6 +19,7 @@ from cloud_renderer import (
     combine_grids,
     condense_water,
     drive_air,
+    drop_ice,
     make_atmospheres,
     remove_divergence,
 )
@@ -132,11 +133,17 @@ def _take_euler_step(
         atmosphere.densities_kg_per_m3.astype(state.liquid_theta_k.dtype),
     )
     velocity_m_per_s = state.velocity_m_per_s
+    cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+        liquid_theta_k=state.liquid_theta_k,
+        total_water_kg_per_kg=state.total_water_kg_per_kg,
+        atmosphere=atmosphere,
+    )
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
             liquid_theta_k=state.liquid_theta_k,
             total_water_kg_per_kg=state.total_water_kg_per_kg,
+            cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             atmosphere=atmosphere,
         ),
         cell_widths_m=cell_widths_m,
@@ -152,6 +159,12 @@ def _take_euler_step(
             densities=densities,
         ) for _values in (state.liquid_theta_k, state.total_water_kg_per_kg)
     ]
+    falling_rates = drop_ice.compute_falling_rates(
+        liquid_theta_k=state.liquid_theta_k,
+        cloud_water_kg_per_kg=cloud_water_kg_per_kg,
+        atmosphere=atmosphere,
+        densities=densities,
+    )
     return AirState(
         velocity_m_per_s=remove_divergence.remove_divergence(
             Velocity(
@@ -176,12 +189,12 @@ def _take_euler_step(
         ),
         liquid_theta_k=combine_grids.apply_rates(
             state.liquid_theta_k,
-            rates=scalar_rates[0],
+            rates=scalar_rates[0] + falling_rates[0],
             time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
             state.total_water_kg_per_kg,
-            rates=scalar_rates[1],
+            rates=scalar_rates[1] + falling_rates[1],
             time_step_s=time_step_s,
         ),
         time_s=state.time_s + time_step_s,

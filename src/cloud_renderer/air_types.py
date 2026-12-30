@@ -80,10 +80,10 @@ class AirState:
     Fields
     ---
     - `liquid_theta_k`:
-        The temperature, in K, that the air would have if it were brought to a pressure of 1000 hPa and all its liquid were evaporated. Moving up or down and condensing water both leave it alone.
+        The temperature, in K, that the air would have if it were brought to a pressure of 1000 hPa and all its cloud were evaporated. Moving up or down and condensing water both leave it alone.
 
     - `total_water_kg_per_kg`:
-        Vapour and liquid together, in kg per kg of air. Condensing leaves it alone too.
+        Vapour, droplets, and ice together, in kg per kg of air. Condensing leaves it alone too. Only falling ice changes both.
 
     - `time_s`:
         In seconds.
