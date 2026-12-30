@@ -50,7 +50,7 @@ class TestSteadyVortices:
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
-    def _make_state(
+    def _make_air_state(
         self,
         atmosphere: Atmosphere,
     ) -> AirState:
@@ -96,13 +96,13 @@ class TestSteadyVortices:
             atmosphere,
             densities_kg_per_m3=numpy.ones(num_cells),
         )
-        start_state = self._make_state(atmosphere)
-        end_state = move_air.advance_until(
-            start_state,
+        start_air_state = self._make_air_state(atmosphere)
+        end_air_state = move_air.advance_until(
+            start_air_state,
             atmosphere=atmosphere,
             end_time_s=self.end_time_s,
         )
-        velocity_change = end_state.velocity_m_per_s.x_faces - start_state.velocity_m_per_s.x_faces
+        velocity_change = end_air_state.velocity_m_per_s.x_faces - start_air_state.velocity_m_per_s.x_faces
         return float(numpy.mean(numpy.abs(velocity_change))) / self.max_speed
 
     def _save_figure(

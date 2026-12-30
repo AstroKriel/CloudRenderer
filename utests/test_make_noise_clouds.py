@@ -76,7 +76,7 @@ class TestNoiseClouds(unittest.TestCase):
             cell_width_m=60.0,
             seed=3,
         )
-        grids = prepare_grids.make_cloud_grids(cloud)
+        cloud_grids = prepare_grids.make_cloud_grids(cloud)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(cloud.box.lower_corner, cloud.box.upper_corner, size=(3000, 3))
         directions = random_generator.normal(size=(3000, 3))
@@ -87,13 +87,14 @@ class TestNoiseClouds(unittest.TestCase):
         )
         num_jumps = 0
         for point, direction in zip(points, directions, strict=True):
-            clear_distance = prepare_grids.get_clear_distance(tuple(point), grids)
+            clear_distance = prepare_grids.get_clear_distance(tuple(point), cloud_grids)
             for fraction in [0.0, 0.5, 1.0]:
                 passed_point = tuple(point + fraction * clear_distance * direction)
-                if clear_distance > 0.0 and prepare_grids.get_clear_distance(passed_point, grids) >= 0.0:
+                if clear_distance > 0.0 and prepare_grids.get_clear_distance(passed_point,
+                                                                             cloud_grids) >= 0.0:
                     num_jumps += 1
                     extinction = prepare_grids.interpolate_at_point(
-                        grids.extinctions_per_m, passed_point, grids
+                        cloud_grids.extinctions_per_m, passed_point, cloud_grids
                     )
                     self.assertEqual(extinction, 0.0)
         self.assertGreater(num_jumps, 1000)

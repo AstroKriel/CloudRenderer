@@ -62,7 +62,7 @@ def compute_carrying_rates(
     face_velocities_y: AirArray,
     face_velocities_z: AirArray,
     cell_widths_m: Vector,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> AirArray:
     """
     Compute how fast each cell gains or loses a quantity that the flow carries along.
@@ -103,7 +103,7 @@ def compute_carrying_rates(
                     (values[index_x, left_yy, index_z], near_left, value, near_right),
                 )
                 ## there is nothing beyond the ground and the top, so repeat the last cell
-                flux_above = densities.faces_kg_per_m3[index_z + 1] * _compute_flux(
+                flux_above = layer_densities.faces_kg_per_m3[index_z + 1] * _compute_flux(
                     face_velocities_z[index_x, index_y, index_z + 1],
                     (
                         values[index_x, index_y, max(index_z - 1, 0)],
@@ -114,7 +114,7 @@ def compute_carrying_rates(
                 )
                 rates[index_x, index_y, index_z] = -(
                     net_outflow_x / typed_width_x + net_outflow_y / typed_width_y +
-                    (flux_above - flux_below) / (typed_width_z * densities.cells_kg_per_m3[index_z])
+                    (flux_above - flux_below) / (typed_width_z * layer_densities.cells_kg_per_m3[index_z])
                 )
                 flux_below = flux_above
     return rates

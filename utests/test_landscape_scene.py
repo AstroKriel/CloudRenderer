@@ -142,7 +142,7 @@ class TestLightFractions(unittest.TestCase):
     ) -> None:
         """Even cloud fills a box; the points are inside, below, and to the side of it, and one looks past it."""
         extinction = 0.002
-        grids = prepare_grids.make_cloud_grids(
+        cloud_grids = prepare_grids.make_cloud_grids(
             Cloud(
                 extinctions_per_m=numpy.full((20, 20, 20), extinction),
                 box=BOX,
@@ -159,7 +159,7 @@ class TestLightFractions(unittest.TestCase):
                 ],
             ),
             (slope, 0.0, slope),
-            grids,
+            cloud_grids,
             0.85,
         )
         ## how far light runs inside the box: up to the lid, the same, from the side to the lid, and not at all

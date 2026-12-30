@@ -86,32 +86,32 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 def render_pictures_over_time() -> list[FloatArray]:
     atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=BELT.air_domain)
     drive = cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere)
-    state = cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
+    air_state = cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
         frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index
-        while state.time_s < frame_time_s:
-            state = move_air.advance_until(
-                state,
+        while air_state.time_s < frame_time_s:
+            air_state = move_air.advance_until(
+                air_state,
                 atmosphere=atmosphere,
-                end_time_s=min(state.time_s + FRAME_TIME_S, frame_time_s),
+                end_time_s=min(air_state.time_s + FRAME_TIME_S, frame_time_s),
                 drive=heat_ground.heat_from_land(
                     drive,
                     land_heating=LAND_HEATING,
                     domain=BELT.air_domain,
-                    time_s=state.time_s,
+                    time_s=air_state.time_s,
                 ),
             )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=state.liquid_theta_k,
-            total_water_kg_per_kg=state.total_water_kg_per_kg,
+            liquid_theta_k=air_state.liquid_theta_k,
+            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         light = render_pictures.render_picture(
             show_belts.make_belt_scene(
                 cloud_water_kg_per_kg.astype(numpy.float64),
                 belt=BELT,
-                time_s=state.time_s,
+                time_s=air_state.time_s,
                 atmosphere=atmosphere,
                 appearance=APPEARANCE,
             ),

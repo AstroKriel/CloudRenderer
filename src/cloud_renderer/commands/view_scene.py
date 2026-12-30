@@ -128,18 +128,19 @@ def view_scene(
     ## and for a region that is wider than usual
     width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])
     with BackgroundClouds(
-        conditions,
-        plan=plan,
-        is_random=changing_weather,
-    ) as clouds:
+            conditions,
+            plan=plan,
+            is_random=changing_weather,
+    ) as background_clouds:
         viewer = WeatherViewer(
             make_scene(
                 numpy.zeros(plan.domain.num_cells),
                 atmosphere=atmosphere,
             ),
-            clouds=clouds,
+            background_clouds=background_clouds,
             plan=plan,
-            make_scene_fn=lambda _frame: make_scene(_frame.cloud_water_kg_per_kg, atmosphere=_frame.atmosphere),
+            make_scene_fn=lambda _cloud_frame:
+            make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),
                 distance=2.1 * view_height_m * width_ratio,

@@ -70,7 +70,7 @@ def _compute_velocity_rates(
     carrying_velocity_m_per_s: Velocity,
     buoyancy: AirArray,
     cell_widths_m: Vector,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> Velocity:
     """
     Compute how the flow carries its own momentum, and how buoyancy lifts it. The part of the flow that carries may leave out the wind of each layer.
@@ -83,7 +83,7 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_x(carrying_velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_x(carrying_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
-        densities=densities,
+        layer_densities=layer_densities,
     )
     y_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.y_faces,
@@ -91,12 +91,12 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_y(carrying_velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_y(carrying_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
-        densities=densities,
+        layer_densities=layer_densities,
     )
     ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
     ## air enters these cells as leaves them
-    cell_densities, face_densities = densities
-    face_layers = make_atmospheres.average_densities(face_densities)
+    cell_densities, face_densities = layer_densities
+    face_layer_densities = make_atmospheres.average_densities(face_densities)
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
@@ -107,9 +107,9 @@ def _compute_velocity_rates(
         ) / face_densities,
         face_velocities_z=combine_grids.average_neighbouring_layers(
             face_densities * carrying_velocity_m_per_s.z_faces, has_still_edges=True
-        ) / face_layers.faces_kg_per_m3,
+        ) / face_layer_densities.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
-        densities=face_layers,
+        layer_densities=face_layer_densities,
     )
     _add_lift(z_rates, buoyancy=buoyancy)
     return Velocity(
@@ -126,9 +126,9 @@ def _compute_velocity_rates(
 
 def _take_euler_step(
     *,
-    state: AirState,
+    air_state: AirState,
     atmosphere: Atmosphere,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
 ) -> AirState:
@@ -138,27 +138,27 @@ def _take_euler_step(
     This leaves out what the wind of each layer carries, and the push that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    velocity_m_per_s = state.velocity_m_per_s
+    velocity_m_per_s = air_state.velocity_m_per_s
     carrying_velocity_m_per_s = shift_layers.subtract_layer_winds(
         velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-        liquid_theta_k=state.liquid_theta_k,
-        total_water_kg_per_kg=state.total_water_kg_per_kg,
+        liquid_theta_k=air_state.liquid_theta_k,
+        total_water_kg_per_kg=air_state.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
         carrying_velocity_m_per_s=carrying_velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
-            liquid_theta_k=state.liquid_theta_k,
-            total_water_kg_per_kg=state.total_water_kg_per_kg,
+            liquid_theta_k=air_state.liquid_theta_k,
+            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             atmosphere=atmosphere,
         ),
         cell_widths_m=cell_widths_m,
-        densities=densities,
+        layer_densities=layer_densities,
     )
     scalar_rates = [
         carry_fields.compute_carrying_rates(
@@ -167,14 +167,14 @@ def _take_euler_step(
             face_velocities_y=carrying_velocity_m_per_s.y_faces,
             face_velocities_z=carrying_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
-            densities=densities,
-        ) for _values in (state.liquid_theta_k, state.total_water_kg_per_kg)
+            layer_densities=layer_densities,
+        ) for _values in (air_state.liquid_theta_k, air_state.total_water_kg_per_kg)
     ]
     falling_rates = drop_ice.compute_falling_rates(
-        liquid_theta_k=state.liquid_theta_k,
+        liquid_theta_k=air_state.liquid_theta_k,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
-        densities=densities,
+        layer_densities=layer_densities,
     )
     return AirState(
         velocity_m_per_s=Velocity(
@@ -195,37 +195,37 @@ def _take_euler_step(
             ),
         ),
         liquid_theta_k=combine_grids.apply_rates(
-            state.liquid_theta_k,
+            air_state.liquid_theta_k,
             rates=scalar_rates[0] + falling_rates[0],
             time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
-            state.total_water_kg_per_kg,
+            air_state.total_water_kg_per_kg,
             rates=scalar_rates[1] + falling_rates[1],
             time_step_s=time_step_s,
         ),
-        time_s=state.time_s + time_step_s,
+        time_s=air_state.time_s + time_step_s,
     )
 
 
 def _remove_divergence(
-    state: AirState,
+    air_state: AirState,
     *,
     cell_widths_m: Vector,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> AirState:
     return dataclasses.replace(
-        state,
+        air_state,
         velocity_m_per_s=remove_divergence.remove_divergence(
-            state.velocity_m_per_s,
+            air_state.velocity_m_per_s,
             cell_widths_m=cell_widths_m,
-            densities=densities,
+            layer_densities=layer_densities,
         ),
     )
 
 
 def compute_time_step(
-    state: AirState,
+    air_state: AirState,
     *,
     cell_widths_m: Vector,
 ) -> float:
@@ -234,9 +234,9 @@ def compute_time_step(
 
     The wind of each layer does not count, because the whole layer moves by the right distance however far that is. Two neighbouring layers may still only move apart by part of a cell.
     """
-    layer_winds_m_per_s = shift_layers.compute_layer_winds(state.velocity_m_per_s)
+    layer_winds_m_per_s = shift_layers.compute_layer_winds(air_state.velocity_m_per_s)
     max_speed_x, max_speed_y, max_speed_z = shift_layers.subtract_layer_winds(
-        state.velocity_m_per_s,
+        air_state.velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     ).max_speeds
     max_speed_apart = float(numpy.max(numpy.abs(numpy.diff(layer_winds_m_per_s)), initial=0.0))
@@ -252,7 +252,7 @@ def compute_time_step(
 
 
 def advance_air(
-    state: AirState,
+    air_state: AirState,
     *,
     atmosphere: Atmosphere,
     time_step_s: float,
@@ -263,36 +263,36 @@ def advance_air(
     Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star; see Masset (2000), A&AS 141, 165. The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    densities = make_atmospheres.average_densities(
-        atmosphere.densities_kg_per_m3.astype(state.liquid_theta_k.dtype),
+    layer_densities = make_atmospheres.average_densities(
+        atmosphere.densities_kg_per_m3.astype(air_state.liquid_theta_k.dtype),
     )
-    layer_winds_m_per_s = shift_layers.compute_layer_winds(state.velocity_m_per_s)
-    moved_start_state, moved_first_state = (
+    layer_winds_m_per_s = shift_layers.compute_layer_winds(air_state.velocity_m_per_s)
+    moved_start_air_state, moved_first_air_state = (
         shift_layers.shift_air(
-            _state,
+            _air_state,
             layer_winds_m_per_s=layer_winds_m_per_s,
             time_step_s=time_step_s,
             cell_width_x_m=cell_widths_m[0],
-            densities=densities,
-        ) for _state in (
-            state,
+            layer_densities=layer_densities,
+        ) for _air_state in (
+            air_state,
             _take_euler_step(
-                state=state,
+                air_state=air_state,
                 atmosphere=atmosphere,
-                densities=densities,
+                layer_densities=layer_densities,
                 layer_winds_m_per_s=layer_winds_m_per_s,
                 time_step_s=time_step_s,
             ),
         )
     )
-    second_state = _take_euler_step(
-        state=_remove_divergence(
-            moved_first_state,
+    second_air_state = _take_euler_step(
+        air_state=_remove_divergence(
+            moved_first_air_state,
             cell_widths_m=cell_widths_m,
-            densities=densities,
+            layer_densities=layer_densities,
         ),
         atmosphere=atmosphere,
-        densities=densities,
+        layer_densities=layer_densities,
         layer_winds_m_per_s=layer_winds_m_per_s,
         time_step_s=time_step_s,
     )
@@ -300,63 +300,63 @@ def advance_air(
         AirState(
             velocity_m_per_s=Velocity(
                 x_faces=combine_grids.average_grids(
-                    moved_start_state.velocity_m_per_s.x_faces,
-                    second_state.velocity_m_per_s.x_faces,
+                    moved_start_air_state.velocity_m_per_s.x_faces,
+                    second_air_state.velocity_m_per_s.x_faces,
                 ),
                 y_faces=combine_grids.average_grids(
-                    moved_start_state.velocity_m_per_s.y_faces,
-                    second_state.velocity_m_per_s.y_faces,
+                    moved_start_air_state.velocity_m_per_s.y_faces,
+                    second_air_state.velocity_m_per_s.y_faces,
                 ),
                 z_faces=combine_grids.average_grids(
-                    moved_start_state.velocity_m_per_s.z_faces,
-                    second_state.velocity_m_per_s.z_faces,
+                    moved_start_air_state.velocity_m_per_s.z_faces,
+                    second_air_state.velocity_m_per_s.z_faces,
                 ),
             ),
             liquid_theta_k=combine_grids.average_grids(
-                moved_start_state.liquid_theta_k,
-                second_state.liquid_theta_k,
+                moved_start_air_state.liquid_theta_k,
+                second_air_state.liquid_theta_k,
             ),
             total_water_kg_per_kg=combine_grids.average_grids(
-                moved_start_state.total_water_kg_per_kg,
-                second_state.total_water_kg_per_kg,
+                moved_start_air_state.total_water_kg_per_kg,
+                second_air_state.total_water_kg_per_kg,
             ),
-            time_s=state.time_s + time_step_s,
+            time_s=air_state.time_s + time_step_s,
         ),
         cell_widths_m=cell_widths_m,
-        densities=densities,
+        layer_densities=layer_densities,
     )
 
 
 def advance_until(
-    state: AirState,
+    air_state: AirState,
     *,
     atmosphere: Atmosphere,
     end_time_s: float,
     drive: Drive | None = None,
 ) -> AirState:
     """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
-    while state.time_s < end_time_s:
-        time_step_s = compute_time_step(state, cell_widths_m=atmosphere.domain.cell_widths_m)
-        remaining_time_s = end_time_s - state.time_s
+    while air_state.time_s < end_time_s:
+        time_step_s = compute_time_step(air_state, cell_widths_m=atmosphere.domain.cell_widths_m)
+        remaining_time_s = end_time_s - air_state.time_s
         is_last_step = remaining_time_s <= time_step_s * (1.0 + 1e-9)
         if is_last_step:
             time_step_s = remaining_time_s
-        state = advance_air(
-            state,
+        air_state = advance_air(
+            air_state,
             atmosphere=atmosphere,
             time_step_s=time_step_s,
         )
         if drive is not None:
-            state = drive_air.apply_drive(
-                state,
+            air_state = drive_air.apply_drive(
+                air_state,
                 drive=drive,
                 atmosphere=atmosphere,
                 time_step_s=time_step_s,
             )
         if is_last_step:
             ## land exactly, whatever rounding did
-            return dataclasses.replace(state, time_s=end_time_s)
-    return state
+            return dataclasses.replace(air_state, time_s=end_time_s)
+    return air_state
 
 
 ## } MODULE

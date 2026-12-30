@@ -95,7 +95,7 @@ def _pull_layer_means(
 
 
 def apply_drive(
-    state: AirState,
+    air_state: AirState,
     *,
     drive: Drive,
     atmosphere: Atmosphere,
@@ -104,12 +104,12 @@ def apply_drive(
     """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
     fraction = -float(numpy.expm1(-time_step_s / drive.recovery_time_s))
     liquid_theta_k = _pull_layer_means(
-        values=state.liquid_theta_k,
+        values=air_state.liquid_theta_k,
         target_means=atmosphere.theta_k,
         fraction=fraction,
     )
     total_water_kg_per_kg = _pull_layer_means(
-        values=state.total_water_kg_per_kg,
+        values=air_state.total_water_kg_per_kg,
         target_means=atmosphere.total_water_kg_per_kg,
         fraction=fraction,
     )
@@ -124,20 +124,20 @@ def apply_drive(
     return AirState(
         velocity_m_per_s=Velocity(
             x_faces=_pull_layer_means(
-                values=state.velocity_m_per_s.x_faces,
+                values=air_state.velocity_m_per_s.x_faces,
                 target_means=drive.mean_wind_m_per_s,
                 fraction=fraction,
             ),
             y_faces=_pull_layer_means(
-                values=state.velocity_m_per_s.y_faces,
+                values=air_state.velocity_m_per_s.y_faces,
                 target_means=0.0,
                 fraction=fraction,
             ),
-            z_faces=state.velocity_m_per_s.z_faces,
+            z_faces=air_state.velocity_m_per_s.z_faces,
         ),
         liquid_theta_k=liquid_theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        time_s=state.time_s,
+        time_s=air_state.time_s,
     )
 
 

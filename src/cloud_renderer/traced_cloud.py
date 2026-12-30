@@ -76,7 +76,7 @@ class TracedCloudScene:
         )
 
     @cached_property
-    def grids(
+    def cloud_grids(
         self,
     ) -> CloudGrids:
         return prepare_grids.make_cloud_grids(self.cloud)
@@ -85,7 +85,7 @@ class TracedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
 
     def compute_ray_colors(
         self,
@@ -109,7 +109,7 @@ class TracedCloudScene:
                 high=2**32,
                 size=ray_directions.shape[0],
             ),
-            grids=self.grids,
+            cloud_grids=self.cloud_grids,
             light_depths=self.light_depths,
             light_params=shine_light.make_light_params(self.lighting),
             asymmetry=self.asymmetry,
@@ -127,7 +127,7 @@ class TracedCloudScene:
 def _find_scattering(
     point: Vector,
     direction: Vector,
-    grids: CloudGrids,
+    cloud_grids: CloudGrids,
     max_extinction_per_m: float,
 ) -> tuple[Vector, bool]:
     """
@@ -136,7 +136,7 @@ def _find_scattering(
     Pretend that the cloud is as thick everywhere as at its thickest, so that a random distance to the next droplet is easy to pick. Then let the droplet be real with a chance of the true extinction over the pretend one, and otherwise carry on. This gives exactly the right distances, without steps. It is called Woodcock tracking, after Woodcock et al. (1965), Argonne National Laboratory report ANL-7050, 557.
     """
     while True:
-        clear_distance = prepare_grids.get_clear_distance(point, grids)
+        clear_distance = prepare_grids.get_clear_distance(point, cloud_grids)
         if clear_distance < 0.0:
             return point, False
         if clear_distance > 0.0:
@@ -144,9 +144,9 @@ def _find_scattering(
             continue
         random_distance = -numpy.log(1.0 - numpy.random.random()) / max_extinction_per_m
         point = vector_operators.add_scaled_vector(point, direction, random_distance)
-        if prepare_grids.get_clear_distance(point, grids) < 0.0:
+        if prepare_grids.get_clear_distance(point, cloud_grids) < 0.0:
             return point, False
-        extinction = prepare_grids.interpolate_at_point(grids.extinctions_per_m, point, grids)
+        extinction = prepare_grids.interpolate_at_point(cloud_grids.extinctions_per_m, point, cloud_grids)
         if numpy.random.random() * max_extinction_per_m < extinction:
             return point, True
 
@@ -155,7 +155,7 @@ def _find_scattering(
 def _trace_path(
     point: Vector,
     direction: Vector,
-    grids: CloudGrids,
+    cloud_grids: CloudGrids,
     light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
@@ -170,7 +170,7 @@ def _trace_path(
     collected_light = 0.0
     background_color = (0.0, 0.0, 0.0)
     for scattering_index in range(max_scatterings + 1):
-        point, is_scattered = _find_scattering(point, direction, grids, max_extinction_per_m)
+        point, is_scattered = _find_scattering(point, direction, cloud_grids, max_extinction_per_m)
         if not is_scattered:
             ## a path that never met a droplet is looking straight past the cloud
             if scattering_index == 0:
@@ -184,7 +184,7 @@ def _trace_path(
             direction[0] * light_params.light_x + direction[1] * light_params.light_y +
             direction[2] * light_params.light_z
         )
-        light_depth = prepare_grids.interpolate_at_point(light_depths, point, grids)
+        light_depth = prepare_grids.interpolate_at_point(light_depths, point, cloud_grids)
         collected_light += numpy.exp(-light_depth) * compute_phases.compute_phase(cos_light_angle, asymmetry)
         direction = sample_directions.sample_scattered_direction(direction, asymmetry)
     light_row = shine_light.LIGHT_ROW
@@ -205,7 +205,7 @@ def _trace_rays(
     enter_distances_m: NDArray[numpy.float64],
     exit_distances_m: NDArray[numpy.float64],
     ray_seeds: NDArray[numpy.int64],
-    grids: CloudGrids,
+    cloud_grids: CloudGrids,
     light_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
@@ -231,7 +231,7 @@ def _trace_rays(
             ray_color = _trace_path(
                 vector_operators.add_scaled_vector(origin, direction, start_distance),
                 direction,
-                grids,
+                cloud_grids,
                 light_depths,
                 light_params,
                 asymmetry,

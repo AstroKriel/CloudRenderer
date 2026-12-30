@@ -185,7 +185,7 @@ def _grow_forever(
     plan: GrowthPlan,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
-    frames: "Queue[CloudFrame | Exception]",
+    cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
     ## leave half of the computer to whoever draws the pictures
@@ -198,7 +198,7 @@ def _grow_forever(
     changing_weather = ChangingWeather(
         conditions,
         domain=plan.domain,
-        changes=plan.weather_changes,
+        weather_changes=plan.weather_changes,
     )
     if is_random:
         changing_weather.request_random(
@@ -208,7 +208,7 @@ def _grow_forever(
     weather = changing_weather.weather
     drive = weather.drive
     has_new_land = plan.land_heating is not None
-    state = cloud_conditions.start_uneven_air(
+    air_state = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
@@ -221,9 +221,9 @@ def _grow_forever(
         _take_weather_requests(
             weather_requests=weather_requests,
             changing_weather=changing_weather,
-            time_s=state.time_s,
+            time_s=air_state.time_s,
         )
-        state = changing_weather.advance(state)
+        air_state = changing_weather.advance(air_state)
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
         if plan.land_heating is None:
@@ -233,18 +233,18 @@ def _grow_forever(
                 weather.drive,
                 land_heating=plan.land_heating,
                 domain=plan.domain,
-                time_s=state.time_s,
+                time_s=air_state.time_s,
             )
             has_new_land = plan.land_heating.belt is not None
-        state = move_air.advance_until(
-            state,
+        air_state = move_air.advance_until(
+            air_state,
             atmosphere=weather.atmosphere,
-            end_time_s=state.time_s + plan.played_frame_time_s,
+            end_time_s=air_state.time_s + plan.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=state.liquid_theta_k,
-            total_water_kg_per_kg=state.total_water_kg_per_kg,
+            liquid_theta_k=air_state.liquid_theta_k,
+            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
             atmosphere=weather.atmosphere,
         )
         ## hurry through the time before the ground has made its first cloud
@@ -263,9 +263,9 @@ def _grow_forever(
         )
         ## when running late, do not rush the next frames to catch up
         ready_s = max(ready_s, time.perf_counter())
-        frames.put(
+        cloud_frames.put(
             CloudFrame(
-                time_s=state.time_s,
+                time_s=air_state.time_s,
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64
                                                                    ),  # which is what pictures are drawn with
                 atmosphere=weather.atmosphere,
@@ -282,7 +282,7 @@ def _grow_or_report_error(
     plan: GrowthPlan,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
-    frames: "Queue[CloudFrame | Exception]",
+    cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
     try:
@@ -291,10 +291,10 @@ def _grow_or_report_error(
             plan=plan,
             is_random=is_random,
             weather_requests=weather_requests,
-            frames=frames,
+            cloud_frames=cloud_frames,
         )
     except Exception as error:
-        frames.put(error)
+        cloud_frames.put(error)
         raise
 
 
@@ -314,7 +314,7 @@ class BackgroundClouds:
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
-        self._frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
+        self._cloud_frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
         self._weather_requests: Queue[WeatherRequest] = context.Queue()
         self._process: BaseProcess = context.Process(
             target=_grow_or_report_error,
@@ -323,7 +323,7 @@ class BackgroundClouds:
                 "plan": plan,
                 "is_random": is_random,
                 "weather_requests": self._weather_requests,
-                "frames": self._frames,
+                "cloud_frames": self._cloud_frames,
             },
             daemon=True,
         )
@@ -363,21 +363,21 @@ class BackgroundClouds:
         ## ask this first: whatever a process hands over before it stops is then sure to be found below
         is_growing = self._process.is_alive()
         try:
-            frame = self._frames.get_nowait()
+            cloud_frame = self._cloud_frames.get_nowait()
         except queue.Empty:
             if is_growing:
                 return None
             raise RuntimeError(
                 f"the clouds stopped growing without an error; the exit code is {self._process.exitcode}.",
             ) from None
-        if isinstance(frame, Exception):
+        if isinstance(cloud_frame, Exception):
             raise RuntimeError(
                 layer_errors.add_context(
                     context="the clouds stopped growing.",
-                    caused_by=frame,
+                    caused_by=cloud_frame,
                 ),
-            ) from frame
-        return frame
+            ) from cloud_frame
+        return cloud_frame
 
 
 ## } MODULE

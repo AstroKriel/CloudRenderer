@@ -43,7 +43,7 @@ class GrowthTimes:
 
     def add_frame(
         self,
-        frame: CloudFrame,
+        cloud_frame: CloudFrame,
         *,
         arrival_s: float,
     ) -> None:
@@ -51,8 +51,8 @@ class GrowthTimes:
         self._recent_frames.append(
             _TimedFrame(
                 arrival_s=arrival_s,
-                cloud_time_s=frame.time_s,
-                growing_time_s=frame.growing_time_s,
+                cloud_time_s=cloud_frame.time_s,
+                growing_time_s=cloud_frame.growing_time_s,
             ),
         )
 
@@ -63,7 +63,8 @@ class GrowthTimes:
         """The average time to grow the air from one frame to the next; `None` before the first frame."""
         if len(self._recent_frames) == 0:
             return None
-        return sum(_frame.growing_time_s for _frame in self._recent_frames) / len(self._recent_frames)
+        return sum(_timed_frame.growing_time_s
+                   for _timed_frame in self._recent_frames) / len(self._recent_frames)
 
     @property
     def speed_up(
@@ -72,10 +73,10 @@ class GrowthTimes:
         """How many times faster than real clouds they change; `None` before the second frame."""
         if len(self._recent_frames) < 2:
             return None
-        first_frame = self._recent_frames[0]
-        last_frame = self._recent_frames[-1]
-        return (last_frame.cloud_time_s -
-                first_frame.cloud_time_s) / (last_frame.arrival_s - first_frame.arrival_s)
+        first_timed_frame = self._recent_frames[0]
+        last_timed_frame = self._recent_frames[-1]
+        return (last_timed_frame.cloud_time_s -
+                first_timed_frame.cloud_time_s) / (last_timed_frame.arrival_s - first_timed_frame.arrival_s)
 
     def describe(
         self,

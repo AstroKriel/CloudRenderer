@@ -166,10 +166,10 @@ def view_belt(
         domain=plan.domain,
     )
     with BackgroundClouds(
-        conditions,
-        plan=plan,
-        is_random=changing_weather,
-    ) as clouds:
+            conditions,
+            plan=plan,
+            is_random=changing_weather,
+    ) as background_clouds:
         viewer = WeatherViewer(
             show_belts.make_belt_scene(
                 numpy.zeros(plan.domain.num_cells),
@@ -178,13 +178,13 @@ def view_belt(
                 atmosphere=atmosphere,
                 appearance=appearance,
             ),
-            clouds=clouds,
+            background_clouds=background_clouds,
             plan=plan,
-            make_scene_fn=lambda _frame: show_belts.make_belt_scene(
-                _frame.cloud_water_kg_per_kg,
+            make_scene_fn=lambda _cloud_frame: show_belts.make_belt_scene(
+                _cloud_frame.cloud_water_kg_per_kg,
                 belt=belt,
-                time_s=_frame.time_s,
-                atmosphere=_frame.atmosphere,
+                time_s=_cloud_frame.time_s,
+                atmosphere=_cloud_frame.atmosphere,
                 appearance=appearance,
             ),
             orbital_camera=OrbitalCamera(

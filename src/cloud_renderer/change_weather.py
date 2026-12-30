@@ -211,7 +211,7 @@ def blend_weather(
 
 
 def move_air_to_weather(
-    state: AirState,
+    air_state: AirState,
     *,
     old_weather: Weather,
     new_weather: Weather,
@@ -222,7 +222,7 @@ def move_air_to_weather(
     The pull of the drive alone would lag behind by its recovery time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
     """
     old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
-    number_type = state.liquid_theta_k.dtype
+    number_type = air_state.liquid_theta_k.dtype
     water_factors = numpy.divide(
         new_atmosphere.total_water_kg_per_kg,
         old_atmosphere.total_water_kg_per_kg,
@@ -232,14 +232,14 @@ def move_air_to_weather(
     theta_shifts_k = new_atmosphere.theta_k - old_atmosphere.theta_k
     wind_shifts_m_per_s = new_weather.drive.mean_wind_m_per_s - old_weather.drive.mean_wind_m_per_s
     return dataclasses.replace(
-        state,
+        air_state,
         velocity_m_per_s=Velocity(
-            x_faces=state.velocity_m_per_s.x_faces + wind_shifts_m_per_s.astype(number_type),
-            y_faces=state.velocity_m_per_s.y_faces,
-            z_faces=state.velocity_m_per_s.z_faces,
+            x_faces=air_state.velocity_m_per_s.x_faces + wind_shifts_m_per_s.astype(number_type),
+            y_faces=air_state.velocity_m_per_s.y_faces,
+            z_faces=air_state.velocity_m_per_s.z_faces,
         ),
-        liquid_theta_k=state.liquid_theta_k + theta_shifts_k.astype(number_type),
-        total_water_kg_per_kg=state.total_water_kg_per_kg * water_factors.astype(number_type),
+        liquid_theta_k=air_state.liquid_theta_k + theta_shifts_k.astype(number_type),
+        total_water_kg_per_kg=air_state.total_water_kg_per_kg * water_factors.astype(number_type),
     )
 
 
@@ -255,9 +255,9 @@ class ChangingWeather:
         conditions: CloudConditions,
         *,
         domain: Domain,
-        changes: WeatherChanges,
+        weather_changes: WeatherChanges,
     ) -> None:
-        self.changes: WeatherChanges = changes
+        self.weather_changes: WeatherChanges = weather_changes
         self.domain: Domain = domain
         ## where the weather is, or where it is on its way to
         self.conditions: CloudConditions = conditions
@@ -267,7 +267,7 @@ class ChangingWeather:
         self._end_weather: Weather = self.weather
         ## the first moment of the current stretch of steady weather, which may be in the future
         self._steady_from_s: float = 0.0
-        self._random_generator: numpy.random.Generator = numpy.random.default_rng(changes.seed)
+        self._random_generator: numpy.random.Generator = numpy.random.default_rng(weather_changes.seed)
 
     @property
     def is_changing(
@@ -284,13 +284,13 @@ class ChangingWeather:
         self.conditions = conditions
         self._start_weather = self.weather
         self._end_weather = make_weather(conditions, domain=self.domain)
-        self._steady_from_s = time_s + self.changes.change_time_s
+        self._steady_from_s = time_s + self.weather_changes.change_time_s
 
     def _start_random_change(
         self,
         time_s: float,
     ) -> None:
-        other_options = [_option for _option in self.changes.options if _option != self.conditions]
+        other_options = [_option for _option in self.weather_changes.options if _option != self.conditions]
         option_index = int(self._random_generator.integers(len(other_options)))
         self._start_change(other_options[option_index], time_s=time_s)
 
@@ -318,15 +318,15 @@ class ChangingWeather:
 
     def advance(
         self,
-        state: AirState,
+        air_state: AirState,
     ) -> AirState:
-        """Bring the weather to the time of `state`, and return the air changed along with it."""
-        steady_until_s = self._steady_from_s + self.changes.steady_time_s
-        if self.is_random and not self.is_changing and state.time_s >= steady_until_s:
-            self._start_random_change(state.time_s)
+        """Bring the weather to the time of `air_state`, and return the air changed along with it."""
+        steady_until_s = self._steady_from_s + self.weather_changes.steady_time_s
+        if self.is_random and not self.is_changing and air_state.time_s >= steady_until_s:
+            self._start_random_change(air_state.time_s)
         if not self.is_changing:
-            return state
-        remaining_fraction = (self._steady_from_s - state.time_s) / self.changes.change_time_s
+            return air_state
+        remaining_fraction = (self._steady_from_s - air_state.time_s) / self.weather_changes.change_time_s
         old_weather = self.weather
         self.weather = blend_weather(
             start_weather=self._start_weather,
@@ -334,7 +334,7 @@ class ChangingWeather:
             end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
         )
         return move_air_to_weather(
-            state,
+            air_state,
             old_weather=old_weather,
             new_weather=self.weather,
         )

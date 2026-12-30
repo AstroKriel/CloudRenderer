@@ -163,7 +163,7 @@ def compute_net_outflow(
     y_faces: AirArray,
     z_faces: AirArray,
     cell_widths_m: Vector,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> AirArray:
     """Add up the air that leaves each cell through its six faces, per air in the cell; the faces are laid out as in `Velocity`."""
     num_cells_x, num_cells_y, num_cells_z = x_faces.shape
@@ -180,9 +180,9 @@ def compute_net_outflow(
                     (x_faces[right_x, index_y, index_z] - x_faces[index_x, index_y, index_z]) / typed_width_x
                     + (y_faces[index_x, right_y, index_z] - y_faces[index_x, index_y, index_z]) /
                     typed_width_y + (
-                        densities.faces_kg_per_m3[index_z + 1] * z_faces[index_x, index_y, index_z + 1] -
-                        densities.faces_kg_per_m3[index_z] * z_faces[index_x, index_y, index_z]
-                    ) / (typed_width_z * densities.cells_kg_per_m3[index_z])
+                        layer_densities.faces_kg_per_m3[index_z + 1] * z_faces[index_x, index_y, index_z + 1]
+                        - layer_densities.faces_kg_per_m3[index_z] * z_faces[index_x, index_y, index_z]
+                    ) / (typed_width_z * layer_densities.cells_kg_per_m3[index_z])
                 )
     return net_outflow
 

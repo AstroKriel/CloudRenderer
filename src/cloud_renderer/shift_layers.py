@@ -159,12 +159,12 @@ def shift_layers(
 
 
 def shift_air(
-    state: AirState,
+    air_state: AirState,
     *,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
     cell_width_x_m: float,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> AirState:
     """
     Let the wind of each layer carry the air for one step; the clock stays as it is.
@@ -174,20 +174,22 @@ def shift_air(
     cells_per_speed = time_step_s / cell_width_x_m
     layer_distances = cells_per_speed * layer_winds_m_per_s
     ## the faces between two layers move with the air of both, as in `move_air`
-    air_flows = (densities.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
+    air_flows = (layer_densities.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
     face_distances = cells_per_speed * combine_grids.average_neighbouring_layers(
         air_flows,
         has_still_edges=False,
-    )[0, 0] / densities.faces_kg_per_m3
+    )[0, 0] / layer_densities.faces_kg_per_m3
     return AirState(
         velocity_m_per_s=Velocity(
-            x_faces=shift_layers(state.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
-            y_faces=shift_layers(state.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
-            z_faces=shift_layers(state.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
+            x_faces=shift_layers(air_state.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
+            y_faces=shift_layers(air_state.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
+            z_faces=shift_layers(air_state.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
-        liquid_theta_k=shift_layers(state.liquid_theta_k, distances_in_cells=layer_distances),
-        total_water_kg_per_kg=shift_layers(state.total_water_kg_per_kg, distances_in_cells=layer_distances),
-        time_s=state.time_s,
+        liquid_theta_k=shift_layers(air_state.liquid_theta_k, distances_in_cells=layer_distances),
+        total_water_kg_per_kg=shift_layers(
+            air_state.total_water_kg_per_kg, distances_in_cells=layer_distances
+        ),
+        time_s=air_state.time_s,
     )
 
 

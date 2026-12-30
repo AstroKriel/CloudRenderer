@@ -532,7 +532,7 @@ def start_air(
     seed: int = 0,
 ) -> AirState:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
-    state = start_bubbles.start_bubble(
+    air_state = start_bubbles.start_bubble(
         conditions.bubble,
         atmosphere=atmosphere,
         seed=seed,
@@ -544,16 +544,16 @@ def start_air(
     return AirState(
         velocity_m_per_s=remove_divergence.remove_divergence(
             Velocity(
-                x_faces=state.velocity_m_per_s.x_faces + wind_m_per_s,
-                y_faces=state.velocity_m_per_s.y_faces,
-                z_faces=state.velocity_m_per_s.z_faces,
+                x_faces=air_state.velocity_m_per_s.x_faces + wind_m_per_s,
+                y_faces=air_state.velocity_m_per_s.y_faces,
+                z_faces=air_state.velocity_m_per_s.z_faces,
             ),
             cell_widths_m=atmosphere.domain.cell_widths_m,
-            densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+            layer_densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
         ),
-        liquid_theta_k=state.liquid_theta_k,
-        total_water_kg_per_kg=state.total_water_kg_per_kg,
-        time_s=state.time_s,
+        liquid_theta_k=air_state.liquid_theta_k,
+        total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+        time_s=air_state.time_s,
     ).convert_to(AIR_NUMBER_TYPE)
 
 

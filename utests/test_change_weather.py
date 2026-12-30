@@ -34,7 +34,7 @@ DOMAIN: Domain = Domain(
     extents_m=(800.0, 800.0, 12_800.0),
     num_cells=(8, 8, 64),
 )
-CHANGES: WeatherChanges = WeatherChanges(
+WEATHER_CHANGES: WeatherChanges = WeatherChanges(
     change_time_s=600.0,
     steady_time_s=1200.0,
     seed=3,
@@ -53,25 +53,25 @@ def compute_humidities(
 
 
 def list_random_choices(
-    changes: WeatherChanges,
+    weather_changes: WeatherChanges,
 ) -> list[CloudConditions]:
     """Follow the weather for a while, one minute at a time, and note each new choice; the air itself stands still."""
     changing_weather = ChangingWeather(
         cloud_conditions.HEAPS,
         domain=DOMAIN,
-        changes=changes,
+        weather_changes=weather_changes,
     )
     changing_weather.request_random(
         time_s=0.0,
         starts_now=False,
     )
-    state = cloud_conditions.start_uneven_air(
+    air_state = cloud_conditions.start_uneven_air(
         cloud_conditions.HEAPS,
         atmosphere=changing_weather.weather.atmosphere,
     )
     choices = [changing_weather.conditions]
     for minute in range(150):
-        state = changing_weather.advance(dataclasses.replace(state, time_s=60.0 * minute))
+        air_state = changing_weather.advance(dataclasses.replace(air_state, time_s=60.0 * minute))
         if changing_weather.conditions != choices[-1]:
             choices.append(changing_weather.conditions)
     return choices
@@ -162,29 +162,29 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             cloud_conditions.SMALL_PUFFS,
             domain=DOMAIN,
-            changes=CHANGES,
+            weather_changes=WEATHER_CHANGES,
         )
         start_atmosphere = changing_weather.weather.atmosphere
-        state = cloud_conditions.start_uneven_air(
+        air_state = cloud_conditions.start_uneven_air(
             cloud_conditions.SMALL_PUFFS,
             atmosphere=start_atmosphere,
         )
-        start_unevenness_k = state.liquid_theta_k - start_atmosphere.theta_k
+        start_unevenness_k = air_state.liquid_theta_k - start_atmosphere.theta_k
         changing_weather.request_conditions(cloud_conditions.TOWERS, time_s=0.0)
         self.assertEqual(changing_weather.conditions, cloud_conditions.TOWERS)
         for time_s in (0.0, 200.0, 400.0, 600.0):
-            state = changing_weather.advance(dataclasses.replace(state, time_s=time_s))
+            air_state = changing_weather.advance(dataclasses.replace(air_state, time_s=time_s))
             self.assertEqual(changing_weather.is_changing, time_s < 600.0)
         end_atmosphere = cloud_conditions.make_atmosphere(cloud_conditions.TOWERS, domain=DOMAIN)
         numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, end_atmosphere.theta_k)
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
-            state.liquid_theta_k - end_atmosphere.theta_k,
+            air_state.liquid_theta_k - end_atmosphere.theta_k,
             start_unevenness_k,
             atol=1e-3,
         )
-        self.assertEqual(state.liquid_theta_k.dtype, numpy.float32)
-        self.assertEqual(state.total_water_kg_per_kg.dtype, numpy.float32)
+        self.assertEqual(air_state.liquid_theta_k.dtype, numpy.float32)
+        self.assertEqual(air_state.total_water_kg_per_kg.dtype, numpy.float32)
 
     def test_new_request_starts_from_where_the_weather_is(
         self,
@@ -192,27 +192,27 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             cloud_conditions.SMALL_PUFFS,
             domain=DOMAIN,
-            changes=CHANGES,
+            weather_changes=WEATHER_CHANGES,
         )
-        state = cloud_conditions.start_uneven_air(
+        air_state = cloud_conditions.start_uneven_air(
             cloud_conditions.SMALL_PUFFS,
             atmosphere=changing_weather.weather.atmosphere,
         )
         changing_weather.request_conditions(cloud_conditions.TOWERS, time_s=0.0)
-        state = changing_weather.advance(dataclasses.replace(state, time_s=300.0))
+        air_state = changing_weather.advance(dataclasses.replace(air_state, time_s=300.0))
         theta_k = changing_weather.weather.atmosphere.theta_k
         changing_weather.request_conditions(cloud_conditions.HEAPS, time_s=300.0)
-        changing_weather.advance(state)
+        changing_weather.advance(air_state)
         numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, theta_k)
 
     def test_same_seed_gives_same_weather(
         self,
     ) -> None:
-        choices = list_random_choices(CHANGES)
+        choices = list_random_choices(WEATHER_CHANGES)
         ## a change every 30 minutes, after 20 minutes at the start
         self.assertEqual(len(choices), 6)
-        self.assertEqual(choices, list_random_choices(CHANGES))
-        self.assertNotEqual(choices, list_random_choices(dataclasses.replace(CHANGES, seed=4)))
+        self.assertEqual(choices, list_random_choices(WEATHER_CHANGES))
+        self.assertNotEqual(choices, list_random_choices(dataclasses.replace(WEATHER_CHANGES, seed=4)))
 
     def test_request_stops_random_changes(
         self,
@@ -220,17 +220,17 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             cloud_conditions.HEAPS,
             domain=DOMAIN,
-            changes=CHANGES,
+            weather_changes=WEATHER_CHANGES,
         )
         changing_weather.request_random(time_s=0.0)
         self.assertNotEqual(changing_weather.conditions, cloud_conditions.HEAPS)
         changing_weather.request_conditions(cloud_conditions.HEAPS, time_s=0.0)
-        state = cloud_conditions.start_uneven_air(
+        air_state = cloud_conditions.start_uneven_air(
             cloud_conditions.HEAPS,
             atmosphere=changing_weather.weather.atmosphere,
         )
         for time_s in (600.0, 6000.0, 60_000.0):
-            state = changing_weather.advance(dataclasses.replace(state, time_s=time_s))
+            air_state = changing_weather.advance(dataclasses.replace(air_state, time_s=time_s))
             self.assertEqual(changing_weather.conditions, cloud_conditions.HEAPS)
             self.assertFalse(changing_weather.is_changing)
 

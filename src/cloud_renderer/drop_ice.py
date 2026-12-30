@@ -43,7 +43,7 @@ def _drop_columns(
     liquid_theta_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
     num_cells_x, num_cells_y, num_cells_z = cloud_water_kg_per_kg.shape
@@ -62,10 +62,11 @@ def _drop_columns(
                         liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
                         cloud_water,
                     )
-                    ice_density = densities.cells_kg_per_m3[
+                    ice_density = layer_densities.cells_kg_per_m3[
                         index_z] * cloud_water * condense_water.compute_ice_fraction(temperature_k)
                     flux_below = ice_density * compute_fall_speed(ice_density)
-                water_rate = (flux_above - flux_below) / (densities.cells_kg_per_m3[index_z] * cell_width_z_m)
+                water_rate = (flux_above -
+                              flux_below) / (layer_densities.cells_kg_per_m3[index_z] * cell_width_z_m)
                 water_rates[index_x, index_y, index_z] = water_rate
                 ## ice arrives without warming the air, so if it all evaporated, the air would be colder than before
                 theta_rates[index_x, index_y, index_z] = -heating_per_ice_k * water_rate / exner[index_z]
@@ -78,7 +79,7 @@ def compute_falling_rates(
     liquid_theta_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
-    densities: LayerDensities,
+    layer_densities: LayerDensities,
 ) -> tuple[AirArray, AirArray]:
     """
     Compute how fast falling ice changes `liquid_theta_k` and the total water of each cell.
@@ -89,7 +90,7 @@ def compute_falling_rates(
         liquid_theta_k,
         cloud_water_kg_per_kg,
         atmosphere.exner.astype(liquid_theta_k.dtype),
-        densities,
+        layer_densities,
         atmosphere.domain.cell_widths_m[2],
     )
 

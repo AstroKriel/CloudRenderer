@@ -86,7 +86,7 @@ def take_view(
 
 
 def fade_view(
-    view: BeltView,
+    belt_view: BeltView,
     *,
     belt: Belt,
     end_width_m: float,
@@ -109,9 +109,9 @@ def fade_view(
             max_value=0.5 * extent,
             include_min=False,
         )
-        cell_indices = numpy.arange(view.cloud_water_kg_per_kg.shape[axis_index], dtype=numpy.float64)
+        cell_indices = numpy.arange(belt_view.cloud_water_kg_per_kg.shape[axis_index], dtype=numpy.float64)
         cell_centers_m: FloatArray = numpy.asarray(
-            view.box.lower_corner[axis_index] + cell_width_m * (cell_indices + 0.5),
+            belt_view.box.lower_corner[axis_index] + cell_width_m * (cell_indices + 0.5),
             dtype=numpy.float64,
         )
         side_weights.append(
@@ -122,12 +122,12 @@ def fade_view(
         )
     return BeltView(
         cloud_water_kg_per_kg=show_grown_clouds.wear_down_sides(
-            view.cloud_water_kg_per_kg,
+            belt_view.cloud_water_kg_per_kg,
             side_weights_x=side_weights[0],
             side_weights_y=side_weights[1],
             removed_water_kg_per_kg=MAX_CLOUD_WATER_KG_PER_KG,
         ),
-        box=view.box,
+        box=belt_view.box,
     )
 
 
@@ -176,7 +176,7 @@ def make_belt_scene(
     appearance: BeltAppearance,
 ) -> LandscapeScene:
     """Show the part of the ring that is in view at `time_s`, above the land that has come into view by then."""
-    view = fade_view(
+    belt_view = fade_view(
         take_view(
             cloud_water_kg_per_kg,
             belt=belt,
@@ -189,10 +189,10 @@ def make_belt_scene(
     extent_x_m, extent_y_m, extent_z_m = belt.view_domain.extents_m
     return LandscapeScene(
         clouds=show_grown_clouds.make_quick_scene(
-            view.cloud_water_kg_per_kg,
+            belt_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             appearance=appearance.clouds,
-            box=view.box,
+            box=belt_view.box,
         ),
         land=make_landscapes.make_land(
             appearance.landscape,

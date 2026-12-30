@@ -47,7 +47,7 @@ class Velocity:
         self,
         cell_widths_m: Vector,
         *,
-        densities: LayerDensities,
+        layer_densities: LayerDensities,
     ) -> AirArray:
         """Compute which part of its air each cell loses, in 1/s; what leaves counts for more where air is denser."""
         return combine_grids.compute_net_outflow(
@@ -55,7 +55,7 @@ class Velocity:
             y_faces=self.y_faces,
             z_faces=self.z_faces,
             cell_widths_m=cell_widths_m,
-            densities=densities,
+            layer_densities=layer_densities,
         )
 
     @property

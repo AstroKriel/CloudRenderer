@@ -97,7 +97,7 @@ class LandscapeScene:
                 light_position[1] / light_distance,
                 light_position[2] / light_distance,
             ),
-            self.clouds.grids,
+            self.clouds.cloud_grids,
             self.clouds.asymmetry,
         )
 

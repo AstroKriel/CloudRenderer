@@ -29,7 +29,7 @@ class TestDepthsTowards(unittest.TestCase):
     ) -> None:
         extinctions_per_m = numpy.zeros((12, 12, 12))
         extinctions_per_m[5:7, 5:7, 5:7] = 0.01
-        grids = prepare_grids.make_cloud_grids(
+        cloud_grids = prepare_grids.make_cloud_grids(
             Cloud(
                 extinctions_per_m=extinctions_per_m,
                 box=Box(
@@ -38,7 +38,7 @@ class TestDepthsTowards(unittest.TestCase):
                 ),
             ),
         )
-        depths = prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), grids)
+        depths = prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), cloud_grids)
         ## from the centre of the lower cell: one cell, then half a cell in which the cloud thins out
         self.assertAlmostEqual(depths[5, 5, 5], 0.01 * (100.0 + 50.0))
         ## the cell below also looks through the half cell where the cloud starts
