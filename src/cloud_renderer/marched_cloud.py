@@ -54,7 +54,7 @@ class MarchedCloudScene:
     """
     A cloud lit by a light source, where light reaches the viewer after one scattering; quick enough to drag around.
 
-    With more than one octave, it imitates light that scatters many times by adding weaker and softer copies of the first (Wrenninge, Kulla, and Lundqvist, 2013). That is a trick that looks right, not a solution.
+    With more than one octave, it approximates light that scatters many times by adding weaker and softer copies of the first, as in Wrenninge, Kulla & Lundqvist (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518. That looks right, but is not a solution.
 
     Fields
     ---

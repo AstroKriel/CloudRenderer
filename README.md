@@ -2,16 +2,22 @@
 
 Clouds form where warm, moist air rises and cools until its water condenses, and they look white because light scatters many times between their droplets. This project simulates both, so that the kind of cloud follows from the physical conditions it grows in. It is made for learning about cloud dynamics and ray tracing, and is not a weather forecast.
 
-A single tower, grown from a bubble of warm, moist air:
+Clouds are white because light scatters many times in them. Path tracing follows that light, and summed octaves approximate it in far less time (rendered on 4 cores, with 64 paths per pixel):
 
 <p align="center">
-  <img src="./gallery/growing_tower.png" width="100%" alt="A tower of cloud after 6, 9, and 13 minutes">
+  <img src="./gallery/rendered_noise.png" width="100%" alt="One cloud, path traced with up to 1, 10, and 100 scatterings, and rendered with 1, 4, and 16 summed octaves">
 </p>
 
-Fifty minutes of small puffs, forming and vanishing above warm ground:
+Clouds grow because condensing water warms the air, which makes it rise. This is a slice through a tower after 9 minutes, with its edge in black:
 
 <p align="center">
-  <img src="./gallery/type_small_puffs.gif" width="80%" alt="Small puffs of cloud forming and vanishing">
+  <img src="./gallery/cloud_physics.png" width="80%" alt="The relative temperature, cloud water, and upward velocity inside a tower of cloud">
+</p>
+
+A landscape and its clouds, scrolling past:
+
+<p align="center">
+  <img src="./gallery/rolling_scene.gif" width="80%" alt="Clouds forming and vanishing above a landscape that scrolls past">
 </p>
 
 ---
@@ -29,6 +35,18 @@ uv sync
 ---
 
 ## Quick start
+
+### Running the demos
+
+| Demo | What it shows | Time |
+|---|---|---|
+| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | half a minute |
+| `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
+| `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | a few minutes |
+
+Each saves its figure in `demos/`.
+
+Summed octaves are not path tracings with different numbers of scatterings. Every octave is the same calculation of a single scattering, but for each next one the cloud lets more of the light in, the droplets spread it more evenly, and it counts for less (Wrenninge, Kulla & Lundqvist 2013).
 
 ### Watching clouds form
 
@@ -59,8 +77,6 @@ GrowthPlan(
     weather_changes=WeatherChanges(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
 )
 ```
-
-`demos/demo_changing_weather.py` saves an animation of small puffs that change to towers and back.
 
 ### Growing a single cloud
 
@@ -105,16 +121,6 @@ Both commands warn about a region that may distort the clouds, such as a very na
 
 About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `HighLayer` in `src/cloud_renderer/cloud_conditions.py` sets how high, how moist, and how windy it is, and `high_layer=None` leaves it out, which also runs faster.
 
-### Adding a landscape
-
-```bash
-uv run demos/demo_landscape.py
-```
-
-This lets clouds form above a landscape that catches their shadows, and saves a picture next to the script. Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind.
-
-`LANDSCAPE` in the script sets the hills and forests, `GROUND_CONTRAST` how strongly the air feels the differences, and `VIEW` opens a window instead. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
-
 ### Watching clouds pass by
 
 ```bash
@@ -123,7 +129,9 @@ uv run cloud_renderer view-belt --cloud-type heaps
 
 Here the land and the clouds move past together, like on a conveyor belt, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
 
-About 10 minutes out of sight is enough, and the command warns when it is less. `BELT` in `commands/view_belt.py` sets the region in view, the length of the ghost zone and the speed. `demos/demo_belt.py` saves an animation of the same thing.
+About 10 minutes out of sight is enough, and the command warns when it is less. `BELT` in `commands/view_belt.py` sets the region in view, the length of the ghost zone and the speed.
+
+Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
 
 ### Changing the picture
 
@@ -157,6 +165,12 @@ CloudRenderer/
 ├── utests/  # unit tests
 └── vtests/  # validation tests
 ```
+
+---
+
+## References
+
+- Wrenninge, M., Kulla, C. & Lundqvist, V. (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518: the summed octaves in `marched_cloud`, which approximate light that scatters many times.
 
 ---
 
