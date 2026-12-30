@@ -170,6 +170,18 @@ CloudRenderer/
 
 ## References
 
+- Alduchov, O. A. & Eskridge, R. E. (1996), J. Appl. Meteorol. 35, 601, doi:10.1175/1520-0450(1996)035<0601:IMFAOS>2.0.CO;2: how much vapour air holds next to ice.
+- Bolton, D. (1980), Mon. Weather Rev. 108, 1046, doi:10.1175/1520-0493(1980)108<1046:TCOEPT>2.0.CO;2: how much vapour air holds next to liquid water.
+- Colella, P. & Woodward, P. R. (1984), J. Comput. Phys. 54, 174, doi:10.1016/0021-9991(84)90143-8: the parabolas in `shift_layers`.
+- Duff, T. et al. (2017), JCGT 6, 1, https://jcgt.org/published/0006/01/01/: the directions at right angles to a ray in `sample_directions`.
+- Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phases`.
+- Heymsfield, A. J. & Donner, L. J. (1990), J. Atmos. Sci. 47, 1865, doi:10.1175/1520-0469(1990)047<1865:ASFPIC>2.0.CO;2: how fast ice crystals fall.
+- Masset, F. (2000), A&AS 141, 165, doi:10.1051/aas:2000116: moving each layer of air with its average wind.
+- Taylor, G. I. & Green, A. E. (1937), Proc. R. Soc. Lond. A 158, 499, doi:10.1098/rspa.1937.0036: the steady vortices in `vtests/`.
+- Wilson, K. B. et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989: how grass and forest share heat and moisture, in `heat_ground`.
+- Woodcock, E. R. et al. (1965), Argonne National Laboratory report ANL-7050, 557: finding the next droplet along a path in `traced_cloud`.
+- Woolway, R. I. et al. (2018), Limnol. Oceanogr. 63, 2436, doi:10.1002/lno.10950: how lakes share heat and moisture, in `heat_ground`.
+- Worley, S. (1996), Proc. SIGGRAPH '96, 291, doi:10.1145/237170.237267: the billows in `make_noise_clouds`.
 - Wrenninge, M., Kulla, C. & Lundqvist, V. (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518: the summed octaves in `marched_cloud`, which approximate light that scatters many times.
 
 ---

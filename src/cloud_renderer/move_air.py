@@ -260,7 +260,7 @@ def advance_air(
     """
     Average the start with the result of two steps, which is accurate to second order (Heun's method).
 
-    Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star (Masset, 2000). The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
+    Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star; see Masset (2000), A&AS 141, 165. The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     densities = make_atmospheres.average_densities(

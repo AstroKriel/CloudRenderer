@@ -88,10 +88,11 @@ class GroundType:
         return self.energy_share / (1.0 + self.bowen_ratio)
 
 
-## the Bowen ratios of plants are averages or typical values by day in summer, from 27 sites (Wilson et al., 2002);
-## that of lakes is within the 0.04 to 0.69 of 45 lakes (Woolway et al., 2018), and that of rock is what dry land in Tibet
-## has. The energy shares are rough guesses: forest is darker than grass, rock is brighter and hotter, and a lake
-## stores most of the energy
+## the Bowen ratios of plants are averages or typical values by day in summer, from the 27 sites of
+## Wilson et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989; that of lakes is within the 0.04 to 0.69
+## of the 45 lakes of Woolway et al. (2018), Limnol. Oceanogr. 63, 2436; and that of rock is what dry land in Tibet has.
+## The energy shares are rough guesses: forest is darker than grass, rock is brighter and hotter, and a lake stores most
+## of the energy
 WATER: GroundType = GroundType(
     energy_share=0.3,
     bowen_ratio=0.15,

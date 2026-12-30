@@ -65,7 +65,7 @@ def compute_saturation_water(
     """
     Compute the most vapour that air can hold next to cloud, in kg per kg of air.
 
-    It doubles for every 10 K or so, which is why rising, cooling air makes cloud. Ice holds on to its molecules more tightly than liquid does, so air can hold less next to ice (vapour pressures from Bolton, 1980, and Alduchov and Eskridge, 1996).
+    It doubles for every 10 K or so, which is why rising, cooling air makes cloud. Ice holds on to its molecules more tightly than liquid does, so air can hold less next to ice. The vapour pressures are from Bolton (1980), Mon. Weather Rev. 108, 1046, next to liquid, and from Alduchov & Eskridge (1996), J. Appl. Meteorol. 35, 601, next to ice.
     """
     ice_fraction = compute_ice_fraction(temperature_k)
     liquid_pressure = 611.2 * numpy.exp(17.67 * (temperature_k - 273.15) / (temperature_k - 29.65))

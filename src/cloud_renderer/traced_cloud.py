@@ -133,7 +133,7 @@ def _find_scattering(
     """
     Follow light to the droplet that scatters it next; return the point, and whether there was one.
 
-    Pretend that the cloud is as thick everywhere as at its thickest, so that a random distance to the next droplet is easy to pick. Then let the droplet be real with a chance of the true extinction over the pretend one, and otherwise carry on. This gives exactly the right distances, without steps (Woodcock tracking).
+    Pretend that the cloud is as thick everywhere as at its thickest, so that a random distance to the next droplet is easy to pick. Then let the droplet be real with a chance of the true extinction over the pretend one, and otherwise carry on. This gives exactly the right distances, without steps. It is called Woodcock tracking, after Woodcock et al. (1965), Argonne National Laboratory report ANL-7050, 557.
     """
     while True:
         clear_distance = prepare_grids.get_clear_distance(point, grids)

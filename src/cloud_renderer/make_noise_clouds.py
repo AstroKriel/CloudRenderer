@@ -138,7 +138,7 @@ def generate_billows(
     seed: int,
 ) -> FloatArray:
     """
-    Generate noise that looks like packed round billows (Worley noise), between 0 and 1.
+    Generate noise that looks like packed round billows (Worley noise), between 0 and 1; see Worley (1996), Proc. SIGGRAPH '96, 291.
 
     One minus the distance to the nearest random point makes a round lump about each point. Each further layer has lumps half the size and half as strong, which gives small bumps on large ones.
     """

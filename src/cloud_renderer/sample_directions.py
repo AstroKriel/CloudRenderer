@@ -45,7 +45,7 @@ def sample_scattered_direction(
     side_a = sin_angle * numpy.cos(side_angle)
     side_b = sin_angle * numpy.sin(side_angle)
     x, y, z = direction
-    ## two unit vectors at right angles to the direction, and to each other (Duff et al., 2017)
+    ## two unit vectors at right angles to the direction, and to each other, as in Duff et al. (2017), JCGT 6, 1
     z_sign = 1.0
     if z < 0.0:
         z_sign = -1.0

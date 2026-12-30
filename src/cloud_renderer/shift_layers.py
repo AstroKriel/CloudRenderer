@@ -72,7 +72,7 @@ def _compute_moved_amount(
     """
     Compute how much of the middle one of five cells in a row leaves when everything moves up by `fraction` of a cell.
 
-    A parabola inside the cell says where in it the amount sits (Colella and Woodward, 1984). It never goes beyond the neighbouring values, so no new peaks or troughs appear.
+    A parabola inside the cell says where in it the amount sits, as in Colella & Woodward (1984), J. Comput. Phys. 54, 174. It never goes beyond the neighbouring values, so no new peaks or troughs appear.
     """
     far_below, below, value, above, far_above = values
     edge_below = (7.0 * (below + value) - (far_below + above)) / 12.0
