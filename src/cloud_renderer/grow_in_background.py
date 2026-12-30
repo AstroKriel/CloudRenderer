@@ -31,9 +31,14 @@ from cloud_renderer import (
     move_air,
     show_grown_clouds,
 )
-from cloud_renderer.change_weather import ChangingWeather, WeatherChanges
+from cloud_renderer.change_weather import (
+    ChangingWeather,
+    Weather,
+    WeatherChanges,
+)
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -179,22 +184,12 @@ def _take_weather_requests(
             changing_weather.request_conditions(weather_request.conditions, time_s=time_s)
 
 
-def _grow_forever(
+def _make_changing_weather(
     *,
     conditions: CloudConditions,
     plan: GrowthPlan,
     is_random: bool,
-    weather_requests: "Queue[WeatherRequest]",
-    cloud_frames: "Queue[CloudFrame | Exception]",
-) -> None:
-    """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
-    ## leave half of the computer to whoever draws the pictures
-    numba.set_num_threads(
-        max(
-            numba.get_num_threads() // 2,
-            1,
-        ),
-    )
+) -> ChangingWeather:
     changing_weather = ChangingWeather(
         conditions,
         domain=plan.domain,
@@ -205,13 +200,58 @@ def _grow_forever(
             time_s=0.0,
             starts_now=False,
         )
+    return changing_weather
+
+
+def _make_drive(
+    *,
+    weather: Weather,
+    plan: GrowthPlan,
+    time_s: float,
+) -> Drive:
+    """Let the land of `plan`, if it has any, spread the heat and the vapour of the weather unevenly."""
+    if plan.land_heating is None:
+        return weather.drive
+    else:
+        return heat_ground.heat_from_land(
+            weather.drive,
+            land_heating=plan.land_heating,
+            domain=plan.domain,
+            time_s=time_s,
+        )
+
+
+def _grow_forever(
+    *,
+    conditions: CloudConditions,
+    plan: GrowthPlan,
+    is_random: bool,
+    weather_requests: "Queue[WeatherRequest]",
+    cloud_frames: "Queue[CloudFrame | Exception]",
+) -> None:
+    """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
+    ## leave half of the computer to whoever draws the pictures
+    num_threads = max(numba.get_num_threads() // 2, 1)
+    numba.set_num_threads(num_threads)
+    changing_weather = _make_changing_weather(
+        conditions=conditions,
+        plan=plan,
+        is_random=is_random,
+    )
     weather = changing_weather.weather
-    drive = weather.drive
-    has_new_land = plan.land_heating is not None
+    if plan.land_heating is None:
+        has_moving_land = False
+    else:
+        has_moving_land = plan.land_heating.belt is not None
     air_state = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
+    )
+    drive = _make_drive(
+        weather=weather,
+        plan=plan,
+        time_s=air_state.time_s,
     )
     has_started = False
     is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
@@ -226,16 +266,12 @@ def _grow_forever(
         air_state = changing_weather.advance(air_state)
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
-        if plan.land_heating is None:
-            drive = weather.drive
-        elif has_new_land or has_new_weather:
-            drive = heat_ground.heat_from_land(
-                weather.drive,
-                land_heating=plan.land_heating,
-                domain=plan.domain,
+        if has_moving_land or has_new_weather:
+            drive = _make_drive(
+                weather=weather,
+                plan=plan,
                 time_s=air_state.time_s,
             )
-            has_new_land = plan.land_heating.belt is not None
         air_state = move_air.advance_until(
             air_state,
             atmosphere=weather.atmosphere,
@@ -248,26 +284,21 @@ def _grow_forever(
             atmosphere=weather.atmosphere,
         )
         ## hurry through the time before the ground has made its first cloud
-        has_started = has_started or float(
-            numpy.max(cloud_water_kg_per_kg[:, :, is_low])
-        ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+        max_low_water_kg_per_kg = float(numpy.max(cloud_water_kg_per_kg[:, :, is_low]))
+        has_started = has_started or max_low_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
         growing_time_s = time.perf_counter() - start_s
         ready_s += plan.frame_wait_s
-        time.sleep(
-            max(
-                ready_s - time.perf_counter(),
-                0.0,
-            ),
-        )
+        wait_time_s = max(ready_s - time.perf_counter(), 0.0)
+        time.sleep(wait_time_s)
         ## when running late, do not rush the next frames to catch up
         ready_s = max(ready_s, time.perf_counter())
         cloud_frames.put(
             CloudFrame(
                 time_s=air_state.time_s,
-                cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64
-                                                                   ),  # which is what pictures are drawn with
+                ## pictures are drawn with 64-bit numbers
+                cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=weather.atmosphere,
                 conditions=changing_weather.conditions,
                 is_changing=changing_weather.is_changing,
