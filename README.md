@@ -38,9 +38,27 @@ uv run cloud_renderer view-scene --cloud-type small_puffs
 
 The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `small_puffs`, `heaps` and `towers` (the default).
 
+### Finding what your computer can keep up with
+
+```bash
+uv run cloud_renderer view-scene --cloud-type heaps --region-width-m 3200 --cell-width-m 50 --show-performance
+```
+
+`--show-performance` writes in the top right corner how fast the clouds change, how long the computer takes to draw a picture and to grow the air for it, and which of the two holds the clouds back. The numbers are averages over the last 20 pictures. They are written in the terminal once more when you close the window, so you can compare runs.
+
+Three options change how much work there is:
+
+| Option | What it sets | Default in `view-scene` | Default in `view-belt` |
+|---|---|---|---|
+| `--region-width-m` | how far the region reaches | 6400 | 9600, along the belt |
+| `--cell-width-m` | how fine the detail is | 100 | 100 |
+| `--playback-multiple` | how fast time passes | 1 | 1 |
+
+The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds. To keep the settings, put them in `PLAN` in `commands/view_scene.py`, or in `BELT` and `PLAN` in `commands/view_belt.py`.
+
 ### Fast forwarding
 
-`playback_multiple` in `PLAN`, in `commands/view_scene.py` and `commands/view_belt.py`, sets how fast time passes: 1 is the pace we recommend, 4 is four times as fast, and 0.5 is slow motion. It must be above 0, because the air cannot run backwards.
+`--playback-multiple` sets how fast time passes: 1 is the pace we recommend, 4 is four times as fast, and 0.5 is slow motion. It must be above 0, because the air cannot run backwards.
 
 Each picture skips further ahead, while the clouds still grow in the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
 
@@ -90,7 +108,7 @@ Lengths are in metres, and everything else is in SI units too, with angles in ra
 
 ### Changing the region
 
-A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `PLAN` in `commands/view_scene.py`, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
+A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `PLAN` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
 
 ```python
 Domain(

@@ -108,6 +108,13 @@ class GrowthPlan:
         return self.playback_multiple * self.frame_time_s
 
     @property
+    def played_speed_up(
+        self,
+    ) -> float:
+        """How many times faster than real clouds they should change, with the multiple."""
+        return self.playback_multiple * self.speed_up
+
+    @property
     def frame_wait_s(
         self,
     ) -> float:
@@ -130,6 +137,9 @@ class CloudFrame:
 
     - `conditions`, `is_changing`:
         The weather, or the weather that it is on its way to if it is still changing.
+
+    - `growing_time_s`:
+        How long the computer took to grow the air since the frame before, in s, without any waiting.
     """
 
     time_s: float
@@ -137,6 +147,7 @@ class CloudFrame:
     atmosphere: Atmosphere
     conditions: CloudConditions
     is_changing: bool
+    growing_time_s: float
 
 
 @dataclass(frozen=True)
@@ -206,6 +217,7 @@ def _grow_forever(
     is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
+        start_s = time.perf_counter()
         _take_weather_requests(
             weather_requests=weather_requests,
             changing_weather=changing_weather,
@@ -241,6 +253,7 @@ def _grow_forever(
         ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
+        growing_time_s = time.perf_counter() - start_s
         ready_s += plan.frame_wait_s
         time.sleep(
             max(
@@ -258,6 +271,7 @@ def _grow_forever(
                 atmosphere=weather.atmosphere,
                 conditions=changing_weather.conditions,
                 is_changing=changing_weather.is_changing,
+                growing_time_s=growing_time_s,
             ),
         )
 

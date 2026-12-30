@@ -4,6 +4,9 @@
 ## === DEPENDENCIES
 ##
 
+## stdlib
+import dataclasses
+
 ## third-party
 import numpy
 
@@ -14,6 +17,7 @@ from huginn import manage_log
 ## local
 from cloud_renderer import (
     cloud_conditions,
+    domain_types,
     show_grown_clouds,
     weather_viewer,
 )
@@ -34,12 +38,34 @@ PLAN: GrowthPlan = GrowthPlan(
 APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH_M: float = 600.0
+## or over this part of the width, if the region is so narrow that this is less
+MAX_EDGE_FRACTION: float = 0.25
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
 
 ##
 ## === COMMAND
 ##
+
+
+def make_plan(
+    *,
+    region_width_m: float | None,
+    cell_width_m: float | None,
+    playback_multiple: float | None,
+) -> GrowthPlan:
+    """Change `PLAN` in whatever is not `None`."""
+    if playback_multiple is None:
+        playback_multiple = PLAN.playback_multiple
+    return dataclasses.replace(
+        PLAN,
+        domain=domain_types.resize_domain(
+            PLAN.domain,
+            region_width_m=region_width_m,
+            cell_width_m=cell_width_m,
+        ),
+        playback_multiple=playback_multiple,
+    )
 
 
 def make_scene(
@@ -51,7 +77,10 @@ def make_scene(
         show_grown_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
-            edge_width_m=EDGE_WIDTH_M,
+            edge_width_m=min(
+                EDGE_WIDTH_M,
+                MAX_EDGE_FRACTION * min(atmosphere.domain.extents_m[:2]),
+            ),
         ),
         atmosphere=atmosphere,
         appearance=APPEARANCE,
@@ -62,43 +91,55 @@ def view_scene(
     *,
     cloud_type: str,
     changing_weather: bool,
+    region_width_m: float | None,
+    cell_width_m: float | None,
+    playback_multiple: float | None,
+    show_performance: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
+    plan = make_plan(
+        region_width_m=region_width_m,
+        cell_width_m=cell_width_m,
+        playback_multiple=playback_multiple,
+    )
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (conditions, *PLAN.weather_changes.options)
+        expected_conditions = (conditions, *plan.weather_changes.options)
     else:
         expected_conditions = (conditions, )
-    for distortion in cloud_conditions.describe_all_distortions(expected_conditions, domain=PLAN.domain):
+    for distortion in cloud_conditions.describe_all_distortions(expected_conditions, domain=plan.domain):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
     atmosphere = cloud_conditions.make_atmosphere(
         conditions,
-        domain=PLAN.domain,
+        domain=plan.domain,
     )
     ## step back for clouds that can grow tall
     cloud_tops_m = [cloud_conditions.estimate_cloud_top(_conditions) for _conditions in expected_conditions]
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
+    ## and for a region that is wider than usual
+    width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])
     with BackgroundClouds(
         conditions,
-        plan=PLAN,
+        plan=plan,
         is_random=changing_weather,
     ) as clouds:
         viewer = WeatherViewer(
             make_scene(
-                numpy.zeros(PLAN.domain.num_cells),
+                numpy.zeros(plan.domain.num_cells),
                 atmosphere=atmosphere,
             ),
             clouds=clouds,
+            plan=plan,
             make_scene_fn=lambda _frame: make_scene(_frame.cloud_water_kg_per_kg, atmosphere=_frame.atmosphere),
             camera=OrbitCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),
-                distance=2.1 * view_height_m,
+                distance=2.1 * view_height_m * width_ratio,
                 azimuth=0.3,
                 elevation=-0.25,
                 field_of_view=0.6,
@@ -106,9 +147,13 @@ def view_scene(
                 num_pixels_z=600,
             ),
             show_camera_info=SHOW_CAMERA_INFO,
+            show_performance=show_performance,
             title=cloud_type.replace("_", " "),
         )
         viewer.run()
+    if show_performance:
+        for name, value in viewer.describe_performance().items():
+            manage_log.log_note(f"{name}: {value}")
     manage_log.log_outcome(
         "closed the window",
         status=manage_log.OutcomeStatus.SUCCESS,
