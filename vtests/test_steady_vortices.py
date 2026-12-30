@@ -111,15 +111,15 @@ class TestSteadyVortices:
     ) -> None:
         figure_path = Path(__file__).parent.parent / "figures" / "steady_vortices.png"
         figure_path.parent.mkdir(exist_ok=True)
-        fig, ax = mpl_plot.subplots()
-        ax.loglog(self.cell_counts, errors, "o-", label="measured")
+        figure, panel = mpl_plot.subplots()
+        panel.loglog(self.cell_counts, errors, "o-", label="measured")
         reference_errors = [errors[0] * (self.cell_counts[0] / _count)**2 for _count in self.cell_counts]
-        ax.loglog(self.cell_counts, reference_errors, "k--", label="second order")
-        ax.set_xlabel("number of cells along each axis")
-        ax.set_ylabel("mean change in velocity / fastest velocity")
-        ax.legend()
-        fig.savefig(figure_path, dpi=200)
-        mpl_plot.close(fig)
+        panel.loglog(self.cell_counts, reference_errors, "k--", label="second order")
+        panel.set_xlabel("number of cells along each axis")
+        panel.set_ylabel("mean change in velocity / fastest velocity")
+        panel.legend()
+        figure.savefig(figure_path, dpi=200)
+        mpl_plot.close(figure)
 
     def run(
         self,
