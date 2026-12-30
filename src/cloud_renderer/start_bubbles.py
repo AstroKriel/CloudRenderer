@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -44,6 +45,31 @@ class Bubble:
     extra_theta_k: float
     extra_water_kg_per_kg: float
     unevenness: float = 0.0
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for param_name in (
+                "center_height_m",
+                "extra_theta_k",
+                "extra_water_kg_per_kg",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+            )
+        validate_types.ensure_finite_scalar(
+            param=self.radius_m,
+            param_name="radius_m",
+            require_positive=True,
+            allow_zero=False,
+        )
+        validate_types.ensure_finite_scalar(
+            param=self.unevenness,
+            param_name="unevenness",
+            require_positive=True,
+            allow_zero=True,
+        )
 
 
 ##

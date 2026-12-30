@@ -13,6 +13,7 @@ import numpy
 from scipy import ndimage as scipy_ndimage
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -66,13 +67,33 @@ class HighLayer:
     def __post_init__(
         self,
     ) -> None:
+        for param_name in (
+                "bottom_height_m",
+                "top_height_m",
+                "theta_gradient_k_per_m",
+                "wind_shear_per_s",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+            )
+        validate_types.ensure_finite_scalar(
+            param=self.humidity_unevenness,
+            param_name="humidity_unevenness",
+            require_positive=True,
+            allow_zero=True,
+        )
+        validate_types.ensure_in_bounds(
+            param=self.humidity,
+            param_name="humidity",
+            min_value=0.0,
+            max_value=1.5,
+        )
         if not 0.0 < self.bottom_height_m < self.top_height_m:
             raise ValueError(
                 "`bottom_height_m` must be above 0 and below `top_height_m`;"
                 f" got {self.bottom_height_m} and {self.top_height_m}.",
             )
-        if not 0.0 <= self.humidity <= 1.5:
-            raise ValueError(f"`humidity` must be from 0 to 1.5; got {self.humidity}.")
 
 
 @dataclass(frozen=True)
@@ -138,11 +159,46 @@ class CloudConditions:
     def __post_init__(
         self,
     ) -> None:
-        if not 0.0 <= self.humidity < 1.0:
-            raise ValueError(f"`humidity` must be at least 0 and below 1; got {self.humidity}.")
-        if not 0.0 < self.mixed_depth_m < self.tropopause_height_m:
+        for param_name in (
+                "surface_theta_k",
+                "mixed_depth_m",
+                "theta_gradient_k_per_m",
+                "tropopause_height_m",
+                "surface_pressure_pa",
+                "recovery_time_s",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=False,
+            )
+        for param_name in (
+                "wind_shear_per_s",
+                "ground_heating_w_per_m2",
+                "ground_evaporation_w_per_m2",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+            )
+        validate_types.ensure_in_bounds(
+            param=self.surface_water_kg_per_kg,
+            param_name="surface_water_kg_per_kg",
+            min_value=0.0,
+            max_value=1.0,
+            include_max=False,
+        )
+        validate_types.ensure_in_bounds(
+            param=self.humidity,
+            param_name="humidity",
+            min_value=0.0,
+            max_value=1.0,
+            include_max=False,
+        )
+        if self.mixed_depth_m >= self.tropopause_height_m:
             raise ValueError(
-                "`mixed_depth_m` must be above 0 and below `tropopause_height_m`;"
+                "`mixed_depth_m` must be below `tropopause_height_m`;"
                 f" got {self.mixed_depth_m} and {self.tropopause_height_m}.",
             )
 

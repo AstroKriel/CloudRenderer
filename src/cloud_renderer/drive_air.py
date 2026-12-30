@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy
 
 ## personal
+from heimdall import validate_arrays, validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
@@ -51,8 +52,21 @@ class Drive:
     def __post_init__(
         self,
     ) -> None:
-        if not self.recovery_time_s > 0.0:
-            raise ValueError(f"`recovery_time_s` must be positive; got {self.recovery_time_s}.")
+        validate_types.ensure_finite_scalar(
+            param=self.recovery_time_s,
+            param_name="recovery_time_s",
+            require_positive=True,
+            allow_zero=False,
+        )
+        for param_name in (
+                "ground_heating_w_per_m2",
+                "ground_evaporation_w_per_m2",
+                "mean_wind_m_per_s",
+        ):
+            validate_arrays.ensure_finite_array(
+                array=numpy.asarray(getattr(self, param_name)),
+                param_name=param_name,
+            )
 
 
 ##

@@ -14,6 +14,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf import compute_intersections, vector_operators
 from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
@@ -76,10 +77,20 @@ class MarchedCloudScene:
     def __post_init__(
         self,
     ) -> None:
-        if not -1.0 < self.asymmetry < 1.0:
-            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
-        if self.num_octaves < 1:
-            raise ValueError(f"`num_octaves` must be at least 1; got {self.num_octaves}.")
+        validate_types.ensure_in_bounds(
+            param=self.asymmetry,
+            param_name="asymmetry",
+            min_value=-1.0,
+            max_value=1.0,
+            include_min=False,
+            include_max=False,
+        )
+        validate_types.ensure_finite_int(
+            param=self.num_octaves,
+            param_name="num_octaves",
+            require_positive=True,
+            allow_zero=False,
+        )
 
     @cached_property
     def grids(

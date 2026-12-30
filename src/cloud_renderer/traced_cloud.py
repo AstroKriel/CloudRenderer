@@ -14,6 +14,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf import compute_intersections, vector_operators
 from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
@@ -59,10 +60,20 @@ class TracedCloudScene:
     def __post_init__(
         self,
     ) -> None:
-        if not -1.0 < self.asymmetry < 1.0:
-            raise ValueError(f"`asymmetry` must be between -1 and 1; got {self.asymmetry}.")
-        if self.max_scatterings < 0:
-            raise ValueError(f"`max_scatterings` must not be negative; got {self.max_scatterings}.")
+        validate_types.ensure_in_bounds(
+            param=self.asymmetry,
+            param_name="asymmetry",
+            min_value=-1.0,
+            max_value=1.0,
+            include_min=False,
+            include_max=False,
+        )
+        validate_types.ensure_finite_int(
+            param=self.max_scatterings,
+            param_name="max_scatterings",
+            require_positive=True,
+            allow_zero=True,
+        )
 
     @cached_property
     def grids(
