@@ -27,11 +27,13 @@ from hlidskjalf.scene_types import FloatArray
 from cloud_renderer import (
     cloud_conditions,
     condense_water,
+    heat_ground,
     move_air,
     show_grown_clouds,
 )
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.heat_ground import LandHeating
 
 ##
 ## === GLOBAL PARAMS
@@ -60,6 +62,9 @@ class GrowthPlan:
 
     - `speed_up`:
         How many times faster than real clouds they should change; a slow computer may not reach it.
+
+    - `land_heating`:
+        The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
     """
 
     domain: Domain = Domain(
@@ -68,6 +73,7 @@ class GrowthPlan:
     )
     frame_time_s: float = 10.0
     speed_up: float = 60.0
+    land_heating: LandHeating | None = None
 
 
 @dataclass(frozen=True)
@@ -101,7 +107,9 @@ def _grow_forever(
         conditions,
         domain=plan.domain,
     )
-    drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
+    even_drive = cloud_conditions.make_drive(conditions, atmosphere=atmosphere)
+    drive = even_drive
+    has_new_land = plan.land_heating is not None
     state = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=atmosphere,
@@ -110,6 +118,14 @@ def _grow_forever(
     has_started = False
     ready_s = time.perf_counter()
     while True:
+        if plan.land_heating is not None and has_new_land:
+            drive = heat_ground.heat_from_land(
+                even_drive,
+                land_heating=plan.land_heating,
+                domain=plan.domain,
+                time_s=state.time_s,
+            )
+            has_new_land = plan.land_heating.belt is not None
         state = move_air.advance_until(
             state,
             atmosphere=atmosphere,

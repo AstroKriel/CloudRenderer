@@ -34,7 +34,7 @@ class Drive:
     Fields
     ---
     - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`:
-        The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2.
+        The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2. Either the same everywhere, or one value for each column of cells, with shape (num_cells_x, num_cells_y); see `heat_ground`.
 
     - `recovery_time_s`:
         How long the pull takes to undo most of a change (all but 1/e of it), in s.
@@ -43,8 +43,8 @@ class Drive:
         The average wind along x that the pull aims for in each layer of cells, in m/s.
     """
 
-    ground_heating_w_per_m2: float
-    ground_evaporation_w_per_m2: float
+    ground_heating_w_per_m2: FloatArray | float
+    ground_evaporation_w_per_m2: FloatArray | float
     recovery_time_s: float
     mean_wind_m_per_s: FloatArray
 

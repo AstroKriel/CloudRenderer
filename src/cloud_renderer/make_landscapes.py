@@ -5,8 +5,10 @@
 ##
 
 ## stdlib
+import functools
 import math
 from dataclasses import dataclass
+from typing import NamedTuple
 
 ## third-party
 import numba
@@ -37,6 +39,8 @@ BLOCK_DEPTH_FRACTION: float = 0.08
 
 GRASS_COLOR: Vector = (0.10, 0.20, 0.05)
 HILLTOP_COLOR: Vector = (0.22, 0.22, 0.09)
+BROADLEAF_COLOR: Vector = (0.035, 0.11, 0.02)
+CONIFER_COLOR: Vector = (0.012, 0.045, 0.03)
 ROCK_COLOR: Vector = (0.27, 0.24, 0.20)
 SAND_COLOR: Vector = (0.42, 0.36, 0.22)
 SHALLOW_WATER_COLOR: Vector = (0.05, 0.20, 0.25)
@@ -45,6 +49,13 @@ EARTH_COLOR: Vector = (0.30, 0.21, 0.14)
 ## ground turns from grass to rock between these slopes
 GRASS_MAX_SLOPE: float = 0.28
 ROCK_MIN_SLOPE: float = 0.43
+## slopes are measured over this distance, so that a boulder does not count as a hillside
+SLOPE_DISTANCE_M: float = 40.0
+## needleleaf trees take over from broadleaf ones above this fraction of `hill_height_m`
+CONIFER_MIN_HEIGHT: float = 0.35
+NUM_FOREST_OCTAVES: int = 4
+## forests and hills need patterns of their own, so their seeds are this far apart
+FOREST_SEED_SHIFT: int = 1000
 
 ##
 ## === DATA TYPES
@@ -54,7 +65,7 @@ ROCK_MIN_SLOPE: float = 0.43
 @dataclass(frozen=True)
 class Landscape:
     """
-    Hills and lakes, made from random numbers; only there to look at, since the air does not feel them.
+    Hills, lakes, and forests, made from random numbers. The air does not feel the hills, but `heat_ground` lets each type of ground warm and moisten it differently.
 
     Fields
     ---
@@ -64,12 +75,20 @@ class Landscape:
     - `hill_height_m`:
         About how high the highest hills are above the water, in m. Keep it well below the clouds, which start at about 700 m.
 
+    - `forest_width_m`:
+        The typical distance from one patch of forest to the next, in m.
+
+    - `forest_share`:
+        How much of the land would be forest without lakes and rock, from 0 to 1; the rest is grass. High up, the trees are needleleaf, and lower down broadleaf.
+
     - `seed`:
         The same seed always gives the same land.
     """
 
     hill_width_m: float = 2600.0
     hill_height_m: float = 300.0
+    forest_width_m: float = 1800.0
+    forest_share: float = 0.45
     seed: int = 0
 
     def __post_init__(
@@ -78,6 +97,7 @@ class Landscape:
         for param_name, param in (
             ("hill_width_m", self.hill_width_m),
             ("hill_height_m", self.hill_height_m),
+            ("forest_width_m", self.forest_width_m),
         ):
             validate_types.ensure_finite_scalar(
                 param=param,
@@ -85,6 +105,8 @@ class Landscape:
                 require_positive=True,
                 allow_zero=False,
             )
+        if not 0.0 <= self.forest_share <= 1.0:
+            raise ValueError(f"`forest_share` must be between 0 and 1; got {self.forest_share}.")
 
 
 ##
@@ -127,35 +149,84 @@ def _compute_noise(
     return (1.0 - weight_y) * near_value + weight_y * far_value
 
 
+@numba.njit(error_model="numpy")
+def _sum_octaves(
+    x: float,
+    y: float,
+    width_m: float,
+    num_octaves: int,
+    seed: int,
+) -> float:
+    """Add up noise at ever smaller scales, around 0; the widest has details of about `width_m`."""
+    summed_noise = 0.0
+    octave_height = 1.0
+    frequency = 1.0 / width_m
+    for octave_index in range(num_octaves):
+        summed_noise += octave_height * (
+            _compute_noise(frequency * x, frequency * y, seed + octave_index) - 0.5
+        )
+        octave_height *= OCTAVE_HEIGHT
+        frequency *= OCTAVE_FREQUENCY
+    return summed_noise
+
+
+@numba.njit(error_model="numpy")
+def compute_height(
+    x: float,
+    y: float,
+    hill_width_m: float,
+    hill_height_m: float,
+    seed: int,
+) -> float:
+    """Compute the height of the land; water is at height 0, and what is below it is the bottom of a lake."""
+    return hill_height_m * (LIFT_FRACTION + 2.0 * _sum_octaves(x, y, hill_width_m, NUM_OCTAVES, seed))
+
+
+@numba.njit(error_model="numpy")
+def compute_forest_value(
+    x: float,
+    y: float,
+    forest_width_m: float,
+    seed: int,
+) -> float:
+    """Compute a number that is above `find_forest_edge` where there are trees, if the ground allows them."""
+    return _sum_octaves(x, y, forest_width_m, NUM_FOREST_OCTAVES, seed + FOREST_SEED_SHIFT)
+
+
 @numba.njit(
     parallel=True,
     error_model="numpy",
 )
-def _compute_heights(
+def _sample_land(
     x_values: NDArray[numpy.float64],
     y_values: NDArray[numpy.float64],
     hill_width_m: float,
     hill_height_m: float,
+    forest_width_m: float,
     seed: int,
-) -> NDArray[numpy.float64]:
-    """Add up noise at ever smaller scales; water is at height 0, and what is below it is the bottom of a lake."""
+) -> tuple[NDArray[numpy.float64], NDArray[numpy.float64]]:
     heights_m = numpy.empty((x_values.shape[0], y_values.shape[0]))
+    forest_values = numpy.empty_like(heights_m)
     for index_x in numba.prange(x_values.shape[0]):
         for index_y in range(y_values.shape[0]):
-            height = LIFT_FRACTION * hill_height_m
-            octave_height = 2.0 * hill_height_m
-            frequency = 1.0 / hill_width_m
-            for octave_index in range(NUM_OCTAVES):
-                noise = _compute_noise(
-                    frequency * x_values[index_x],
-                    frequency * y_values[index_y],
-                    seed + octave_index,
-                )
-                height += octave_height * (noise - 0.5)
-                octave_height *= OCTAVE_HEIGHT
-                frequency *= OCTAVE_FREQUENCY
-            heights_m[index_x, index_y] = height
-    return heights_m
+            x, y = x_values[index_x], y_values[index_y]
+            heights_m[index_x, index_y] = compute_height(x, y, hill_width_m, hill_height_m, seed)
+            forest_values[index_x, index_y] = compute_forest_value(x, y, forest_width_m, seed)
+    return heights_m, forest_values
+
+
+@functools.lru_cache(maxsize=16)
+def find_forest_edge(
+    landscape: Landscape,
+) -> float:
+    """Find the forest value that `forest_share` of a large piece of land is above."""
+    positions = numpy.random.default_rng(0).uniform(
+        -200.0, 200.0, size=(20_000, 2)
+    ) * landscape.forest_width_m
+    forest_values = [
+        compute_forest_value(_x, _y, landscape.forest_width_m, landscape.seed) for _x, _y in positions
+    ]
+    return float(numpy.quantile(forest_values, 1.0 - landscape.forest_share))
 
 
 @numba.njit(error_model="numpy")
@@ -176,6 +247,40 @@ def interpolate_height(
     far_height = (1.0 - weight_x) * heights_m[index_x, index_y + 1] + weight_x * heights_m[index_x + 1,
                                                                                            index_y + 1]
     return (1.0 - weight_y) * near_height + weight_y * far_height
+
+
+##
+## === TYPES OF GROUND
+##
+
+
+class GroundShares(NamedTuple):
+    """How much of the ground at one point is of each type; they add up to 1."""
+
+    water: float
+    grass: float
+    broadleaf: float
+    conifer: float
+    rock: float
+
+
+@numba.njit(error_model="numpy")
+def compute_ground_shares(
+    height: float,
+    slope: float,
+    forest_value: float,
+    forest_edge: float,
+    hill_height_m: float,
+) -> GroundShares:
+    """Say what covers the ground: water below height 0, rock on steep slopes, and trees or grass on the rest."""
+    if height <= 0.0:
+        return GroundShares(1.0, 0.0, 0.0, 0.0, 0.0)
+    rock = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
+    if forest_value <= forest_edge:
+        return GroundShares(0.0, 1.0 - rock, 0.0, 0.0, rock)
+    if height < CONIFER_MIN_HEIGHT * hill_height_m:
+        return GroundShares(0.0, 0.0, 1.0 - rock, 0.0, rock)
+    return GroundShares(0.0, 0.0, 0.0, 1.0 - rock, rock)
 
 
 ##
@@ -218,6 +323,8 @@ def _compute_land_color(
     spacing_m: float,
     half_width_x_m: float,
     half_width_y_m: float,
+    forest_values: NDArray[numpy.float64],
+    forest_edge: float,
     hill_height_m: float,
 ) -> Vector:
     height = interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m)
@@ -230,12 +337,19 @@ def _compute_land_color(
         )
     if height < 0.02 * hill_height_m:
         return SAND_COLOR
-    slope_x = interpolate_height(x + 4.0 * spacing_m, y, heights_m, lower_x_m, lower_y_m, spacing_m) - height
-    slope_y = interpolate_height(x, y + 4.0 * spacing_m, heights_m, lower_x_m, lower_y_m, spacing_m) - height
-    slope = numpy.sqrt(slope_x**2 + slope_y**2) / (4.0 * spacing_m)
-    rock_weight = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
+    slope_x = interpolate_height(x + SLOPE_DISTANCE_M, y, heights_m, lower_x_m, lower_y_m, spacing_m) - height
+    slope_y = interpolate_height(x, y + SLOPE_DISTANCE_M, heights_m, lower_x_m, lower_y_m, spacing_m) - height
+    ground = compute_ground_shares(
+        height,
+        numpy.sqrt(slope_x**2 + slope_y**2) / SLOPE_DISTANCE_M,
+        interpolate_height(x, y, forest_values, lower_x_m, lower_y_m, spacing_m),
+        forest_edge,
+        hill_height_m,
+    )
     grass_color = vector_operators.blend_vectors(GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0))
-    return vector_operators.blend_vectors(grass_color, ROCK_COLOR, rock_weight)
+    ## only one of these three is not 0
+    plant_color = BROADLEAF_COLOR if ground.broadleaf > 0.0 else CONIFER_COLOR if ground.conifer > 0.0 else grass_color
+    return vector_operators.blend_vectors(plant_color, ROCK_COLOR, ground.rock)
 
 
 def _compute_height_factor(
@@ -282,11 +396,12 @@ def make_land(
     first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
     num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
     first_x = first_sample * spacing_m - passed_distance_m
-    heights_m = _compute_heights(
+    heights_m, forest_values = _sample_land(
         spacing_m * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
         numpy.arange(lower_y_m, upper_y_m + spacing_m, spacing_m),
         landscape.hill_width_m,
         landscape.hill_height_m,
+        landscape.forest_width_m,
         landscape.seed,
     )
     depth = BLOCK_DEPTH_FRACTION * narrowest_width
@@ -300,7 +415,12 @@ def make_land(
         signed_distance_fn=_compute_land_distance,
         signed_distance_params=(*block_params, depth, height_factor),
         color_fn=_compute_land_color,
-        color_params=(*block_params, landscape.hill_height_m),
+        color_params=(
+            *block_params,
+            forest_values,
+            find_forest_edge(landscape),
+            landscape.hill_height_m,
+        ),
         bounds=Ball(
             center=(0.0, 0.0, 0.0),
             radius=1.01 * math.hypot(half_width_x_m, half_width_y_m, largest_height),

@@ -20,6 +20,7 @@ from huginn import manage_log
 from cloud_renderer import (
     cloud_conditions,
     condense_water,
+    heat_ground,
     make_landscapes,
     move_air,
     shine_light,
@@ -27,6 +28,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.landscape_scene import LandscapeScene
 from cloud_renderer.make_landscapes import Landscape
 
@@ -44,6 +46,8 @@ DOMAIN: Domain = Domain(
     num_cells=(96, 64, 48),
 )
 LANDSCAPE: Landscape = Landscape()
+## how differently water, plants, rock, and slopes warm the air: 0 is not at all, and 1 is as on a sunny day without wind
+GROUND_CONTRAST: float = 0.5
 ## the ground needs about an hour to make the first clouds
 NUM_MINUTES: int = 90
 ## clouds are rounded off over this distance at the sides of the scene, in m
@@ -66,13 +70,21 @@ CAMERA: OrbitCamera = OrbitCamera(
 
 
 def make_scene() -> LandscapeScene:
-    """Let clouds form by themselves, and put the land below them."""
+    """Let clouds form by themselves, and put the land below them, which warms the air."""
     atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=DOMAIN)
     state = move_air.advance_until(
         cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
         end_time_s=60.0 * NUM_MINUTES,
-        drive=cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere),
+        drive=heat_ground.heat_from_land(
+            cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere),
+            land_heating=LandHeating(
+                landscape=LANDSCAPE,
+                light_direction=LIGHTING.light_direction,
+                contrast=GROUND_CONTRAST,
+            ),
+            domain=DOMAIN,
+        ),
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
         liquid_theta_k=state.liquid_theta_k,
