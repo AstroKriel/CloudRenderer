@@ -1,8 +1,10 @@
 ## { SCRIPT
 """
-Shape a cloud from random noise, and render it three times: with light that scatters once, with the usual shortcut, and with light that scatters freely.
+Shape a cloud from random noise, and render it with single scattering, with approximated multiple scattering, and with path-traced multiple scattering; the three frames are saved side by side in one figure.
 
-Nothing is simulated here. Light that scatters once leaves the cloud almost black, so its white comes from light that scatters many times. Run it with `uv run demos/demo_rendered_noise.py`; the pictures are saved next to it. It takes about a minute. To make the ones in `gallery/`, set `SAVE_TO_GALLERY` first; that takes several minutes.
+The cloud is not simulated. Single scattering leaves it almost black, so its white comes from multiple scattering. The approximation sums weaker and softer copies of the single scattering (Wrenninge, Kulla, and Lundqvist, 2013); path tracing follows random paths of light instead. Both also include the light from the sky and the ground, which the first frame leaves out.
+
+Run it with `uv run demos/demo_rendered_noise.py`; the figure is saved next to it. It takes about a minute. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes several minutes.
 """
 
 ##
@@ -12,10 +14,19 @@ Nothing is simulated here. Light that scatters once leaves the cloud almost blac
 ## stdlib
 from pathlib import Path
 
+## third-party
+import numpy
+
 ## personal
 from hlidskjalf.scene_types import OrbitCamera, Scene
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
+from saga import (
+    annotate_panel,
+    box_positions,
+    manage_figure,
+    style_figure,
+)
 
 ## local
 from cloud_renderer import (
@@ -29,12 +40,22 @@ from cloud_renderer import (
 ## === GLOBAL PARAMS
 ##
 
-## larger pictures with less grain, for the gallery
+## larger frames with less Monte Carlo noise, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
-## each path of light is random, so the grain falls as one over the square root of this
+## random paths per pixel; the Monte Carlo noise falls as one over the square root of this
 NUM_PATHS: int = 400 if SAVE_TO_GALLERY else 100
+NUM_PIXELS_Z: int = 3 * NUM_PIXELS_X // 4
+## the frames touch, and fill the figure
+LAYOUT: style_figure.FigureLayout = style_figure.FigureLayout(
+    figure_padding=style_figure.FigurePadding(
+        left_pt=0.0,
+        right_pt=0.0,
+        bottom_pt=0.0,
+        top_pt=0.0,
+    ),
+)
 
 ##
 ## === PROGRAM MAIN
@@ -49,18 +70,18 @@ def main() -> None:
         seed=3,
     )
     camera = OrbitCamera(
-        target=(0.0, 0.0, 1150.0),
+        target=(0.0, 0.0, 1320.0),  # above the middle of the cloud, to leave room for the labels
         distance=4200.0,
         azimuth=0.3,
         elevation=-0.25,
         field_of_view=0.45,
         num_pixels_x=NUM_PIXELS_X,
-        num_pixels_z=3 * NUM_PIXELS_X // 4,
+        num_pixels_z=NUM_PIXELS_Z,
     )
     renders: list[tuple[str, Scene, int]] = [
-        ("once", marched_cloud.MarchedCloudScene(cloud), 4),
+        ("single scattering", marched_cloud.MarchedCloudScene(cloud), 4),
         (
-            "shortcut",
+            "multiple scattering,\napproximated",
             marched_cloud.MarchedCloudScene(
                 cloud,
                 num_octaves=8,
@@ -68,22 +89,38 @@ def main() -> None:
             ),
             4,
         ),
-        ("freely", traced_cloud.TracedCloudScene(cloud), NUM_PATHS),
+        ("multiple scattering,\npath traced", traced_cloud.TracedCloudScene(cloud), NUM_PATHS),
     ]
-    for name, scene, num_passes in renders:
-        manage_log.log_task(f"rendering the cloud; scattering: {name}")
+    figure, panel_grid = manage_figure.create_figure_grid(
+        num_panel_cols=len(renders),
+        figure_layout=LAYOUT,
+        panel_aspect_ratio=NUM_PIXELS_X / NUM_PIXELS_Z,
+        panel_row_gap_pt=0.0,
+        panel_col_gap_pt=0.0,
+    )
+    for panel, (label, scene, num_passes) in zip(panel_grid[0], renders, strict=True):
+        manage_log.log_task(f"rendering the cloud: {' '.join(label.split())}")
         light = render_pictures.render_picture(
             scene,
             camera=camera,
             num_passes=num_passes,
         )
-        render_pictures.save_picture(
-            shine_light.convert_to_colors(light),
-            file_path=OUTPUT_DIR / f"rendered_noise-scattering={name}.png",
+        panel.imshow(numpy.clip(shine_light.convert_to_colors(light), 0.0, 1.0))
+        panel.axis("off")
+        annotate_panel.add_text(
+            panel=panel,
+            x_pos_fraction=0.04,
+            y_pos_fraction=0.96,
+            label=label,
+            x_alignment=box_positions.Positions.Side.Left,
+            y_alignment=box_positions.Positions.Side.Top,
+            text_size_pt=11.0,
+            text_color="white",
         )
-    manage_log.log_outcome(
-        f"saved the pictures in {OUTPUT_DIR}",
-        status=manage_log.OutcomeStatus.SUCCESS,
+    manage_figure.save_and_close_figure(
+        figure=figure,
+        figure_path=OUTPUT_DIR / "rendered_noise.png",
+        pixels_per_cm=len(renders) * NUM_PIXELS_X / LAYOUT.figure_width.width_cm,
     )
 
 
