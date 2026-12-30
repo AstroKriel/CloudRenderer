@@ -2,16 +2,22 @@
 
 Clouds form where warm, moist air rises and cools until its water condenses, and they look white because light scatters many times between their droplets. This project simulates both, so that the kind of cloud follows from the physical conditions it grows in. It is made for learning about cloud dynamics and ray tracing, and is not a weather forecast.
 
-A single tower, grown from a bubble of warm, moist air:
+Clouds are white because light scatters many times in them. Path tracing follows that light, and summed octaves approximate it in far less time (rendered on 4 cores, with 64 paths per pixel):
 
 <p align="center">
-  <img src="./gallery/growing_tower.png" width="100%" alt="A tower of cloud after 6, 9, and 13 minutes">
+  <img src="./gallery/rendered_noise.png" width="100%" alt="One cloud, path traced with up to 1, 10, and 100 scatterings, and rendered with 1, 4, and 16 summed octaves">
 </p>
 
-Fifty minutes of small puffs, forming and vanishing above warm ground:
+Clouds grow because condensing water warms the air, which makes it rise. This is a slice through a tower after 9 minutes, with its edge in black:
 
 <p align="center">
-  <img src="./gallery/type_small_puffs.gif" width="80%" alt="Small puffs of cloud forming and vanishing">
+  <img src="./gallery/cloud_physics.png" width="80%" alt="The relative temperature, cloud water, and upward velocity inside a tower of cloud">
+</p>
+
+A landscape and its clouds, scrolling past:
+
+<p align="center">
+  <img src="./gallery/rolling_scene.gif" width="80%" alt="Clouds forming and vanishing above a landscape that scrolls past">
 </p>
 
 ---
