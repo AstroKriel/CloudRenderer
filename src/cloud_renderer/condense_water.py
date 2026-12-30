@@ -8,6 +8,9 @@
 import numba
 import numpy
 
+## personal
+from hlidskjalf.scene_types import FloatArray
+
 ## local
 from cloud_renderer import make_atmospheres
 from cloud_renderer.grid_types import AirArray
@@ -69,6 +72,20 @@ def compute_saturation_water(
     ice_pressure = 611.21 * numpy.exp(22.587 * (temperature_k - 273.15) / (temperature_k + 0.71))
     vapour_pressure = (1.0 - ice_fraction) * liquid_pressure + ice_fraction * ice_pressure
     return MASS_RATIO * vapour_pressure / (pressure_pa - (1.0 - MASS_RATIO) * vapour_pressure)
+
+
+def compute_saturation_profile(
+    *,
+    temperatures_k: FloatArray,
+    pressures_pa: FloatArray,
+) -> FloatArray:
+    """Compute the most vapour that the air of each layer can hold, in kg per kg of air."""
+    return numpy.array(
+        [
+            compute_saturation_water(_temperature_k, _pressure_pa)
+            for _temperature_k, _pressure_pa in zip(temperatures_k, pressures_pa, strict=True)
+        ],
+    )
 
 
 @numba.njit(error_model="numpy")
