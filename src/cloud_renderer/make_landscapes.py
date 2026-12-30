@@ -105,8 +105,16 @@ class Landscape:
                 require_positive=True,
                 allow_zero=False,
             )
-        if not 0.0 <= self.forest_share <= 1.0:
-            raise ValueError(f"`forest_share` must be between 0 and 1; got {self.forest_share}.")
+        validate_types.ensure_in_bounds(
+            param=self.forest_share,
+            param_name="forest_share",
+            min_value=0.0,
+            max_value=1.0,
+        )
+        validate_types.ensure_finite_int(
+            param=self.seed,
+            param_name="seed",
+        )
 
 
 ##

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
@@ -101,10 +102,13 @@ def fade_view(
         (("end_width_m", end_width_m), ("edge_width_m", edge_width_m))):
         extent = belt.view_domain.extents_m[axis_index]
         cell_width_m = belt.view_domain.cell_widths_m[axis_index]
-        if not 0.0 < fade_width_m <= 0.5 * extent:
-            raise ValueError(
-                f"`{param_name}` must be above 0 and at most half of the view, {0.5 * extent} m; got {fade_width_m}.",
-            )
+        validate_types.ensure_in_bounds(
+            param=fade_width_m,
+            param_name=param_name,
+            min_value=0.0,
+            max_value=0.5 * extent,
+            include_min=False,
+        )
         cell_indices = numpy.arange(view.cloud_water_kg_per_kg.shape[axis_index], dtype=numpy.float64)
         cell_centers_m: FloatArray = numpy.asarray(
             view.box.lower_corner[axis_index] + cell_width_m * (cell_indices + 0.5),
@@ -147,6 +151,20 @@ class BeltAppearance:
     landscape: Landscape = Landscape()
     end_width_m: float = 1800.0
     edge_width_m: float = 600.0
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for param_name in (
+                "end_width_m",
+                "edge_width_m",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=False,
+            )
 
 
 def make_belt_scene(

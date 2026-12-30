@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 import numpy
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
@@ -57,12 +58,16 @@ class CloudAppearance:
     def __post_init__(
         self,
     ) -> None:
-        for param_name, param in (
-            ("droplet_radius_m", self.droplet_radius_m),
-            ("crystal_radius_m", self.crystal_radius_m),
+        for param_name in (
+                "droplet_radius_m",
+                "crystal_radius_m",
         ):
-            if not param > 0.0:
-                raise ValueError(f"`{param_name}` must be positive; got {param}.")
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=False,
+            )
 
 
 ##
@@ -109,10 +114,13 @@ def round_off_sides(
 
     A cloud that drifts out of one side comes back in at the other, so the picture would show it cut in two.
     """
-    if not 0.0 < edge_width_m <= 0.5 * min(domain.extents_m[:2]):
-        raise ValueError(
-            f"`edge_width_m` must be above 0 and at most half of the narrowest side; got {edge_width_m}.",
-        )
+    validate_types.ensure_in_bounds(
+        param=edge_width_m,
+        param_name="edge_width_m",
+        min_value=0.0,
+        max_value=0.5 * min(domain.extents_m[:2]),
+        include_min=False,
+    )
     side_weights = [
         compute_side_weights(
             numpy.minimum(

@@ -8,10 +8,8 @@
 import math
 from dataclasses import dataclass
 
-## third-party
-import numpy
-
 ## personal
+from heimdall import validate_arrays, validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 from hlidskjalf.vector_operators import Vector
 
@@ -40,15 +38,23 @@ class Cloud:
     def __post_init__(
         self,
     ) -> None:
-        if self.extinctions_per_m.ndim != 3 or min(self.extinctions_per_m.shape) < 2:
-            raise ValueError(
-                f"`extinctions_per_m` must be 3D with at least 2 cells along each axis; got shape {self.extinctions_per_m.shape}.",
-            )
-        extinctions_are_valid = bool(
-            numpy.all(numpy.isfinite(self.extinctions_per_m) & (self.extinctions_per_m >= 0.0))
+        validate_arrays.ensure_dims(
+            array=self.extinctions_per_m,
+            num_dims=3,
+            param_name="extinctions_per_m",
         )
-        if not extinctions_are_valid:
-            raise ValueError("`extinctions_per_m` must be finite and not negative.")
+        if min(self.extinctions_per_m.shape) < 2:
+            raise ValueError(
+                f"`extinctions_per_m` must have at least 2 cells along each axis; got shape {self.extinctions_per_m.shape}.",
+            )
+        validate_arrays.ensure_finite_array(
+            array=self.extinctions_per_m,
+            param_name="extinctions_per_m",
+        )
+        validate_arrays.ensure_nonnegative_array(
+            array=self.extinctions_per_m,
+            param_name="extinctions_per_m",
+        )
 
     @property
     def cell_widths_m(
@@ -88,6 +94,39 @@ class Lighting:
     zenith_color: Vector = (0.03, 0.12, 0.42)
     horizon_color: Vector = (0.60, 0.75, 0.95)
     ground_color: Vector = (0.06, 0.09, 0.12)
+
+    def __post_init__(
+        self,
+    ) -> None:
+        validate_types.ensure_finite_scalar(
+            param=self.light_azimuth_rad,
+            param_name="light_azimuth_rad",
+        )
+        validate_types.ensure_in_bounds(
+            param=self.light_elevation_rad,
+            param_name="light_elevation_rad",
+            min_value=-0.5 * math.pi,
+            max_value=0.5 * math.pi,
+        )
+        for param_name in (
+                "light_color",
+                "zenith_color",
+                "horizon_color",
+                "ground_color",
+        ):
+            color = getattr(self, param_name)
+            validate_types.ensure_tuple_of_numbers(
+                param=color,
+                param_name=param_name,
+                seq_length=3,
+            )
+            for channel_index, brightness in enumerate(color):
+                validate_types.ensure_finite_scalar(
+                    param=brightness,
+                    param_name=f"{param_name}[{channel_index}]",
+                    require_positive=True,
+                    allow_zero=True,
+                )
 
     @property
     def light_direction(

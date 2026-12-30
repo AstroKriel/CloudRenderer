@@ -1,0 +1,105 @@
+## { U-TEST
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import math
+import unittest
+from collections.abc import Callable
+from typing import Any
+
+## third-party
+import numpy
+
+## local
+from cloud_renderer.cloud_conditions import CloudConditions, HighLayer
+from cloud_renderer.cloud_types import Lighting
+from cloud_renderer.drive_air import Drive
+from cloud_renderer.heat_ground import GroundType, LandHeating
+from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.make_noise_clouds import CumulusShape
+from cloud_renderer.show_belts import BeltAppearance
+from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.start_bubbles import Bubble
+
+##
+## === GLOBAL PARAMS
+##
+
+GOOD_BUBBLE: dict[str, float] = {
+    "center_height_m": 450.0,
+    "radius_m": 550.0,
+    "extra_theta_k": 0.8,
+    "extra_water_kg_per_kg": 1.2e-3,
+}
+GOOD_DRIVE: dict[str, Any] = {
+    "ground_heating_w_per_m2": 120.0,
+    "ground_evaporation_w_per_m2": 350.0,
+    "recovery_time_s": 3600.0,
+    "mean_wind_m_per_s": numpy.zeros(4),
+}
+## what to make, the other values it needs, the input to get wrong, and wrong values for it
+BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object, ...]], ...] = (
+    (CloudConditions, {}, "surface_theta_k", (0.0, -5.0, math.nan)),
+    (CloudConditions, {}, "surface_water_kg_per_kg", (-1e-3, 1.0)),
+    (CloudConditions, {}, "theta_gradient_k_per_m", (0.0, math.inf)),
+    (CloudConditions, {}, "humidity", (-0.1, 1.0)),
+    (CloudConditions, {}, "recovery_time_s", (0.0, )),
+    (CloudConditions, {}, "wind_shear_per_s", (math.nan, )),
+    (HighLayer, {}, "humidity", (-0.1, 1.6)),
+    (HighLayer, {}, "humidity_unevenness", (-0.1, )),
+    (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
+    (Bubble, GOOD_BUBBLE, "unevenness", (-0.1, )),
+    (Drive, GOOD_DRIVE, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
+    (Drive, GOOD_DRIVE, "mean_wind_m_per_s", (numpy.array([math.nan]), )),
+    (GroundType, {
+        "energy_share": 1.0
+    }, "bowen_ratio", (-1.0, )),
+    (LandHeating, {
+        "landscape": Landscape()
+    }, "contrast", (-0.1, 1.1)),
+    (Landscape, {}, "forest_share", (-0.1, 1.1)),
+    (CumulusShape, {}, "num_puffs", (0, )),
+    (Lighting, {}, "light_elevation_rad", (90.0, )),
+    (Lighting, {}, "light_color", ((1.0, 1.0), (1.0, -1.0, 1.0))),
+    (CloudAppearance, {}, "droplet_radius_m", (0.0, math.inf)),
+    (BeltAppearance, {}, "end_width_m", (0.0, )),
+)
+
+##
+## === TEST SUITE
+##
+
+
+class TestInputChecks(unittest.TestCase):
+
+    def test_bad_values_are_rejected_by_name(
+        self,
+    ) -> None:
+        for make_fn, good_params, param_name, values in BAD_VALUES:
+            for value in values:
+                with self.subTest(param_name=param_name, value=value), self.assertRaisesRegex(
+                        ValueError,
+                        f"`{param_name}",
+                ):
+                    make_fn(**{**good_params, param_name: value})
+
+    def test_wrong_types_are_rejected(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(TypeError, "`humidity`"):
+            CloudConditions(humidity="damp")  # pyright: ignore[reportArgumentType]
+        with self.assertRaisesRegex(TypeError, "`num_puffs`"):
+            CumulusShape(num_puffs=2.5)  # pyright: ignore[reportArgumentType]
+
+
+##
+## === ENTRY POINT
+##
+
+if __name__ == "__main__":
+    unittest.main()
+
+## } U-TEST

@@ -14,6 +14,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
@@ -54,6 +55,37 @@ class CumulusShape:
     num_puffs: int = 40
     max_extinction_per_m: float = 0.08
     raggedness: float = 0.9
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for param_name in (
+                "base_height_m",
+                "max_extinction_per_m",
+                "raggedness",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=True,
+            )
+        for param_name in (
+                "thickness_m",
+                "radius_m",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=False,
+            )
+        validate_types.ensure_finite_int(
+            param=self.num_puffs,
+            param_name="num_puffs",
+            require_positive=True,
+            allow_zero=False,
+        )
 
 
 ##

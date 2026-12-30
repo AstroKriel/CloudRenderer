@@ -15,6 +15,7 @@ import numpy
 from numpy.typing import NDArray
 
 ## personal
+from heimdall import validate_types
 from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
 
@@ -59,6 +60,20 @@ class GroundType:
 
     energy_share: float
     bowen_ratio: float
+
+    def __post_init__(
+        self,
+    ) -> None:
+        for param_name in (
+                "energy_share",
+                "bowen_ratio",
+        ):
+            validate_types.ensure_finite_scalar(
+                param=getattr(self, param_name),
+                param_name=param_name,
+                require_positive=True,
+                allow_zero=True,
+            )
 
     @property
     def heating_share(
@@ -126,8 +141,17 @@ class LandHeating:
     def __post_init__(
         self,
     ) -> None:
-        if not 0.0 <= self.contrast <= 1.0:
-            raise ValueError(f"`contrast` must be between 0 and 1; got {self.contrast}.")
+        validate_types.ensure_in_bounds(
+            param=self.contrast,
+            param_name="contrast",
+            min_value=0.0,
+            max_value=1.0,
+        )
+        validate_types.ensure_tuple_of_numbers(
+            param=self.light_direction,
+            param_name="light_direction",
+            seq_length=3,
+        )
         if self.light_direction[2] <= 0.0:
             raise ValueError(
                 "`light_direction` must point upwards, because the ground has no sunlight otherwise."
