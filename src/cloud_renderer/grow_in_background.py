@@ -213,7 +213,7 @@ def _make_drive(
     if simulation_settings.land_heating is None:
         return weather.drive
     else:
-        return heat_ground.heat_from_land(
+        return heat_ground.make_uneven_drive(
             weather.drive,
             land_heating=simulation_settings.land_heating,
             domain=simulation_settings.domain,

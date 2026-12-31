@@ -333,7 +333,7 @@ def _compute_land_positions(
         return positions + num_rounds * domain.extents_m[0] - 0.5 * rolling_domain.view_domain.extents_m[0]
 
 
-def heat_from_land(
+def make_uneven_drive(
     drive: Drive,
     *,
     land_heating: LandHeating,

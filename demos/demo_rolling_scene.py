@@ -96,7 +96,7 @@ def render_pictures_over_time() -> list[FloatArray]:
                 flow_fields,
                 atmosphere=atmosphere,
                 end_time_s=min(flow_fields.time_s + FRAME_TIME_S, frame_time_s),
-                drive=heat_ground.heat_from_land(
+                drive=heat_ground.make_uneven_drive(
                     drive,
                     land_heating=LAND_HEATING,
                     domain=ROLLING_DOMAIN.air_domain,
