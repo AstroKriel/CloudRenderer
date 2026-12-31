@@ -20,7 +20,7 @@ from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_bubbles import Bubble
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.generate_noise_clouds import CumulusShape
-from cloud_renderer.heat_ground import GroundType, LandHeating
+from cloud_renderer.heat_ground import GroundType, LandscapeHeating
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 
@@ -57,7 +57,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (GroundType, {
         "relative_energy": 1.0
     }, "bowen_ratio", (-1.0, )),
-    (LandHeating, {
+    (LandscapeHeating, {
         "landscape": Landscape()
     }, "contrast", (-0.1, 1.1)),
     (Landscape, {}, "forest_fraction", (-0.1, 1.1)),

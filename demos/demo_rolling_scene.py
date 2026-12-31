@@ -32,7 +32,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
@@ -56,7 +56,7 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
     cloud_appearance=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 ## the land that is drawn also warms the air, in the light that it is drawn in
-LAND_HEATING: LandHeating = LandHeating(
+LANDSCAPE_HEATING: LandscapeHeating = LandscapeHeating(
     landscape=ROLLING_SCENE_APPEARANCE.landscape,
     light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
     rolling_domain=ROLLING_DOMAIN,
@@ -98,7 +98,7 @@ def render_pictures_over_time() -> list[FloatArray]:
                 end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, frame_time_s),
                 drive=heat_ground.generate_heat_from_landscape(
                     drive,
-                    land_heating=LAND_HEATING,
+                    landscape_heating=LANDSCAPE_HEATING,
                     domain=ROLLING_DOMAIN.air_domain,
                     sim_time_s=flow_fields.sim_time_s,
                 ),

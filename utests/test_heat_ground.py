@@ -19,7 +19,7 @@ from cloud_renderer import generate_landscapes, heat_ground
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_landscapes import Landscape
-from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
@@ -49,7 +49,7 @@ def heat_evenly_lit_ground(
 ) -> tuple[FloatArray, FloatArray]:
     drive = heat_ground.generate_heat_from_landscape(
         EVEN_DRIVE,
-        land_heating=LandHeating(
+        landscape_heating=LandscapeHeating(
             landscape=landscape,
             light_direction=OVERHEAD,
             contrast=1.0,
@@ -74,7 +74,7 @@ class TestHeatFromLand(unittest.TestCase):
     ) -> None:
         drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
-            land_heating=LandHeating(
+            landscape_heating=LandscapeHeating(
                 landscape=Landscape(
                     hill_width_m=800.0,
                     forest_width_m=800.0,
@@ -143,7 +143,7 @@ class TestHeatFromLand(unittest.TestCase):
             numpy.asarray(
                 heat_ground.generate_heat_from_landscape(
                     EVEN_DRIVE,
-                    land_heating=LandHeating(
+                    landscape_heating=LandscapeHeating(
                         landscape=landscape,
                         light_direction=(_sign * math.sqrt(0.5), 0.0, math.sqrt(0.5)),
                         contrast=1.0,
@@ -161,7 +161,7 @@ class TestHeatFromLand(unittest.TestCase):
     ) -> None:
         drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
-            land_heating=LandHeating(
+            landscape_heating=LandscapeHeating(
                 landscape=Landscape(),
                 contrast=0.0,
             ),
@@ -186,7 +186,7 @@ class TestHeatFromLand(unittest.TestCase):
         num_passed_cells = 77
         drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
-            land_heating=LandHeating(
+            landscape_heating=LandscapeHeating(
                 landscape=landscape,
                 rolling_domain=rolling_domain,
             ),
@@ -197,7 +197,7 @@ class TestHeatFromLand(unittest.TestCase):
         num_long_cells = 2 * num_passed_cells + 32
         long_drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
-            land_heating=LandHeating(landscape=landscape),
+            landscape_heating=LandscapeHeating(landscape=landscape),
             domain=Domain(
                 extents_m=(100.0 * num_long_cells, 1600.0, 3200.0),
                 num_cells=(num_long_cells, 16, 32),
@@ -213,12 +213,12 @@ class TestHeatFromLand(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`contrast`"):
-            LandHeating(
+            LandscapeHeating(
                 landscape=Landscape(),
                 contrast=1.5,
             )
         with self.assertRaisesRegex(ValueError, "`light_direction`"):
-            LandHeating(
+            LandscapeHeating(
                 landscape=Landscape(),
                 light_direction=(1.0, 0.0, 0.0),
             )
@@ -227,7 +227,7 @@ class TestHeatFromLand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "`air_domain`"):
             heat_ground.generate_heat_from_landscape(
                 EVEN_DRIVE,
-                land_heating=LandHeating(
+                landscape_heating=LandscapeHeating(
                     landscape=Landscape(),
                     rolling_domain=RollingDomain(view_domain=DOMAIN),
                 ),

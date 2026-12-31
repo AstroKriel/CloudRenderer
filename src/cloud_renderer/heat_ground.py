@@ -119,7 +119,7 @@ GROUND_TYPES: tuple[GroundType, ...] = (WATER, GRASS, BROADLEAF, CONIFER, ROCK)
 
 
 @dataclass(frozen=True)
-class LandHeating:
+class LandscapeHeating:
     """
     Land that warms and moistens the air unevenly.
 
@@ -311,7 +311,7 @@ def _compute_reference_rates(
 
 def _compute_land_positions(
     *,
-    land_heating: LandHeating,
+    landscape_heating: LandscapeHeating,
     domain: Domain,
     sim_time_s: float,
 ) -> FloatArray:
@@ -322,7 +322,7 @@ def _compute_land_positions(
     """
     cell_width_m = domain.cell_widths_m[0]
     positions = cell_width_m * (numpy.arange(domain.num_cells[0], dtype=numpy.float64) + 0.5)
-    rolling_domain = land_heating.rolling_domain
+    rolling_domain = landscape_heating.rolling_domain
     if rolling_domain is None:
         return positions - 0.5 * domain.extents_m[0]
     else:
@@ -336,7 +336,7 @@ def _compute_land_positions(
 def generate_heat_from_landscape(
     drive: Drive,
     *,
-    land_heating: LandHeating,
+    landscape_heating: LandscapeHeating,
     domain: Domain,
     sim_time_s: float = 0.0,
 ) -> Drive:
@@ -346,7 +346,7 @@ def generate_heat_from_landscape(
     Averaged over a very large piece of land, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
     land_positions = _compute_land_positions(
-        land_heating=land_heating,
+        landscape_heating=landscape_heating,
         domain=domain,
         sim_time_s=sim_time_s,
     )
@@ -360,14 +360,14 @@ def generate_heat_from_landscape(
         cell_width_x_m=cell_width_x_m,
         cell_width_y_m=cell_width_y_m,
         num_points_per_cell=NUM_POINTS_PER_CELL,
-        landscape=land_heating.landscape,
-        light_direction=land_heating.light_direction,
+        landscape=landscape_heating.landscape,
+        light_direction=landscape_heating.light_direction,
     ).reshape(2, num_cells_x, num_cells_y)
     mean_heating, mean_evaporation = _compute_reference_rates(
-        landscape=land_heating.landscape,
-        light_direction=land_heating.light_direction,
+        landscape=landscape_heating.landscape,
+        light_direction=landscape_heating.light_direction,
     )
-    contrast = land_heating.contrast
+    contrast = landscape_heating.contrast
     heating_factors = 1.0 + contrast * (relative_rates[0] / mean_heating - 1.0)
     evaporation_factors = 1.0 + contrast * (relative_rates[1] / mean_evaporation - 1.0)
     return dataclasses.replace(

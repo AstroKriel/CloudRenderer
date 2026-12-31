@@ -68,8 +68,8 @@ class TestMakeSimulationSettings(unittest.TestCase):
         )
         self.assertEqual(rolling_domain.ghost_length_m, 3300.0)
         self.assertEqual(simulation_settings.domain, rolling_domain.air_domain)
-        assert simulation_settings.land_heating is not None
-        self.assertEqual(simulation_settings.land_heating.rolling_domain, rolling_domain)
+        assert simulation_settings.landscape_heating is not None
+        self.assertEqual(simulation_settings.landscape_heating.rolling_domain, rolling_domain)
         self.assertEqual(simulation_settings.playback_multiple, 2.0)
         self.assertEqual(
             view_rolling_scene.create_rolling_scene_appearance(rolling_domain).end_fade_width_m, 1200.0

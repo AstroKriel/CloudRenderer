@@ -27,7 +27,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
@@ -54,7 +54,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     ## raise this to fast forward
     playback_multiple=1.0,
     ## the land that is drawn, in the light that it is drawn in
-    land_heating=LandHeating(
+    landscape_heating=LandscapeHeating(
         landscape=ROLLING_SCENE_APPEARANCE.landscape,
         light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
         rolling_domain=ROLLING_DOMAIN,
@@ -102,15 +102,17 @@ def create_simulation_settings(
     """Let `SIMULATION_SETTINGS` grow the air of `rolling_domain`, at its own pace if `playback_multiple` is `None`."""
     if playback_multiple is None:
         playback_multiple = SIMULATION_SETTINGS.playback_multiple
-    if SIMULATION_SETTINGS.land_heating is None:
-        land_heating = None
+    if SIMULATION_SETTINGS.landscape_heating is None:
+        landscape_heating = None
     else:
-        land_heating = dataclasses.replace(SIMULATION_SETTINGS.land_heating, rolling_domain=rolling_domain)
+        landscape_heating = dataclasses.replace(
+            SIMULATION_SETTINGS.landscape_heating, rolling_domain=rolling_domain
+        )
     return dataclasses.replace(
         SIMULATION_SETTINGS,
         domain=rolling_domain.air_domain,
         playback_multiple=playback_multiple,
-        land_heating=land_heating,
+        landscape_heating=landscape_heating,
     )
 
 

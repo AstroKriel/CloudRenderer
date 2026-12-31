@@ -40,7 +40,7 @@ from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_atmospheres import Atmosphere
-from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.heat_ground import LandscapeHeating
 
 ##
 ## === GLOBAL PARAMS
@@ -73,7 +73,7 @@ class SimulationSettings:
     - `playback_multiple`:
         How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The clouds grow in the same small steps as ever, so they stay as accurate; once the computer cannot take those any faster, pictures come less often instead.
 
-    - `land_heating`:
+    - `landscape_heating`:
         The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
 
     - `weather_pattern`:
@@ -87,7 +87,7 @@ class SimulationSettings:
     frame_time_s: float = 10.0
     real_time_multiple: float = 60.0
     playback_multiple: float = 1.0
-    land_heating: LandHeating | None = None
+    landscape_heating: LandscapeHeating | None = None
     weather_pattern: WeatherPattern = WeatherPattern()
 
     def __post_init__(
@@ -210,12 +210,12 @@ def _create_drive(
     sim_time_s: float,
 ) -> Drive:
     """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
-    if simulation_settings.land_heating is None:
+    if simulation_settings.landscape_heating is None:
         return weather.drive
     else:
         return heat_ground.generate_heat_from_landscape(
             weather.drive,
-            land_heating=simulation_settings.land_heating,
+            landscape_heating=simulation_settings.landscape_heating,
             domain=simulation_settings.domain,
             sim_time_s=sim_time_s,
         )
@@ -239,10 +239,10 @@ def _grow_forever(
         has_random_weather=has_random_weather,
     )
     weather = changing_weather.weather
-    if simulation_settings.land_heating is None:
+    if simulation_settings.landscape_heating is None:
         has_moving_land = False
     else:
-        has_moving_land = simulation_settings.land_heating.rolling_domain is not None
+        has_moving_land = simulation_settings.landscape_heating.rolling_domain is not None
     flow_fields = prepare_air.generate_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
