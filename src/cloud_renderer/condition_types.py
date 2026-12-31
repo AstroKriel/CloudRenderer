@@ -136,7 +136,7 @@ class CloudConditions:
         center_height_m=450.0,
         radius_m=550.0,
         excess_potential_temperature_k=0.8,
-        extra_water_kg_per_kg=1.2e-3,
+        excess_water_kg_per_kg=1.2e-3,
         unevenness=0.4,
     )
 

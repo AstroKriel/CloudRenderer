@@ -45,7 +45,7 @@ def start_windy_bubble(
             center_height_m=500.0,
             radius_m=450.0,
             excess_potential_temperature_k=1.0,
-            extra_water_kg_per_kg=1.5e-3,
+            excess_water_kg_per_kg=1.5e-3,
         ),
         atmosphere=atmosphere,
     )
