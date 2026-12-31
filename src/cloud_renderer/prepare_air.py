@@ -267,12 +267,12 @@ def generate_bubble_in_wind(
     ).convert_to(AIR_NUMBER_TYPE)
 
 
-def _make_patches(
+def _generate_patches(
     *,
     domain: Domain,
     random_generator: numpy.random.Generator,
 ) -> FloatArray:
-    """Make smooth random patches across the region, around 0, with a standard deviation of 1 if there is room for them."""
+    """Generate smooth random patches across the region, around 0, with a standard deviation of 1 if there is room for them."""
     patches = numpy.asarray(
         scipy_ndimage.gaussian_filter(
             random_generator.normal(size=domain.num_cells[:2]),
@@ -308,7 +308,7 @@ def generate_uneven_air(
     )
     total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
     if cloud_conditions.high_layer is not None:
-        patches = _make_patches(
+        patches = _generate_patches(
             domain=atmosphere.domain,
             random_generator=random_generator,
         )[:, :, numpy.newaxis] * _compute_high_weights(
