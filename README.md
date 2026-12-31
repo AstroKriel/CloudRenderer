@@ -143,6 +143,10 @@ Both commands warn about a region that may distort the clouds, such as a very na
 
 About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `HighLayer` in `src/cloud_renderer/cloud_conditions.py` sets how high, how moist, and how windy it is, and `high_layer=None` leaves it out, which also runs faster.
 
+### Rain
+
+Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The drops sweep up more cloud on their way down, and partly evaporate below it. Without rain, the water that towers carry up stays there as ice, and covers most of the sky after about 2 hours. The rain is not drawn. Its rates are at the top of `src/cloud_renderer/drop_rain.py`.
+
 ### Watching clouds pass by
 
 ```bash
@@ -200,6 +204,7 @@ CloudRenderer/
 - Felzenszwalb, P. F. & Huttenlocher, D. P. (2012), Theory Comput. 8, 415, doi:10.4086/toc.2012.v008a019: measuring the clear air around a cloud, in `measure_distances`.
 - Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phases`.
 - Heymsfield, A. J. & Donner, L. J. (1990), J. Atmos. Sci. 47, 1865, doi:10.1175/1520-0469(1990)047<1865:ASFPIC>2.0.CO;2: how fast ice crystals fall.
+- Klemp, J. B. & Wilhelmson, R. B. (1978), J. Atmos. Sci. 35, 1070, doi:10.1175/1520-0469(1978)035<1070:TSOTDC>2.0.CO;2: how cloud turns into rain, and how rain falls and evaporates, in `drop_rain`.
 - Masset, F. (2000), A&AS 141, 165, doi:10.1051/aas:2000116: moving each layer of air with its average wind.
 - Taylor, G. I. & Green, A. E. (1937), Proc. R. Soc. Lond. A 158, 499, doi:10.1098/rspa.1937.0036: the steady vortices in `vtests/`.
 - Wilson, K. B. et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989: how grass and forest share heat and moisture, in `heat_ground`.
