@@ -43,7 +43,7 @@ from cloud_renderer.domain_types import Domain
 ## finer cells, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CONDITIONS: condition_types.CloudConditions = condition_types.TOWERS
+CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.TOWERS
 DOMAIN: Domain = Domain(
     extents_m=(3600.0, 3600.0, 7200.0),
     num_cells=(120, 120, 240) if SAVE_TO_GALLERY else (60, 60, 120),
@@ -71,9 +71,9 @@ WATER: add_color.PaletteConfig = add_color.SequentialPaletteConfig(palette_name=
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"growing a tower until it is {NUM_MINUTES} minutes old")
-    atmosphere = prepare_air.make_atmosphere(CONDITIONS, domain=DOMAIN)
+    atmosphere = prepare_air.make_atmosphere(CLOUD_CONDITIONS, domain=DOMAIN)
     flow_fields = move_air.advance_until(
-        prepare_air.start_air(CONDITIONS, atmosphere=atmosphere),
+        prepare_air.start_air(CLOUD_CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
         end_time_s=60.0 * NUM_MINUTES,
     )

@@ -38,31 +38,31 @@ MAX_CELL_RATIO: float = 2.0
 
 
 def estimate_cloud_top(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
 ) -> float:
     """
     Estimate how high the very tallest clouds can rise, in m; most stop far below that.
 
     Follow one lump of air from the mixed layer upwards, which slowly mixes with the air around it, and find where it is last lighter than its surroundings.
     """
-    lift_height_m = 1.5 * conditions.tropopause_height_m
+    lift_height_m = 1.5 * cloud_conditions.tropopause_height_m
     num_layers = math.ceil(lift_height_m / LIFT_STEP_M)
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=Domain(
             extents_m=(LIFT_STEP_M, LIFT_STEP_M, num_layers * LIFT_STEP_M),
             num_cells=(1, 1, num_layers),
         ),
     )
     mixing_fractions = numpy.where(
-        atmosphere.heights_m > conditions.mixed_depth_m,
+        atmosphere.heights_m > cloud_conditions.mixed_depth_m,
         MIXING_PER_M * LIFT_STEP_M,
         0.0,
     )
     theta_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    layer_theta_k = conditions.surface_theta_k + LIFT_THETA_K
-    layer_water_kg_per_kg = conditions.surface_water_kg_per_kg
+    layer_theta_k = cloud_conditions.surface_theta_k + LIFT_THETA_K
+    layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
     for index_z, mixing_fraction in enumerate(mixing_fractions):
         layer_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - layer_theta_k)
         layer_water_kg_per_kg += mixing_fraction * (
@@ -91,7 +91,7 @@ def estimate_cloud_top(
 
 
 def describe_distortions(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     domain: Domain,
 ) -> list[str]:
@@ -121,8 +121,8 @@ def describe_distortions(
             f" most {MAX_CELL_RATIO:.0f}.",
         )
     top_height_m = max(
-        estimate_cloud_top(conditions),
-        conditions.mixed_depth_m + MIN_CLOUD_ROOM_M,
+        estimate_cloud_top(cloud_conditions),
+        cloud_conditions.mixed_depth_m + MIN_CLOUD_ROOM_M,
     )
     if domain.extents_m[2] < top_height_m:
         distortions.append(
@@ -139,8 +139,8 @@ def describe_all_distortions(
 ) -> list[str]:
     """Do the same for weather that changes between several conditions, without repeating a sentence."""
     distortions = [
-        _distortion for _conditions in all_conditions for _distortion in describe_distortions(
-            _conditions,
+        _distortion for _cloud_conditions in all_conditions for _distortion in describe_distortions(
+            _cloud_conditions,
             domain=domain,
         )
     ]

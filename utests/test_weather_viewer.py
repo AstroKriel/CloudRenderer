@@ -61,7 +61,7 @@ def make_frame(
                 num_cells=(1, 1, 32),
             ),
         ),
-        conditions=condition_types.SMALL_PUFFS,
+        cloud_conditions=condition_types.SMALL_PUFFS,
         is_changing=is_changing,
         growing_time_s=0.1,
     )

@@ -65,8 +65,8 @@ def describe_weather(
 ) -> str:
     """Name the type of cloud that the weather makes, or is on its way to."""
     weather_name = "clouds of your own"
-    for cloud_type, conditions in condition_types.CLOUD_TYPES.items():
-        if conditions == cloud_frame.conditions:
+    for cloud_type, cloud_conditions in condition_types.CLOUD_TYPES.items():
+        if cloud_conditions == cloud_frame.cloud_conditions:
             weather_name = cloud_type.replace("_", " ")
     if cloud_frame.is_changing:
         return f"changing to {weather_name}"

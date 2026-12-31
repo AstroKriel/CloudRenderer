@@ -43,13 +43,13 @@ def grow_and_save_cloud(
     cloud_type: str,
     output_dir: Path,
 ) -> None:
-    conditions = condition_types.CLOUD_TYPES[cloud_type]
+    cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=DOMAIN,
     )
     flow_fields = prepare_air.start_air(
-        conditions,
+        cloud_conditions,
         atmosphere=atmosphere,
     )
     output_dir.mkdir(exist_ok=True)
@@ -69,7 +69,7 @@ def grow_and_save_cloud(
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             theta_k=atmosphere.theta_k,
             total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
-            surface_pressure_pa=conditions.surface_pressure_pa,
+            surface_pressure_pa=cloud_conditions.surface_pressure_pa,
             extents_m=DOMAIN.extents_m,
         )
         manage_log.log_note(

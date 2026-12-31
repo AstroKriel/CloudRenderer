@@ -102,18 +102,18 @@ class Weather:
 
 
 def make_weather(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     domain: Domain,
 ) -> Weather:
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=domain,
     )
     return Weather(
         atmosphere=atmosphere,
-        drive=prepare_air.make_drive(conditions, atmosphere=atmosphere),
-        surface_pressure_pa=conditions.surface_pressure_pa,
+        drive=prepare_air.make_drive(cloud_conditions, atmosphere=atmosphere),
+        surface_pressure_pa=cloud_conditions.surface_pressure_pa,
     )
 
 
@@ -253,7 +253,7 @@ class ChangingWeather:
 
     def __init__(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
         domain: Domain,
         weather_changes: WeatherChanges,
@@ -261,8 +261,8 @@ class ChangingWeather:
         self.weather_changes: WeatherChanges = weather_changes
         self.domain: Domain = domain
         ## where the weather is, or where it is on its way to
-        self.conditions: CloudConditions = conditions
-        self.weather: Weather = make_weather(conditions, domain=domain)
+        self.cloud_conditions: CloudConditions = cloud_conditions
+        self.weather: Weather = make_weather(cloud_conditions, domain=domain)
         self.is_random: bool = False
         self._start_weather: Weather = self.weather
         self._end_weather: Weather = self.weather
@@ -279,36 +279,38 @@ class ChangingWeather:
     def _start_change(
         self,
         *,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         time_s: float,
     ) -> None:
-        self.conditions = conditions
+        self.cloud_conditions = cloud_conditions
         self._start_weather = self.weather
-        self._end_weather = make_weather(conditions, domain=self.domain)
+        self._end_weather = make_weather(cloud_conditions, domain=self.domain)
         self._steady_from_s = time_s + self.weather_changes.change_time_s
 
     def _start_random_change(
         self,
         time_s: float,
     ) -> None:
-        other_options = [_option for _option in self.weather_changes.options if _option != self.conditions]
+        other_options = [
+            _option for _option in self.weather_changes.options if _option != self.cloud_conditions
+        ]
         option_index = int(self._random_generator.integers(len(other_options)))
         self._start_change(
-            conditions=other_options[option_index],
+            cloud_conditions=other_options[option_index],
             time_s=time_s,
         )
 
     def request_conditions(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
         time_s: float,
     ) -> None:
         """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
         self.is_random = False
-        if conditions != self.conditions:
+        if cloud_conditions != self.cloud_conditions:
             self._start_change(
-                conditions=conditions,
+                cloud_conditions=cloud_conditions,
                 time_s=time_s,
             )
 

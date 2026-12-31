@@ -140,7 +140,7 @@ class CloudFrame:
     - `atmosphere`:
         The still air at this time, which changes with the weather.
 
-    - `conditions`, `is_changing`:
+    - `cloud_conditions`, `is_changing`:
         The weather, or the weather that it is on its way to if it is still changing.
 
     - `growing_time_s`:
@@ -150,16 +150,16 @@ class CloudFrame:
     time_s: float
     cloud_water_kg_per_kg: FloatArray
     atmosphere: Atmosphere
-    conditions: CloudConditions
+    cloud_conditions: CloudConditions
     is_changing: bool
     growing_time_s: float
 
 
 @dataclass(frozen=True)
 class WeatherRequest:
-    """Ask for some conditions, or for changes at random if `conditions` is `None`."""
+    """Ask for some conditions, or for changes at random if `cloud_conditions` is `None`."""
 
-    conditions: CloudConditions | None
+    cloud_conditions: CloudConditions | None
 
 
 ##
@@ -178,20 +178,20 @@ def _take_weather_requests(
             weather_request = weather_requests.get_nowait()
         except queue.Empty:
             return
-        if weather_request.conditions is None:
+        if weather_request.cloud_conditions is None:
             changing_weather.request_random(time_s=time_s)
         else:
-            changing_weather.request_conditions(weather_request.conditions, time_s=time_s)
+            changing_weather.request_conditions(weather_request.cloud_conditions, time_s=time_s)
 
 
 def _make_changing_weather(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     plan: GrowthPlan,
     is_random: bool,
 ) -> ChangingWeather:
     changing_weather = ChangingWeather(
-        conditions,
+        cloud_conditions,
         domain=plan.domain,
         weather_changes=plan.weather_changes,
     )
@@ -223,7 +223,7 @@ def _make_drive(
 
 def _grow_forever(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     plan: GrowthPlan,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
@@ -234,7 +234,7 @@ def _grow_forever(
     num_threads = max(numba.get_num_threads() // 2, 1)
     numba.set_num_threads(num_threads)
     changing_weather = _make_changing_weather(
-        conditions=conditions,
+        cloud_conditions=cloud_conditions,
         plan=plan,
         is_random=is_random,
     )
@@ -244,7 +244,7 @@ def _grow_forever(
     else:
         has_moving_land = plan.land_heating.belt is not None
     flow_fields = prepare_air.start_uneven_air(
-        conditions,
+        cloud_conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
@@ -254,7 +254,7 @@ def _grow_forever(
         time_s=flow_fields.time_s,
     )
     has_started = False
-    layer_is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
+    layer_is_low = weather.atmosphere.heights_m < 0.5 * cloud_conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
         start_s = time.perf_counter()
@@ -300,7 +300,7 @@ def _grow_forever(
                 ## pictures are drawn with 64-bit numbers
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=weather.atmosphere,
-                conditions=changing_weather.conditions,
+                cloud_conditions=changing_weather.cloud_conditions,
                 is_changing=changing_weather.is_changing,
                 growing_time_s=growing_time_s,
             ),
@@ -309,7 +309,7 @@ def _grow_forever(
 
 def _grow_or_report_error(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     plan: GrowthPlan,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
@@ -318,7 +318,7 @@ def _grow_or_report_error(
     """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
     try:
         _grow_forever(
-            conditions=conditions,
+            cloud_conditions=cloud_conditions,
             plan=plan,
             is_random=is_random,
             weather_requests=weather_requests,
@@ -333,12 +333,12 @@ class BackgroundSimulation:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
 
-    Use it in a `with` block, which stops the growing at the end. The weather stays as `conditions` say, until it is asked to change. With `is_random` it changes by itself, for the first time after the usual steady time.
+    Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `is_random` it changes by itself, for the first time after the usual steady time.
     """
 
     def __init__(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
         plan: GrowthPlan,
         is_random: bool = False,
@@ -350,7 +350,7 @@ class BackgroundSimulation:
         self._process: BaseProcess = context.Process(
             target=_grow_or_report_error,
             kwargs={
-                "conditions": conditions,
+                "cloud_conditions": cloud_conditions,
                 "plan": plan,
                 "is_random": is_random,
                 "weather_requests": self._weather_requests,
@@ -376,10 +376,10 @@ class BackgroundSimulation:
 
     def request_conditions(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
     ) -> None:
         """Let the weather move to some conditions, and stay there."""
-        self._weather_requests.put(WeatherRequest(conditions))
+        self._weather_requests.put(WeatherRequest(cloud_conditions))
 
     def request_random(
         self,

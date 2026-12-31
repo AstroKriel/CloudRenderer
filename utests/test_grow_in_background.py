@@ -91,17 +91,17 @@ class TestBackgroundSimulation(unittest.TestCase):
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
             background_simulation.request_random()
             random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
-        self.assertEqual(first_frame.conditions, condition_types.HEAPS)
+        self.assertEqual(first_frame.cloud_conditions, condition_types.HEAPS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
-        self.assertEqual(cloud_frames[-1].conditions, condition_types.TOWERS)
+        self.assertEqual(cloud_frames[-1].cloud_conditions, condition_types.TOWERS)
         self.assertFalse(cloud_frames[-1].is_changing)
         ## the pictures need the air as it is by then
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.theta_k,
             prepare_air.make_atmosphere(condition_types.TOWERS, domain=plan.domain).theta_k,
         )
-        self.assertNotEqual(random_frames[-1].conditions, condition_types.TOWERS)
+        self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.TOWERS)
 
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,
@@ -119,8 +119,8 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_failed_growth_is_reported(
         self,
     ) -> None:
-        conditions = dataclasses.replace(condition_types.HEAPS, surface_water_kg_per_kg=0.03)
-        with BackgroundSimulation(conditions, plan=GrowthPlan()) as background_simulation:
+        cloud_conditions = dataclasses.replace(condition_types.HEAPS, surface_water_kg_per_kg=0.03)
+        with BackgroundSimulation(cloud_conditions, plan=GrowthPlan()) as background_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
                     r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",

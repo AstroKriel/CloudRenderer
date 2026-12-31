@@ -163,11 +163,11 @@ def view_belt(
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
-    conditions = condition_types.CLOUD_TYPES[cloud_type]
+    cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (conditions, *plan.weather_changes.options)
+        expected_conditions = (cloud_conditions, *plan.weather_changes.options)
     else:
-        expected_conditions = (conditions, )
+        expected_conditions = (cloud_conditions, )
     ## the part in view may be narrower than the ring, but the air only feels the ring
     distortions = [
         *check_regions.describe_all_distortions(expected_conditions, domain=plan.domain),
@@ -179,11 +179,11 @@ def view_belt(
             status=manage_log.OutcomeStatus.WARNING,
         )
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=plan.domain,
     )
     with BackgroundSimulation(
-            conditions,
+            cloud_conditions,
             plan=plan,
             is_random=changing_weather,
     ) as background_simulation:

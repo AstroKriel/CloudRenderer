@@ -110,27 +110,29 @@ def view_scene(
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
-    conditions = condition_types.CLOUD_TYPES[cloud_type]
+    cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (conditions, *plan.weather_changes.options)
+        expected_conditions = (cloud_conditions, *plan.weather_changes.options)
     else:
-        expected_conditions = (conditions, )
+        expected_conditions = (cloud_conditions, )
     for distortion in check_regions.describe_all_distortions(expected_conditions, domain=plan.domain):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=plan.domain,
     )
     ## step back for clouds that can grow tall
-    cloud_tops_m = [check_regions.estimate_cloud_top(_conditions) for _conditions in expected_conditions]
+    cloud_tops_m = [
+        check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in expected_conditions
+    ]
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
     width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])
     with BackgroundSimulation(
-            conditions,
+            cloud_conditions,
             plan=plan,
             is_random=changing_weather,
     ) as background_simulation:

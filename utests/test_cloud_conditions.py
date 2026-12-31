@@ -37,15 +37,15 @@ DOMAIN: Domain = Domain(
 
 
 def compute_cloud_top(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
 ) -> float:
     """Grow a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
     atmosphere = prepare_air.make_atmosphere(
-        conditions,
+        cloud_conditions,
         domain=DOMAIN,
     )
     flow_fields = prepare_air.start_air(
-        conditions,
+        cloud_conditions,
         atmosphere=atmosphere,
     )
     cloud_top = 0.0
@@ -79,10 +79,10 @@ class TestCloudConditions(unittest.TestCase):
     def test_still_air_is_clear_for_every_type(
         self,
     ) -> None:
-        for name, conditions in condition_types.CLOUD_TYPES.items():
+        for name, cloud_conditions in condition_types.CLOUD_TYPES.items():
             with self.subTest(name=name):
                 atmosphere = prepare_air.make_atmosphere(
-                    conditions,
+                    cloud_conditions,
                     domain=DOMAIN,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -109,16 +109,16 @@ class TestCloudConditions(unittest.TestCase):
             num_cells=(32, 32, 64),
         )
         high_layer = condition_types.HighLayer()
-        for conditions, has_ice in [
+        for cloud_conditions, has_ice in [
             (condition_types.HEAPS, True),
             (dataclasses.replace(condition_types.HEAPS, high_layer=None), False),
         ]:
             atmosphere = prepare_air.make_atmosphere(
-                conditions,
+                cloud_conditions,
                 domain=domain,
             )
             flow_fields = prepare_air.start_uneven_air(
-                conditions,
+                cloud_conditions,
                 atmosphere=atmosphere,
             )
             is_cloudy = condense_water.compute_cloud_water(
@@ -161,8 +161,8 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
         cloud_tops_m = [
-            check_regions.estimate_cloud_top(_conditions)
-            for _conditions in (condition_types.SMALL_PUFFS, condition_types.HEAPS, condition_types.TOWERS)
+            check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in
+            (condition_types.SMALL_PUFFS, condition_types.HEAPS, condition_types.TOWERS)
         ]
         self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
         self.assertGreater(cloud_tops_m[1], cloud_tops_m[0] + 3000.0)
@@ -186,14 +186,16 @@ class TestCloudConditions(unittest.TestCase):
     def test_one_condition_can_be_changed(
         self,
     ) -> None:
-        conditions = dataclasses.replace(condition_types.TOWERS, wind_shear_per_s=0.004)
-        self.assertEqual(conditions.theta_gradient_k_per_m, condition_types.TOWERS.theta_gradient_k_per_m)
+        cloud_conditions = dataclasses.replace(condition_types.TOWERS, wind_shear_per_s=0.004)
+        self.assertEqual(
+            cloud_conditions.theta_gradient_k_per_m, condition_types.TOWERS.theta_gradient_k_per_m
+        )
         atmosphere = prepare_air.make_atmosphere(
-            conditions,
+            cloud_conditions,
             domain=DOMAIN,
         )
         flow_fields = prepare_air.start_air(
-            conditions,
+            cloud_conditions,
             atmosphere=atmosphere,
         )
         wind_differences = numpy.diff(flow_fields.velocity_m_per_s.x_faces, axis=2)
@@ -202,10 +204,10 @@ class TestCloudConditions(unittest.TestCase):
     def test_cloudy_mixed_layer_is_rejected(
         self,
     ) -> None:
-        conditions = CloudConditions(surface_water_kg_per_kg=0.025)
+        cloud_conditions = CloudConditions(surface_water_kg_per_kg=0.025)
         with self.assertRaisesRegex(ValueError, "already cloudy"):
             prepare_air.make_atmosphere(
-                conditions,
+                cloud_conditions,
                 domain=DOMAIN,
             )
 

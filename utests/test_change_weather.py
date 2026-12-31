@@ -70,11 +70,11 @@ def list_random_choices(
         condition_types.HEAPS,
         atmosphere=changing_weather.weather.atmosphere,
     )
-    choices = [changing_weather.conditions]
+    choices = [changing_weather.cloud_conditions]
     for minute in range(150):
         flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, time_s=60.0 * minute))
-        if changing_weather.conditions != choices[-1]:
-            choices.append(changing_weather.conditions)
+        if changing_weather.cloud_conditions != choices[-1]:
+            choices.append(changing_weather.cloud_conditions)
     return choices
 
 
@@ -172,7 +172,7 @@ class TestChangingWeather(unittest.TestCase):
         )
         start_unevenness_k = flow_fields.liquid_theta_k - start_atmosphere.theta_k
         changing_weather.request_conditions(condition_types.TOWERS, time_s=0.0)
-        self.assertEqual(changing_weather.conditions, condition_types.TOWERS)
+        self.assertEqual(changing_weather.cloud_conditions, condition_types.TOWERS)
         for time_s in (0.0, 200.0, 400.0, 600.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, time_s=time_s))
             self.assertEqual(changing_weather.is_changing, time_s < 600.0)
@@ -224,7 +224,7 @@ class TestChangingWeather(unittest.TestCase):
             weather_changes=WEATHER_CHANGES,
         )
         changing_weather.request_random(time_s=0.0)
-        self.assertNotEqual(changing_weather.conditions, condition_types.HEAPS)
+        self.assertNotEqual(changing_weather.cloud_conditions, condition_types.HEAPS)
         changing_weather.request_conditions(condition_types.HEAPS, time_s=0.0)
         flow_fields = prepare_air.start_uneven_air(
             condition_types.HEAPS,
@@ -232,7 +232,7 @@ class TestChangingWeather(unittest.TestCase):
         )
         for time_s in (600.0, 6000.0, 60_000.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, time_s=time_s))
-            self.assertEqual(changing_weather.conditions, condition_types.HEAPS)
+            self.assertEqual(changing_weather.cloud_conditions, condition_types.HEAPS)
             self.assertFalse(changing_weather.is_changing)
 
 

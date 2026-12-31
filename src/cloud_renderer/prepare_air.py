@@ -51,51 +51,53 @@ AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
 
 def _compute_stratosphere_theta(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
     """Compute the potential temperature of air that is as cold as it is at the tropopause."""
-    mixed_theta_k = conditions.surface_theta_k
-    theta_gradient_k_per_m = conditions.theta_gradient_k_per_m
+    mixed_theta_k = cloud_conditions.surface_theta_k
+    theta_gradient_k_per_m = cloud_conditions.theta_gradient_k_per_m
     base_theta_k = mixed_theta_k + theta_gradient_k_per_m * (
-        conditions.tropopause_height_m - conditions.mixed_depth_m
+        cloud_conditions.tropopause_height_m - cloud_conditions.mixed_depth_m
     )
     ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
     weight_k_per_m = make_atmospheres.GRAVITY_M_PER_S2 / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
-    surface_exner = (conditions.surface_pressure_pa / make_atmospheres.REFERENCE_PRESSURE_PA)**(
+    surface_exner = (cloud_conditions.surface_pressure_pa / make_atmospheres.REFERENCE_PRESSURE_PA)**(
         make_atmospheres.GAS_CONSTANT_J_PER_KG_K / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     )
-    inverse_theta_integral = conditions.mixed_depth_m / mixed_theta_k + math.log(
+    inverse_theta_integral = cloud_conditions.mixed_depth_m / mixed_theta_k + math.log(
         base_theta_k / mixed_theta_k,
     ) / theta_gradient_k_per_m
     base_temperature_k = base_theta_k * (surface_exner - weight_k_per_m * inverse_theta_integral)
     return base_theta_k * numpy.exp(
-        weight_k_per_m * (heights_m - conditions.tropopause_height_m) / base_temperature_k,
+        weight_k_per_m * (heights_m - cloud_conditions.tropopause_height_m) / base_temperature_k,
     )
 
 
 def _compute_theta(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
-    heights_above_mixed = numpy.maximum(heights_m - conditions.mixed_depth_m, 0.0)
-    theta_k = conditions.surface_theta_k + conditions.theta_gradient_k_per_m * heights_above_mixed
-    high_layer = conditions.high_layer
+    heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_depth_m, 0.0)
+    theta_k = cloud_conditions.surface_theta_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
+    high_layer = cloud_conditions.high_layer
     if high_layer is not None:
         ## more stable air just above makes up for the layer itself, so that it leaves no trace further up
         depth_m = high_layer.top_height_m - high_layer.bottom_height_m
-        missing_theta_k = (conditions.theta_gradient_k_per_m - high_layer.theta_gradient_k_per_m) * depth_m
+        missing_theta_k = (
+            cloud_conditions.theta_gradient_k_per_m - high_layer.theta_gradient_k_per_m
+        ) * depth_m
         theta_k -= numpy.interp(
             heights_m,
             (high_layer.bottom_height_m, high_layer.top_height_m, high_layer.top_height_m + HIGH_EDGE_M),
             (0.0, missing_theta_k, 0.0),
         )
-    is_high = heights_m > conditions.tropopause_height_m
+    is_high = heights_m > cloud_conditions.tropopause_height_m
     has_stratosphere = bool(numpy.any(is_high))
     if has_stratosphere:
         theta_k[is_high] = _compute_stratosphere_theta(
-            conditions=conditions,
+            cloud_conditions=cloud_conditions,
             heights_m=heights_m[is_high],
         )
     return theta_k
@@ -119,45 +121,45 @@ def _compute_high_weights(
 
 def _compute_humidities(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
     humidities = numpy.where(
-        heights_m < conditions.tropopause_height_m,
-        conditions.humidity,
+        heights_m < cloud_conditions.tropopause_height_m,
+        cloud_conditions.humidity,
         STRATOSPHERE_HUMIDITY,
     )
-    if conditions.high_layer is None:
+    if cloud_conditions.high_layer is None:
         return humidities
     else:
         high_weights = _compute_high_weights(
-            high_layer=conditions.high_layer,
+            high_layer=cloud_conditions.high_layer,
             heights_m=heights_m,
         )
-        return humidities + high_weights * (conditions.high_layer.humidity - humidities)
+        return humidities + high_weights * (cloud_conditions.high_layer.humidity - humidities)
 
 
 def make_atmosphere(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     domain: Domain,
 ) -> Atmosphere:
     """Work out the still air for some conditions; raise if the air would already be cloudy before anything rises."""
     heights_m = make_atmospheres.compute_layer_heights(domain)
-    if not heights_m[0] < conditions.mixed_depth_m:
+    if not heights_m[0] < cloud_conditions.mixed_depth_m:
         raise ValueError(
-            f"the cells are too tall for a mixed layer of {conditions.mixed_depth_m} m; the middle of the lowest one is"
+            f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_depth_m} m; the middle of the lowest one is"
             f" at {heights_m[0]} m. Use more cells along z.",
         )
     theta_k = _compute_theta(
-        conditions=conditions,
+        cloud_conditions=cloud_conditions,
         heights_m=heights_m,
     )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
     dry_atmosphere = make_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=numpy.zeros_like(theta_k),
-        surface_pressure_pa=conditions.surface_pressure_pa,
+        surface_pressure_pa=cloud_conditions.surface_pressure_pa,
         domain=domain,
     )
     saturation_water_kg_per_kg = condense_water.compute_saturation_profile(
@@ -165,16 +167,16 @@ def make_atmosphere(
         pressures_pa=dry_atmosphere.pressure_pa,
     )
     humidities = _compute_humidities(
-        conditions=conditions,
+        cloud_conditions=cloud_conditions,
         heights_m=heights_m,
     )
     total_water_kg_per_kg = numpy.where(
-        heights_m < conditions.mixed_depth_m,
-        conditions.surface_water_kg_per_kg,
-        numpy.minimum(humidities * saturation_water_kg_per_kg, conditions.surface_water_kg_per_kg),
+        heights_m < cloud_conditions.mixed_depth_m,
+        cloud_conditions.surface_water_kg_per_kg,
+        numpy.minimum(humidities * saturation_water_kg_per_kg, cloud_conditions.surface_water_kg_per_kg),
     )
     ## the high layer is allowed to be
-    is_mixed = heights_m < conditions.mixed_depth_m
+    is_mixed = heights_m < cloud_conditions.mixed_depth_m
     is_cloudy = bool(numpy.any(is_mixed & (total_water_kg_per_kg >= saturation_water_kg_per_kg)))
     if is_cloudy:
         raise ValueError(
@@ -184,7 +186,7 @@ def make_atmosphere(
     return make_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        surface_pressure_pa=conditions.surface_pressure_pa,
+        surface_pressure_pa=cloud_conditions.surface_pressure_pa,
         domain=domain,
     )
 
@@ -196,11 +198,11 @@ def make_atmosphere(
 
 def _compute_mean_wind(
     *,
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
-    wind_m_per_s = conditions.wind_shear_per_s * (heights_m - numpy.mean(heights_m))
-    high_layer = conditions.high_layer
+    wind_m_per_s = cloud_conditions.wind_shear_per_s * (heights_m - numpy.mean(heights_m))
+    high_layer = cloud_conditions.high_layer
     if high_layer is None:
         return wind_m_per_s
     else:
@@ -212,17 +214,17 @@ def _compute_mean_wind(
 
 
 def make_drive(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
 ) -> Drive:
     """Collect what keeps clouds coming, for `move_air.advance_until`."""
     return Drive(
-        ground_heating_w_per_m2=conditions.ground_heating_w_per_m2,
-        ground_evaporation_w_per_m2=conditions.ground_evaporation_w_per_m2,
-        recovery_time_s=conditions.recovery_time_s,
+        ground_heating_w_per_m2=cloud_conditions.ground_heating_w_per_m2,
+        ground_evaporation_w_per_m2=cloud_conditions.ground_evaporation_w_per_m2,
+        recovery_time_s=cloud_conditions.recovery_time_s,
         mean_wind_m_per_s=_compute_mean_wind(
-            conditions=conditions,
+            cloud_conditions=cloud_conditions,
             heights_m=atmosphere.heights_m,
         ),
     )
@@ -234,19 +236,19 @@ def make_drive(
 
 
 def start_air(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
     seed: int = 0,
 ) -> FlowFields:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
     flow_fields = start_bubbles.start_bubble(
-        conditions.bubble,
+        cloud_conditions.bubble,
         atmosphere=atmosphere,
         seed=seed,
     )
     wind_m_per_s = _compute_mean_wind(
-        conditions=conditions,
+        cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )
     return FlowFields(
@@ -287,7 +289,7 @@ def _make_patches(
 
 
 def start_uneven_air(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
     seed: int = 0,
@@ -300,23 +302,25 @@ def start_uneven_air(
     num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)
     theta_changes_k = numpy.where(
-        atmosphere.heights_m < conditions.mixed_depth_m,
+        atmosphere.heights_m < cloud_conditions.mixed_depth_m,
         THETA_UNEVENNESS_K * random_generator.normal(size=num_cells),
         0.0,
     )
     total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
-    if conditions.high_layer is not None:
+    if cloud_conditions.high_layer is not None:
         patches = _make_patches(
             domain=atmosphere.domain,
             random_generator=random_generator,
         )[:, :, numpy.newaxis] * _compute_high_weights(
-            high_layer=conditions.high_layer,
+            high_layer=cloud_conditions.high_layer,
             heights_m=atmosphere.heights_m,
         )
         theta_changes_k += HIGH_THETA_UNEVENNESS_K * patches
-        total_water_kg_per_kg *= numpy.maximum(1.0 + conditions.high_layer.humidity_unevenness * patches, 0.0)
+        total_water_kg_per_kg *= numpy.maximum(
+            1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
+        )
     wind_m_per_s = _compute_mean_wind(
-        conditions=conditions,
+        cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )
     return FlowFields(
