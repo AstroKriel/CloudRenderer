@@ -126,7 +126,7 @@ def create_rolling_scene_appearance(
     )
 
 
-def make_orbital_camera(
+def create_orbital_camera(
     rolling_domain: RollingDomain,
 ) -> OrbitalCamera:
     """Step far enough back to see the ice clouds, about 10 km up, however short the view is."""
@@ -204,7 +204,7 @@ def view_rolling_scene(
                 atmosphere=_cloud_frame.atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
-            orbital_camera=make_orbital_camera(rolling_domain),
+            orbital_camera=create_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
             title=f"{cloud_type.replace('_', ' ')} rolling past",
