@@ -120,8 +120,8 @@ class TestLandscapeScene(unittest.TestCase):
         cloud_only_color = scene.marched_cloud_scene.draw_in_front(
             ray_origin=numpy.array([-500.0, 0.0, 2000.0]),
             ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
-            behind_colors=numpy.zeros((1, 3)),
-            behind_distances_m=numpy.array([numpy.inf]),
+            background_colors=numpy.zeros((1, 3)),
+            background_distances_m=numpy.array([numpy.inf]),
         )[0]
         numpy.testing.assert_allclose(
             look_down(
@@ -139,14 +139,14 @@ class TestLandscapeScene(unittest.TestCase):
         marched_cloud_scene = make_half_cloudy_scene(
             make_landscapes.make_land(Landscape(), box=BOX)
         ).marched_cloud_scene
-        behind_colors = numpy.array([[0.2, 0.3, 0.4]])
+        background_colors = numpy.array([[0.2, 0.3, 0.4]])
         colors = marched_cloud_scene.draw_in_front(
             ray_origin=numpy.array([500.0, 0.0, 750.0]),
             ray_directions=numpy.array([[-1.0, 0.0, 0.0]]),
-            behind_colors=behind_colors,
-            behind_distances_m=numpy.array([400.0]),
+            background_colors=background_colors,
+            background_distances_m=numpy.array([400.0]),
         )
-        numpy.testing.assert_allclose(colors, behind_colors)
+        numpy.testing.assert_allclose(colors, background_colors)
 
 
 class TestLightFractions(unittest.TestCase):

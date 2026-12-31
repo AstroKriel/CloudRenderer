@@ -152,8 +152,8 @@ class LandscapeScene:
         return self.marched_cloud_scene.draw_in_front(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            behind_colors=numpy.where(is_land_hit[:, numpy.newaxis], traced_rays.colors, sky_colors),
-            behind_distances_m=traced_rays.hit_distances,
+            background_colors=numpy.where(is_land_hit[:, numpy.newaxis], traced_rays.colors, sky_colors),
+            background_distances_m=traced_rays.hit_distances,
         )
 
 
