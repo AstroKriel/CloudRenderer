@@ -167,7 +167,7 @@ def _compute_cell_buoyancy(
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
-    virtual_theta_k: AirArray,
+    virtual_potential_temperature_k: AirArray,
 ) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
     buoyancy = numpy.empty_like(liquid_potential_temperature_k)
@@ -182,7 +182,7 @@ def _compute_cell_buoyancy(
                 ) / exner[index_z]
                 virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
-                    potential_temperature_k * virtual_factor / virtual_theta_k[index_z] - 1.0
+                    potential_temperature_k * virtual_factor / virtual_potential_temperature_k[index_z] - 1.0
                 )
     return buoyancy
 
@@ -224,7 +224,9 @@ def compute_buoyancy(
         total_water_kg_per_kg=total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         exner=atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
-        virtual_theta_k=atmosphere.virtual_theta_k.astype(liquid_potential_temperature_k.dtype),
+        virtual_potential_temperature_k=atmosphere.virtual_potential_temperature_k.astype(
+            liquid_potential_temperature_k.dtype
+        ),
     )
 
 

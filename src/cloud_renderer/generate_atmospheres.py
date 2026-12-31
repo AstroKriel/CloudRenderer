@@ -104,7 +104,7 @@ class Atmosphere:
     densities_kg_per_m3: FloatArray
 
     @property
-    def virtual_theta_k(
+    def virtual_potential_temperature_k(
         self,
     ) -> FloatArray:
         """The potential temperature of dry air that is just as light."""
@@ -152,11 +152,14 @@ def compute_hydrostatic_atmosphere(
     domain: Domain,
 ) -> Atmosphere:
     """Compute the atmosphere at rest, in which the pressure of each layer holds up the air above it (hydrostatic balance)."""
-    virtual_theta_k = potential_temperature_k * (1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg)
+    virtual_potential_temperature_k = potential_temperature_k * (
+        1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg
+    )
     surface_exner = (surface_pressure_pa /
                      REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
     ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual theta)
-    exner_drops = GRAVITY_M_PER_S2 * domain.cell_widths_m[2] / HEAT_CAPACITY_J_PER_KG_K / virtual_theta_k
+    exner_drops = GRAVITY_M_PER_S2 * domain.cell_widths_m[
+        2] / HEAT_CAPACITY_J_PER_KG_K / virtual_potential_temperature_k
     exner = surface_exner - numpy.cumsum(exner_drops) + 0.5 * exner_drops
     pressure_pa = REFERENCE_PRESSURE_PA * exner**(HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K)
     return Atmosphere(
