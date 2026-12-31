@@ -22,7 +22,11 @@ from pathlib import Path
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import FloatArray, OrbitalCamera, Scene
+from hlidskjalf.scene_types import (
+    FloatArray,
+    OrbitalCamera,
+    Scene,
+)
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
 from saga import (

@@ -12,7 +12,12 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import generate_atmospheres, generate_bubbles, move_air, shift_layers
+from cloud_renderer import (
+    generate_atmospheres,
+    generate_bubbles,
+    move_air,
+    shift_layers,
+)
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere

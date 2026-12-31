@@ -11,7 +11,11 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import condition_types, measure_growth, prepare_air
+from cloud_renderer import (
+    condition_types,
+    measure_growth,
+    prepare_air,
+)
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.measure_growth import GrowthTimes
 from cloud_renderer.simulate_clouds import CloudFrame, SimulationSettings

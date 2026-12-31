@@ -13,7 +13,11 @@ import numba
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import Ball, Box, FloatArray
+from hlidskjalf.scene_types import (
+    Ball,
+    Box,
+    FloatArray,
+)
 from hlidskjalf.scenes.surfaces.surface_types import Surface
 
 ## local

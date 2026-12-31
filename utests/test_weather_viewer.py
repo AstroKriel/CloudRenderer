@@ -16,7 +16,11 @@ import pygame
 from hlidskjalf.scene_types import OrbitalCamera
 
 ## local
-from cloud_renderer import condition_types, prepare_air, weather_viewer
+from cloud_renderer import (
+    condition_types,
+    prepare_air,
+    weather_viewer,
+)
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.simulate_clouds import CloudFrame, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer

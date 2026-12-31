@@ -18,7 +18,11 @@ from numpy.typing import NDArray
 ## personal
 from heimdall import validate_types
 from hlidskjalf import vector_operators
-from hlidskjalf.scene_types import Ball, Box, FloatArray
+from hlidskjalf.scene_types import (
+    Ball,
+    Box,
+    FloatArray,
+)
 from hlidskjalf.scenes.surfaces.surface_types import Surface
 from hlidskjalf.vector_operators import Vector
 
