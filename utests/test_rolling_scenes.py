@@ -48,7 +48,7 @@ def fade_even_water(
 ) -> show_rolling_scenes.RollingView:
     """Fade a ring that holds as much water everywhere as a cloud can."""
     return show_rolling_scenes.fade_view(
-        show_rolling_scenes.take_view(
+        show_rolling_scenes.extract_view(
             numpy.full(ROLLING_DOMAIN.air_domain.num_cells, show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG),
             rolling_domain=ROLLING_DOMAIN,
             time_s=time_s,
@@ -119,7 +119,7 @@ class TestTakeView(unittest.TestCase):
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
         ring = make_numbered_ring()
         for time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
-            rolling_view = show_rolling_scenes.take_view(
+            rolling_view = show_rolling_scenes.extract_view(
                 ring,
                 rolling_domain=ROLLING_DOMAIN,
                 time_s=time_s,
@@ -136,7 +136,7 @@ class TestTakeView(unittest.TestCase):
     ) -> None:
         ring = make_numbered_ring()
         views = [
-            show_rolling_scenes.take_view(
+            show_rolling_scenes.extract_view(
                 ring,
                 rolling_domain=ROLLING_DOMAIN,
                 time_s=_time_s,
@@ -148,7 +148,7 @@ class TestTakeView(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "whole ring"):
-            show_rolling_scenes.take_view(
+            show_rolling_scenes.extract_view(
                 numpy.zeros(VIEW_DOMAIN.num_cells),
                 rolling_domain=ROLLING_DOMAIN,
                 time_s=0.0,
@@ -191,7 +191,7 @@ class TestFadeView(unittest.TestCase):
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`side_fade_width_m`"):
             show_rolling_scenes.fade_view(
-                show_rolling_scenes.take_view(
+                show_rolling_scenes.extract_view(
                     make_numbered_ring(),
                     rolling_domain=ROLLING_DOMAIN,
                     time_s=0.0,

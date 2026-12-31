@@ -58,7 +58,7 @@ class RollingView:
 ##
 
 
-def take_view(
+def extract_view(
     cloud_water_kg_per_kg: FloatArray,
     *,
     rolling_domain: RollingDomain,
@@ -177,7 +177,7 @@ def make_rolling_scene(
 ) -> LandscapeScene:
     """Show the part of the ring that is in view at `time_s`, above the land that has come into view by then."""
     rolling_view = fade_view(
-        take_view(
+        extract_view(
             cloud_water_kg_per_kg,
             rolling_domain=rolling_domain,
             time_s=time_s,
