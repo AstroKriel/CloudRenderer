@@ -78,7 +78,7 @@ def create_scene(
     *,
     atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
-    return show_grown_clouds.make_marched_scene(
+    return show_grown_clouds.create_marched_scene(
         show_grown_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
