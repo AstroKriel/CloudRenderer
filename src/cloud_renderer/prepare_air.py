@@ -31,12 +31,12 @@ from cloud_renderer.generate_atmospheres import Atmosphere
 ## === GLOBAL PARAMS
 ##
 
-THETA_UNEVENNESS_K: float = 0.1
+POTENTIAL_TEMPERATURE_PERTURBATION_K: float = 0.1
 ## the stratosphere is very dry, because water freezes out of the air on its way there
 STRATOSPHERE_HUMIDITY: float = 0.05
 ## how wide the damper and warmer patches in the high layer are: the standard deviation of their blurring, in m
 HIGH_PATCH_WIDTH_M: float = 300.0
-HIGH_THETA_UNEVENNESS_K: float = 0.15
+CIRRUS_POTENTIAL_TEMPERATURE_PERTURBATION_K: float = 0.15
 ## the high layer fades in and out over this distance
 HIGH_EDGE_M: float = 300.0
 SHEAR_ROOM_M: float = 2600.0
@@ -306,7 +306,7 @@ def generate_uneven_air(
     random_generator = numpy.random.default_rng(seed)
     potential_temperature_changes_k = numpy.where(
         atmosphere.heights_m < cloud_conditions.mixed_layer_depth_m,
-        THETA_UNEVENNESS_K * random_generator.normal(size=num_cells),
+        POTENTIAL_TEMPERATURE_PERTURBATION_K * random_generator.normal(size=num_cells),
         0.0,
     )
     total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
@@ -318,7 +318,7 @@ def generate_uneven_air(
             high_layer=cloud_conditions.high_layer,
             heights_m=atmosphere.heights_m,
         )
-        potential_temperature_changes_k += HIGH_THETA_UNEVENNESS_K * patches
+        potential_temperature_changes_k += CIRRUS_POTENTIAL_TEMPERATURE_PERTURBATION_K * patches
         total_water_kg_per_kg *= numpy.maximum(
             1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
         )
