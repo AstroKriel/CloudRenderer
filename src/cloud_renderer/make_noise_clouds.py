@@ -165,23 +165,24 @@ def generate_billows(
 def _compute_puff_depths(
     *,
     cell_centers_m: tuple[NDArray[Any], NDArray[Any], NDArray[Any]],
-    shape: CumulusShape,
+    cumulus_shape: CumulusShape,
     seed: int,
 ) -> FloatArray:
     """Compute how deep each cell is inside a heap of overlapping balls: 1 at a centre, 0 on an edge, and less outside."""
     random_generator = numpy.random.default_rng(seed)
     x_positions, y_positions, z_positions = cell_centers_m
     puff_depths = numpy.full(x_positions.shape, -numpy.inf)
-    for _ in range(shape.num_puffs):
+    for _ in range(cumulus_shape.num_puffs):
         ## the heap is narrower, and its balls are smaller, towards the top
         height_fraction = random_generator.uniform(0.0, 0.8)**1.5
-        puff_radius = shape.radius_m * random_generator.uniform(0.25, 0.5) * (1.0 - 0.5 * height_fraction)
-        max_offset = (shape.radius_m - puff_radius) * (1.0 - 0.7 * height_fraction)
+        base_puff_radius = cumulus_shape.radius_m * random_generator.uniform(0.25, 0.5)
+        puff_radius = base_puff_radius * (1.0 - 0.5 * height_fraction)
+        max_offset = (cumulus_shape.radius_m - puff_radius) * (1.0 - 0.7 * height_fraction)
         offset = max_offset * numpy.sqrt(random_generator.uniform())
         angle = random_generator.uniform(0.0, 2.0 * numpy.pi)
         distances = numpy.sqrt(
             (x_positions - offset * numpy.cos(angle))**2 + (y_positions - offset * numpy.sin(angle))**2 +
-            (z_positions - shape.base_height_m - height_fraction * shape.thickness_m)**2,
+            (z_positions - cumulus_shape.base_height_m - height_fraction * cumulus_shape.thickness_m)**2,
         )
         puff_depths = numpy.maximum(puff_depths, 1.0 - distances / puff_radius)
     return puff_depths
@@ -189,14 +190,14 @@ def _compute_puff_depths(
 
 def make_cumulus(
     *,
-    shape: CumulusShape,
+    cumulus_shape: CumulusShape,
     cell_width_m: float,
     seed: int,
 ) -> Cloud:
     """Make a still cumulus by letting noise eat into a heap of balls that sits on a flat base."""
-    half_width = 1.3 * shape.radius_m
-    height = shape.base_height_m + 1.4 * shape.thickness_m
-    lower_z_m = shape.base_height_m - 4.0 * cell_width_m
+    half_width = 1.3 * cumulus_shape.radius_m
+    height = cumulus_shape.base_height_m + 1.4 * cumulus_shape.thickness_m
+    lower_z_m = cumulus_shape.base_height_m - 4.0 * cell_width_m
     num_cells_x = int(numpy.ceil(2.0 * half_width / cell_width_m))
     num_cells_z = int(numpy.ceil((height - lower_z_m) / cell_width_m))
     num_cells = (num_cells_x, num_cells_x, num_cells_z)
@@ -210,20 +211,22 @@ def make_cumulus(
     )
     puff_depths = _compute_puff_depths(
         cell_centers_m=(x_positions, y_positions, z_positions),
-        shape=shape,
+        cumulus_shape=cumulus_shape,
         seed=seed,
     )
     billows = generate_billows(
         num_cells=num_cells,
-        cells_per_billow=0.35 * shape.radius_m / cell_width_m,
+        cells_per_billow=0.35 * cumulus_shape.radius_m / cell_width_m,
         num_layers=5,
         seed=seed + 1,
     )
-    cloud_depths = puff_depths - shape.raggedness * (1.0 - billows) + 0.35
+    cloud_depths = puff_depths - cumulus_shape.raggedness * (1.0 - billows) + 0.35
     ## rising air keeps cooling, so there is more liquid water higher up
-    height_fractions = numpy.clip((z_positions - shape.base_height_m) / shape.thickness_m, 0.0, 1.0)
+    height_fractions = numpy.clip(
+        (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m, 0.0, 1.0
+    )
     edge_factors = numpy.clip(8.0 * cloud_depths, 0.0, 1.0)
-    extinctions_per_m = shape.max_extinction_per_m * height_fractions**SURFACE_EXPONENT * edge_factors
+    extinctions_per_m = cumulus_shape.max_extinction_per_m * height_fractions**SURFACE_EXPONENT * edge_factors
     return Cloud(
         extinctions_per_m=extinctions_per_m,
         box=Box(

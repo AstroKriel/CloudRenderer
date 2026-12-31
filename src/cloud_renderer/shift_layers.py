@@ -168,7 +168,7 @@ def shift_air(
     density_profile: DensityProfile,
 ) -> FlowFields:
     """
-    Let the wind of each layer carry the air for one step; the clock stays as it is.
+    Let the wind of each layer advect the air for one step; the clock stays as it is.
 
     Layers that move apart leave a little more air entering some cells than leaving them, so remove the divergence afterwards.
     """
@@ -190,7 +190,7 @@ def shift_air(
         total_water_kg_per_kg=shift_layers(
             flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
         ),
-        time_s=flow_fields.time_s,
+        sim_time_s=flow_fields.sim_time_s,
     )
 
 

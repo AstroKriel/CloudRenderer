@@ -16,11 +16,12 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    carry_fields,
-    cloud_conditions,
+    advect_fields,
+    condition_types,
     drive_air,
     make_atmospheres,
     move_air,
+    prepare_air,
     remove_divergence,
     start_bubbles,
 )
@@ -39,7 +40,7 @@ def make_thinning_densities(
     num_layers: int,
 ) -> DensityProfile:
     """Let the density halve every three layers, which is far quicker than in real air."""
-    return make_atmospheres.average_densities(0.5**(numpy.arange(num_layers) / 3.0))
+    return make_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
 
 
 def make_random_velocity(
@@ -68,7 +69,7 @@ def grow_small_bubble(
             num_cells=(20, num_cells_y, 24),
         ),
     )
-    initial_flow_fields = start_bubbles.start_bubble(
+    initial_flow_fields = start_bubbles.make_bubble_in_still_air(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
@@ -115,7 +116,7 @@ class TestMoveAir(unittest.TestCase):
             cell_widths_m=CELL_WIDTHS,
             density_profile=density_profile,
         )
-        rates = carry_fields.compute_carrying_rates(
+        rates = advect_fields.compute_advection_rates(
             values=numpy.full((8, 10, 6), 3.0),
             face_velocities_x=velocity_m_per_s.x_faces,
             face_velocities_y=velocity_m_per_s.y_faces,
@@ -135,7 +136,7 @@ class TestMoveAir(unittest.TestCase):
                 num_cells=(8, 8, 24),
             ),
         )
-        flow_fields = start_bubbles.start_bubble(
+        flow_fields = start_bubbles.make_bubble_in_still_air(
             start_bubbles.Bubble(
                 center_height_m=500.0,
                 radius_m=450.0,
@@ -165,7 +166,7 @@ class TestMoveAir(unittest.TestCase):
         ## as stable as the air of any type of cloud is below the tropopause, but all the way from the ground
         atmosphere = dataclasses.replace(
             fair_atmosphere,
-            theta_k=300.0 + cloud_conditions.SMALL_PUFFS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
+            theta_k=300.0 + condition_types.SMALL_PUFFS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
         )
         num_cells = (8, 1, 16)
         wave_x = numpy.cos(2.0 * numpy.pi * numpy.arange(8) / 8)
@@ -180,7 +181,7 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=atmosphere.theta_k + warm_wave,
             total_water_kg_per_kg=numpy.zeros(num_cells),
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         top_speeds: list[float] = []
         for _ in range(4):
@@ -201,7 +202,7 @@ class TestMoveAir(unittest.TestCase):
         for num_cells_y in [1, 20]:
             atmosphere, initial_flow_fields, final_flow_fields = grow_small_bubble(num_cells_y)
             densities_kg_per_m3 = atmosphere.densities_kg_per_m3
-            self.assertEqual(final_flow_fields.time_s, 300.0)
+            self.assertEqual(final_flow_fields.sim_time_s, 300.0)
             self.assertGreater(float(numpy.max(final_flow_fields.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
                 numpy.sum(densities_kg_per_m3 * final_flow_fields.total_water_kg_per_kg) /
@@ -218,7 +219,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
-        drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
+        drive = prepare_air.make_drive(condition_types.MEDIUM_PUFFS, atmosphere=atmosphere)
         rounded_state = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,
@@ -264,7 +265,7 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=still_faces,
             total_water_kg_per_kg=still_faces,
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         time_step_s = move_air.compute_time_step(flow_fields, cell_widths_m=(100.0, 1.0, 50.0))
         self.assertAlmostEqual(time_step_s, move_air.COURANT_NUMBER * 50.0 / 8.0)

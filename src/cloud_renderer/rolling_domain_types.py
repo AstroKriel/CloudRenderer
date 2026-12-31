@@ -28,16 +28,16 @@ MIN_GHOST_TIME_S: float = 600.0
 
 
 @dataclass(frozen=True)
-class Belt:
+class RollingDomain:
     """
-    A view that moves along a closed ring of air, so that land and clouds pass by like on a conveyor belt.
+    A view that moves along a closed ring of air, so that land and clouds pass by.
 
     The ring is longer than the view. The part that is out of sight is the ghost zone: clouds that leave the view at one end change there, for as long as `ghost_time_s`, before that air enters at the other end. All of the ring is simulated all of the time, so a longer ghost zone costs more, but the clouds that come back look less like the ones that left. About 10 minutes out of sight is enough.
 
     Fields
     ---
     - `view_domain`:
-        The region in view. The belt moves along x.
+        The region in view. It moves along x.
 
     - `ghost_length_m`:
         How far the ghost zone reaches along x, in m; a whole number of cells. With 0, clouds that leave come straight back.
@@ -109,15 +109,15 @@ class Belt:
 
 
 def describe_repetition(
-    belt: Belt,
+    rolling_domain: RollingDomain,
 ) -> list[str]:
     """Say so if clouds come back into view before they have changed much, in one sentence; empty if they do not."""
-    if belt.ghost_time_s >= MIN_GHOST_TIME_S:
+    if rolling_domain.ghost_time_s >= MIN_GHOST_TIME_S:
         return []
     else:
         return [
-            f"clouds are only out of sight for {belt.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use"
-            f" a ghost zone of at least {belt.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a slower belt.",
+            f"clouds are only out of sight for {rolling_domain.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use"
+            f" a ghost zone of at least {rolling_domain.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a lower speed.",
         ]
 
 

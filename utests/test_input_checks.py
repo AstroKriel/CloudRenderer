@@ -14,14 +14,14 @@ from typing import Any
 import numpy
 
 ## local
-from cloud_renderer.cloud_conditions import CloudConditions, HighLayer
 from cloud_renderer.cloud_types import Lighting
+from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import GroundType, LandHeating
 from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.make_noise_clouds import CumulusShape
-from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 from cloud_renderer.start_bubbles import Bubble
 
 ##
@@ -55,17 +55,17 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Drive, GOOD_DRIVE, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
     (Drive, GOOD_DRIVE, "mean_wind_m_per_s", (numpy.array([math.nan]), )),
     (GroundType, {
-        "energy_share": 1.0
+        "relative_energy": 1.0
     }, "bowen_ratio", (-1.0, )),
     (LandHeating, {
         "landscape": Landscape()
     }, "contrast", (-0.1, 1.1)),
-    (Landscape, {}, "forest_share", (-0.1, 1.1)),
+    (Landscape, {}, "forest_fraction", (-0.1, 1.1)),
     (CumulusShape, {}, "num_puffs", (0, )),
     (Lighting, {}, "light_elevation_rad", (90.0, )),
     (Lighting, {}, "light_color", ((1.0, 1.0), (1.0, -1.0, 1.0))),
     (CloudAppearance, {}, "droplet_radius_m", (0.0, math.inf)),
-    (BeltAppearance, {}, "end_width_m", (0.0, )),
+    (RollingSceneAppearance, {}, "end_fade_width_m", (0.0, )),
 )
 
 ##

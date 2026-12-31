@@ -16,26 +16,28 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
+    check_regions,
+    condition_types,
     domain_types,
+    prepare_air,
     show_grown_clouds,
     weather_viewer,
 )
-from cloud_renderer.grow_in_background import BackgroundSimulation, GrowthPlan
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer
 
 ##
 ## === GLOBAL PARAMS
 ##
 
-PLAN: GrowthPlan = GrowthPlan(
+SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     ## raise this to fast forward
     playback_multiple=1.0,
 )
-APPEARANCE: CloudAppearance = CloudAppearance()
+CLOUD_APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH_M: float = 600.0
 ## or over this part of the width, if the region is so narrow that this is less
@@ -51,19 +53,19 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_plan(
+def make_simulation_settings(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
     playback_multiple: float | None,
-) -> GrowthPlan:
-    """Change `PLAN` in whatever is not `None`."""
+) -> SimulationSettings:
+    """Change `SIMULATION_SETTINGS` in whatever is not `None`."""
     if playback_multiple is None:
-        playback_multiple = PLAN.playback_multiple
+        playback_multiple = SIMULATION_SETTINGS.playback_multiple
     return dataclasses.replace(
-        PLAN,
+        SIMULATION_SETTINGS,
         domain=domain_types.resize_domain(
-            PLAN.domain,
+            SIMULATION_SETTINGS.domain,
             region_width_m=region_width_m,
             cell_width_m=cell_width_m,
         ),
@@ -76,7 +78,7 @@ def make_scene(
     *,
     atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
-    return show_grown_clouds.make_quick_scene(
+    return show_grown_clouds.make_marched_scene(
         show_grown_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
@@ -86,7 +88,7 @@ def make_scene(
             ),
         ),
         atmosphere=atmosphere,
-        appearance=APPEARANCE,
+        cloud_appearance=CLOUD_APPEARANCE,
     )
 
 
@@ -100,7 +102,7 @@ def view_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
-    plan = make_plan(
+    simulation_settings = make_simulation_settings(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
         playback_multiple=playback_multiple,
@@ -108,37 +110,42 @@ def view_scene(
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
-    conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
+    cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (conditions, *plan.weather_changes.options)
+        expected_conditions = (cloud_conditions, *simulation_settings.weather_pattern.condition_options)
     else:
-        expected_conditions = (conditions, )
-    for distortion in cloud_conditions.describe_all_distortions(expected_conditions, domain=plan.domain):
+        expected_conditions = (cloud_conditions, )
+    for distortion in check_regions.describe_all_distortions(
+            expected_conditions,
+            domain=simulation_settings.domain,
+    ):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
-    atmosphere = cloud_conditions.make_atmosphere(
-        conditions,
-        domain=plan.domain,
+    atmosphere = prepare_air.make_atmosphere(
+        cloud_conditions,
+        domain=simulation_settings.domain,
     )
     ## step back for clouds that can grow tall
-    cloud_tops_m = [cloud_conditions.estimate_cloud_top(_conditions) for _conditions in expected_conditions]
+    cloud_tops_m = [
+        check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in expected_conditions
+    ]
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
-    width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])
-    with BackgroundSimulation(
-            conditions,
-            plan=plan,
-            is_random=changing_weather,
-    ) as background_simulation:
+    width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
+    with CloudSimulation(
+            cloud_conditions,
+            simulation_settings=simulation_settings,
+            has_random_weather=changing_weather,
+    ) as cloud_simulation:
         viewer = WeatherViewer(
             make_scene(
-                numpy.zeros(plan.domain.num_cells),
+                numpy.zeros(simulation_settings.domain.num_cells),
                 atmosphere=atmosphere,
             ),
-            background_simulation=background_simulation,
-            plan=plan,
+            cloud_simulation=cloud_simulation,
+            simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame:
             make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(

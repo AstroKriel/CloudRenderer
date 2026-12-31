@@ -27,7 +27,7 @@ class Domain:
     Fields
     ---
     - `extents_m`:
-        In m, from one side to the other, and from the ground to the top. Clouds are shaped by the sides once the region is narrower than about 3 km, and need a region that is taller than they can rise; see `cloud_conditions.estimate_cloud_top`.
+        In m, from one side to the other, and from the ground to the top. Clouds are shaped by the sides once the region is narrower than about 3 km, and need a region that is taller than they can rise; see `check_regions.estimate_cloud_top`.
 
     - `num_cells`:
         One cell along y makes the air two-dimensional. The cells need not be cubes, but the shortest side sets the time step, so one that is much shorter than the others is wasteful.

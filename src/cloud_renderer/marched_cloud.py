@@ -102,19 +102,19 @@ class MarchedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
+        return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
 
     @cached_property
     def sky_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.cloud_grids)
+        return prepare_grids.compute_optical_depths((0.0, 0.0, 1.0), self.cloud_grids)
 
     @cached_property
     def ground_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.cloud_grids)
+        return prepare_grids.compute_optical_depths((0.0, 0.0, -1.0), self.cloud_grids)
 
     @cached_property
     def grid_values(
@@ -141,11 +141,11 @@ class MarchedCloudScene:
         return self.draw_in_front(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            behind_colors=shine_light.compute_visible_colors(
+            background_colors=shine_light.compute_background_colors(
                 ray_directions,
                 shine_light.make_light_params(self.lighting),
             ),
-            behind_distances_m=numpy.full(ray_directions.shape[0], numpy.inf),
+            background_distances_m=numpy.full(ray_directions.shape[0], numpy.inf),
         )
 
     def draw_in_front(
@@ -153,10 +153,10 @@ class MarchedCloudScene:
         *,
         ray_origin: FloatArray,
         ray_directions: FloatArray,
-        behind_colors: FloatArray,
-        behind_distances_m: FloatArray,
+        background_colors: FloatArray,
+        background_distances_m: FloatArray,
     ) -> FloatArray:
-        """Draw the clouds in front of `behind_colors`, which is what each ray sees at `behind_distances_m` without them; shape (num_rays, 3)."""
+        """Draw the clouds in front of `background_colors`, which is what each ray sees at `background_distances_m` without them; shape (num_rays, 3)."""
         enter_distances_m, exit_distances_m = compute_intersections.compute_box_interval(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
@@ -166,8 +166,8 @@ class MarchedCloudScene:
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             enter_distances_m=enter_distances_m,
-            exit_distances_m=numpy.minimum(exit_distances_m, behind_distances_m),
-            behind_colors=behind_colors,
+            exit_distances_m=numpy.minimum(exit_distances_m, background_distances_m),
+            background_colors=background_colors,
             cloud_grids=self.cloud_grids,
             grid_values=self.grid_values,
             light_params=shine_light.make_light_params(self.lighting),
@@ -295,7 +295,7 @@ def _march_rays(
     ray_directions: NDArray[numpy.float64],
     enter_distances_m: NDArray[numpy.float64],
     exit_distances_m: NDArray[numpy.float64],
-    behind_colors: NDArray[numpy.float64],
+    background_colors: NDArray[numpy.float64],
     cloud_grids: CloudGrids,
     grid_values: NDArray[numpy.float64],
     light_params: LightParams,
@@ -380,7 +380,7 @@ def _march_rays(
                 scattered_direct_light * light_params.colors[shine_light.LIGHT_ROW, channel_index] +
                 scattered_skylight * sky_color[channel_index] +
                 scattered_groundlight * light_params.colors[shine_light.GROUND_ROW, channel_index] +
-                transmittance * behind_colors[ray_index, channel_index]
+                transmittance * background_colors[ray_index, channel_index]
             )
     return ray_colors
 

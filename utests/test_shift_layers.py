@@ -40,7 +40,7 @@ def start_windy_bubble(
             num_cells=(20, 1, 24),
         ),
     )
-    flow_fields = start_bubbles.start_bubble(
+    flow_fields = start_bubbles.make_bubble_in_still_air(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
@@ -194,7 +194,7 @@ class TestWindyAir(unittest.TestCase):
             self.assertAlmostEqual(ratio, 1.0, places=12)
         divergence = final_flow_fields.velocity_m_per_s.compute_divergence(
             atmosphere.domain.cell_widths_m,
-            density_profile=make_atmospheres.average_densities(densities_kg_per_m3),
+            density_profile=make_atmospheres.compute_density_profile(densities_kg_per_m3),
         )
         numpy.testing.assert_allclose(divergence, 0.0, atol=1e-14)
 

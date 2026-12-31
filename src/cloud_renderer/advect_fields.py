@@ -60,7 +60,7 @@ def _compute_flux(
     error_model="numpy",
     cache=True,  # safe here, see `combine_grids.py`
 )
-def compute_carrying_rates(
+def compute_advection_rates(
     values: AirArray,
     face_velocities_x: AirArray,
     face_velocities_y: AirArray,
@@ -69,7 +69,7 @@ def compute_carrying_rates(
     density_profile: DensityProfile,
 ) -> AirArray:
     """
-    Compute how fast each cell gains or loses a quantity that the flow carries along.
+    Compute how fast each cell gains or loses a quantity that the flow advects.
 
     What leaves one cell enters the next, so the total over all of the air is conserved to rounding error. `values` is an amount per kg of air, and the same flow carries more air where that is denser. Face `i` is on the lower side of cell `i`. The sides are periodic; the vertical faces include the top one, so there is one more of them than there are cells.
     """

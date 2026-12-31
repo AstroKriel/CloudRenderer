@@ -85,20 +85,20 @@ class FlowFields:
     - `total_water_kg_per_kg`:
         Vapour, droplets, and ice together, in kg per kg of air. Condensing leaves it alone too. Only falling ice changes both.
 
-    - `time_s`:
+    - `sim_time_s`:
         In seconds.
     """
 
     velocity_m_per_s: Velocity
     liquid_theta_k: AirArray
     total_water_kg_per_kg: AirArray
-    time_s: float
+    sim_time_s: float
 
     def convert_to(
         self,
         number_type: type[numpy.float32] | type[numpy.float64],
     ) -> "FlowFields":
-        """Store every grid with 32-bit or 64-bit numbers; `time_s` stays as it is."""
+        """Store every grid with 32-bit or 64-bit numbers; `sim_time_s` stays as it is."""
         return FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=self.velocity_m_per_s.x_faces.astype(number_type),
@@ -107,7 +107,7 @@ class FlowFields:
             ),
             liquid_theta_k=self.liquid_theta_k.astype(number_type),
             total_water_kg_per_kg=self.total_water_kg_per_kg.astype(number_type),
-            time_s=self.time_s,
+            sim_time_s=self.sim_time_s,
         )
 
 

@@ -77,7 +77,7 @@ class TestSteadyVortices:
             ),
             liquid_theta_k=numpy.full(shape, 300.0),
             total_water_kg_per_kg=numpy.zeros(shape),
-            time_s=0.0,
+            sim_time_s=0.0,
         )
 
     def _compute_error(

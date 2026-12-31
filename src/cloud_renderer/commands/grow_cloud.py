@@ -15,9 +15,11 @@ from huginn import manage_log, manage_shell
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
+    check_regions,
     condense_water,
+    condition_types,
     move_air,
+    prepare_air,
 )
 from cloud_renderer.domain_types import Domain
 
@@ -41,13 +43,13 @@ def grow_and_save_cloud(
     cloud_type: str,
     output_dir: Path,
 ) -> None:
-    conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
-    atmosphere = cloud_conditions.make_atmosphere(
-        conditions,
+    cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
+    atmosphere = prepare_air.make_atmosphere(
+        cloud_conditions,
         domain=DOMAIN,
     )
-    flow_fields = cloud_conditions.start_air(
-        conditions,
+    flow_fields = prepare_air.make_bubble_in_wind(
+        cloud_conditions,
         atmosphere=atmosphere,
     )
     output_dir.mkdir(exist_ok=True)
@@ -67,7 +69,7 @@ def grow_and_save_cloud(
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             theta_k=atmosphere.theta_k,
             total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
-            surface_pressure_pa=conditions.surface_pressure_pa,
+            surface_pressure_pa=cloud_conditions.surface_pressure_pa,
             extents_m=DOMAIN.extents_m,
         )
         manage_log.log_note(
@@ -87,8 +89,8 @@ def grow_cloud(
     """
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
-    for distortion in cloud_conditions.describe_distortions(
-            cloud_conditions.CLOUD_TYPES[cloud_type],
+    for distortion in check_regions.describe_distortions(
+            condition_types.CLOUD_TYPES[cloud_type],
             domain=DOMAIN,
     ):
         manage_log.log_outcome(

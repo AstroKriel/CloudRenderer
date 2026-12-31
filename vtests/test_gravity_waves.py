@@ -96,7 +96,7 @@ class TestGravityWaves:
             numpy.pi * z_corners / box_width,
         ) * numpy.exp(-0.5 * z_corners / density_height_m)
         ## this is a flow of mass, so divide by the density to get the speed
-        density_profile = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
+        density_profile = make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3)
         x_faces = numpy.diff(
             stream_values,
             axis=1,
@@ -115,7 +115,7 @@ class TestGravityWaves:
             ),
             liquid_theta_k=numpy.broadcast_to(atmosphere.theta_k, shape).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         times = [0.0]
         wave_sizes = [1.0]
@@ -125,7 +125,7 @@ class TestGravityWaves:
                 atmosphere=atmosphere,
                 end_time_s=float(end_time_s),
             )
-            times.append(flow_fields.time_s)
+            times.append(flow_fields.sim_time_s)
             overlap = float(
                 numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
             )

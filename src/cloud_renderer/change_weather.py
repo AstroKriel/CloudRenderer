@@ -17,12 +17,13 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
+    condition_types,
     make_atmospheres,
+    prepare_air,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
@@ -33,13 +34,13 @@ from cloud_renderer.make_atmospheres import Atmosphere
 
 
 @dataclass(frozen=True)
-class WeatherChanges:
+class WeatherPattern:
     """
     How the weather changes while a scene runs. All times are for the clouds, so fast forwarding shortens them for the viewer.
 
     Fields
     ---
-    - `options`:
+    - `condition_options`:
         The conditions to choose from at random; at least two different ones. The next choice always differs from the last.
 
     - `change_time_s`:
@@ -52,7 +53,7 @@ class WeatherChanges:
         The same seed gives the same choices; `None` gives new ones each time.
     """
 
-    options: tuple[CloudConditions, ...] = tuple(cloud_conditions.CLOUD_TYPES.values())
+    condition_options: tuple[CloudConditions, ...] = tuple(condition_types.CLOUD_TYPES.values())
     change_time_s: float = 3600.0
     steady_time_s: float = 7200.0
     seed: int | None = None
@@ -72,10 +73,10 @@ class WeatherChanges:
             require_positive=True,
             allow_zero=True,
         )
-        num_different_options = len(set(self.options))
-        if num_different_options < 2:
+        num_different_conditions = len(set(self.condition_options))
+        if num_different_conditions < 2:
             raise ValueError(
-                f"`options` must hold at least two different conditions; got {num_different_options}.",
+                f"`condition_options` must hold at least two different conditions; got {num_different_conditions}.",
             )
 
 
@@ -101,18 +102,18 @@ class Weather:
 
 
 def make_weather(
-    conditions: CloudConditions,
+    cloud_conditions: CloudConditions,
     *,
     domain: Domain,
 ) -> Weather:
-    atmosphere = cloud_conditions.make_atmosphere(
-        conditions,
+    atmosphere = prepare_air.make_atmosphere(
+        cloud_conditions,
         domain=domain,
     )
     return Weather(
         atmosphere=atmosphere,
-        drive=cloud_conditions.make_drive(conditions, atmosphere=atmosphere),
-        surface_pressure_pa=conditions.surface_pressure_pa,
+        drive=prepare_air.make_drive(cloud_conditions, atmosphere=atmosphere),
+        surface_pressure_pa=cloud_conditions.surface_pressure_pa,
     )
 
 
@@ -210,7 +211,7 @@ def blend_weather(
 ##
 
 
-def move_air_to_weather(
+def adjust_air_to_weather(
     flow_fields: FlowFields,
     *,
     old_weather: Weather,
@@ -252,22 +253,22 @@ class ChangingWeather:
 
     def __init__(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
         domain: Domain,
-        weather_changes: WeatherChanges,
+        weather_pattern: WeatherPattern,
     ) -> None:
-        self.weather_changes: WeatherChanges = weather_changes
+        self.weather_pattern: WeatherPattern = weather_pattern
         self.domain: Domain = domain
         ## where the weather is, or where it is on its way to
-        self.conditions: CloudConditions = conditions
-        self.weather: Weather = make_weather(conditions, domain=domain)
-        self.is_random: bool = False
+        self.cloud_conditions: CloudConditions = cloud_conditions
+        self.weather: Weather = make_weather(cloud_conditions, domain=domain)
+        self.has_random_weather: bool = False
         self._start_weather: Weather = self.weather
         self._end_weather: Weather = self.weather
         ## the first moment of the current stretch of steady weather, which may be in the future
         self._steady_from_s: float = 0.0
-        self._random_generator: numpy.random.Generator = numpy.random.default_rng(weather_changes.seed)
+        self._random_generator: numpy.random.Generator = numpy.random.default_rng(weather_pattern.seed)
 
     @property
     def is_changing(
@@ -278,71 +279,74 @@ class ChangingWeather:
     def _start_change(
         self,
         *,
-        conditions: CloudConditions,
-        time_s: float,
+        cloud_conditions: CloudConditions,
+        sim_time_s: float,
     ) -> None:
-        self.conditions = conditions
+        self.cloud_conditions = cloud_conditions
         self._start_weather = self.weather
-        self._end_weather = make_weather(conditions, domain=self.domain)
-        self._steady_from_s = time_s + self.weather_changes.change_time_s
+        self._end_weather = make_weather(cloud_conditions, domain=self.domain)
+        self._steady_from_s = sim_time_s + self.weather_pattern.change_time_s
 
     def _start_random_change(
         self,
-        time_s: float,
+        sim_time_s: float,
     ) -> None:
-        other_options = [_option for _option in self.weather_changes.options if _option != self.conditions]
-        option_index = int(self._random_generator.integers(len(other_options)))
+        other_condition_options = [
+            _condition_option for _condition_option in self.weather_pattern.condition_options
+            if _condition_option != self.cloud_conditions
+        ]
+        option_index = int(self._random_generator.integers(len(other_condition_options)))
         self._start_change(
-            conditions=other_options[option_index],
-            time_s=time_s,
+            cloud_conditions=other_condition_options[option_index],
+            sim_time_s=sim_time_s,
         )
 
     def request_conditions(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
-        time_s: float,
+        sim_time_s: float,
     ) -> None:
-        """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
-        self.is_random = False
-        if conditions != self.conditions:
+        """Start moving to some conditions at `sim_time_s`, from wherever the weather is by then, and stay there."""
+        self.has_random_weather = False
+        if cloud_conditions != self.cloud_conditions:
             self._start_change(
-                conditions=conditions,
-                time_s=time_s,
+                cloud_conditions=cloud_conditions,
+                sim_time_s=sim_time_s,
             )
 
-    def request_random(
+    def request_random_weather(
         self,
         *,
-        time_s: float,
+        sim_time_s: float,
         starts_now: bool = True,
     ) -> None:
-        """Keep changing at random; the first change starts at `time_s`, or after the usual steady time if not `starts_now`."""
-        self.is_random = True
+        """Keep changing at random; the first change starts at `sim_time_s`, or after the usual steady time if not `starts_now`."""
+        self.has_random_weather = True
         if starts_now:
-            self._start_random_change(time_s)
+            self._start_random_change(sim_time_s)
 
     def advance(
         self,
         flow_fields: FlowFields,
     ) -> FlowFields:
         """Bring the weather to the time of `flow_fields`, and return the air changed along with it."""
-        steady_until_s = self._steady_from_s + self.weather_changes.steady_time_s
-        if self.is_random and not self.is_changing and flow_fields.time_s >= steady_until_s:
-            self._start_random_change(flow_fields.time_s)
+        steady_until_s = self._steady_from_s + self.weather_pattern.steady_time_s
+        if self.has_random_weather and not self.is_changing and flow_fields.sim_time_s >= steady_until_s:
+            self._start_random_change(flow_fields.sim_time_s)
         if not self.is_changing:
             return flow_fields
         else:
             remaining_fraction = (
-                self._steady_from_s - flow_fields.time_s
-            ) / self.weather_changes.change_time_s
+                self._steady_from_s - flow_fields.sim_time_s
+            ) / self.weather_pattern.change_time_s
             old_weather = self.weather
             self.weather = blend_weather(
                 start_weather=self._start_weather,
                 end_weather=self._end_weather,
                 end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
             )
-            return move_air_to_weather(
+            return adjust_air_to_weather(
                 flow_fields,
                 old_weather=old_weather,
                 new_weather=self.weather,

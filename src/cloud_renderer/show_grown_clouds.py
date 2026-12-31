@@ -142,7 +142,7 @@ def make_cloud(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
-    appearance: CloudAppearance,
+    cloud_appearance: CloudAppearance,
     box: Box | None = None,
 ) -> Cloud:
     """
@@ -158,8 +158,8 @@ def make_cloud(
     )
     ## the area that a kg of droplets, and a kg of crystals, puts in the way of light
     areas_m2_per_kg = (1.0 - ice_fractions) / (
-        WATER_DENSITY_KG_PER_M3 * appearance.droplet_radius_m
-    ) + ice_fractions / (ICE_DENSITY_KG_PER_M3 * appearance.crystal_radius_m)
+        WATER_DENSITY_KG_PER_M3 * cloud_appearance.droplet_radius_m
+    ) + ice_fractions / (ICE_DENSITY_KG_PER_M3 * cloud_appearance.crystal_radius_m)
     visible_water_kg_per_kg = numpy.where(
         cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG, cloud_water_kg_per_kg, 0.0
     )
@@ -175,27 +175,27 @@ def make_cloud(
     )
 
 
-def make_scene(
+def make_traced_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
-    appearance: CloudAppearance,
+    cloud_appearance: CloudAppearance,
 ) -> TracedCloudScene:
     return TracedCloudScene(
         cloud=make_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            appearance=appearance,
+            cloud_appearance=cloud_appearance,
         ),
-        lighting=appearance.lighting,
+        lighting=cloud_appearance.lighting,
     )
 
 
-def make_quick_scene(
+def make_marched_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
-    appearance: CloudAppearance,
+    cloud_appearance: CloudAppearance,
     box: Box | None = None,
 ) -> MarchedCloudScene:
     """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `make_cloud`."""
@@ -203,10 +203,10 @@ def make_quick_scene(
         cloud=make_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            appearance=appearance,
+            cloud_appearance=cloud_appearance,
             box=box,
         ),
-        lighting=appearance.lighting,
+        lighting=cloud_appearance.lighting,
         num_octaves=NUM_QUICK_OCTAVES,
         has_skylight=True,
     )

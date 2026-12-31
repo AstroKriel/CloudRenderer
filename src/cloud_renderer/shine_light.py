@@ -88,7 +88,7 @@ def compute_surrounding_color(
 
 
 @numba.njit(error_model="numpy")
-def compute_visible_color(
+def compute_background_color(
     direction: Vector,
     light_params: LightParams,
 ) -> Vector:
@@ -107,7 +107,7 @@ def compute_visible_color(
     parallel=True,
     error_model="numpy",
 )
-def compute_visible_colors(
+def compute_background_colors(
     ray_directions: FloatArray,
     light_params: LightParams,
 ) -> FloatArray:
@@ -115,7 +115,7 @@ def compute_visible_colors(
     num_rays = ray_directions.shape[0]
     colors = numpy.empty((num_rays, 3))
     for ray_index in numba.prange(num_rays):
-        color = compute_visible_color(
+        color = compute_background_color(
             (ray_directions[ray_index, 0], ray_directions[ray_index, 1], ray_directions[ray_index, 2]),
             light_params,
         )

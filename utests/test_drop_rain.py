@@ -12,10 +12,11 @@ import numpy
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
+    condition_types,
     drop_rain,
     make_atmospheres,
+    prepare_air,
 )
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grid_types import AirArray
@@ -37,7 +38,7 @@ def compute_rates(
     cloud_water_kg_per_kg: float,
 ) -> tuple[Atmosphere, AirArray, AirArray]:
     """Put a cloud in still air; return how rain changes the heat and the water of each layer."""
-    atmosphere = cloud_conditions.make_atmosphere(cloud_conditions.HEAPS, domain=DOMAIN)
+    atmosphere = prepare_air.make_atmosphere(condition_types.MEDIUM_PUFFS, domain=DOMAIN)
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, CLOUD_LAYERS] = cloud_water_kg_per_kg
     theta_rates, water_rates = drop_rain.compute_raining_rates(
@@ -45,7 +46,7 @@ def compute_rates(
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :] + cloud_water,
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
-        density_profile=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+        density_profile=make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
     )
     return atmosphere, theta_rates[0, 0], water_rates[0, 0]
 

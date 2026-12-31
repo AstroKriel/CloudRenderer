@@ -85,7 +85,7 @@ class TracedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
+        return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
 
     def compute_ray_colors(
         self,
@@ -176,7 +176,7 @@ def _trace_path(
         if not is_scattered:
             ## a path that never met a droplet is looking straight past the cloud
             if scattering_index == 0:
-                background_color = shine_light.compute_visible_color(direction, light_params)
+                background_color = shine_light.compute_background_color(direction, light_params)
             else:
                 background_color = shine_light.compute_surrounding_color(direction, light_params)
             break
@@ -241,7 +241,7 @@ def _trace_rays(
                 max_scatterings,
             )
         else:
-            ray_color = shine_light.compute_visible_color(direction, light_params)
+            ray_color = shine_light.compute_background_color(direction, light_params)
         ray_colors[ray_index, 0] = ray_color[0]
         ray_colors[ray_index, 1] = ray_color[1]
         ray_colors[ray_index, 2] = ray_color[2]

@@ -17,7 +17,7 @@ from cloud_renderer import make_noise_clouds, prepare_grids
 ## === HELPERS
 ##
 
-SHAPE: make_noise_clouds.CumulusShape = make_noise_clouds.CumulusShape()
+CUMULUS_SHAPE: make_noise_clouds.CumulusShape = make_noise_clouds.CumulusShape()
 
 ##
 ## === TEST SUITE
@@ -30,11 +30,11 @@ class TestNoiseClouds(unittest.TestCase):
         self,
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
-            shape=SHAPE,
+            cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=60.0,
             seed=3,
         )
-        num_cells_below_base = round((SHAPE.base_height_m - cloud.box.lower_corner[2]) / 60.0)
+        num_cells_below_base = round((CUMULUS_SHAPE.base_height_m - cloud.box.lower_corner[2]) / 60.0)
         self.assertGreater(num_cells_below_base, 0)
         self.assertGreater(float(numpy.max(cloud.extinctions_per_m)), 0.0)
         self.assertEqual(float(numpy.max(cloud.extinctions_per_m[:, :, :num_cells_below_base])), 0.0)
@@ -46,17 +46,17 @@ class TestNoiseClouds(unittest.TestCase):
         self,
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
-            shape=SHAPE,
+            cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=3,
         )
         same_cloud = make_noise_clouds.make_cumulus(
-            shape=SHAPE,
+            cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=3,
         )
         other_cloud = make_noise_clouds.make_cumulus(
-            shape=SHAPE,
+            cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=4,
         )
@@ -72,7 +72,7 @@ class TestNoiseClouds(unittest.TestCase):
         self,
     ) -> None:
         cloud = make_noise_clouds.make_cumulus(
-            shape=SHAPE,
+            cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=60.0,
             seed=3,
         )

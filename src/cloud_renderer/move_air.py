@@ -16,7 +16,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    carry_fields,
+    advect_fields,
     combine_grids,
     condense_water,
     drive_air,
@@ -49,7 +49,7 @@ MAX_TIME_STEP_S: float = 10.0
     parallel=True,
     error_model="numpy",
 )
-def _add_lift(
+def _add_buoyancy(
     z_rates: AirArray,
     buoyancy: AirArray,
 ) -> None:
@@ -68,51 +68,51 @@ def _add_lift(
 def _compute_velocity_rates(
     *,
     velocity_m_per_s: Velocity,
-    carrying_velocity_m_per_s: Velocity,
+    advecting_velocity_m_per_s: Velocity,
     buoyancy: AirArray,
     cell_widths_m: Vector,
     density_profile: DensityProfile,
 ) -> Velocity:
     """
-    Compute how the flow carries its own momentum, and how buoyancy lifts it. The part of the flow that carries may leave out the wind of each layer.
+    Compute how the flow advects its own momentum, and how buoyancy lifts it. The part of the flow that advects may leave out the wind of each layer.
 
     Each component has cells of its own, centred on its faces. The flow through the sides of those cells is the average of the flow through the two real cells that they straddle.
     """
-    x_rates = carry_fields.compute_carrying_rates(
+    x_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.x_faces,
-        face_velocities_x=combine_grids.average_with_left_x(carrying_velocity_m_per_s.x_faces),
-        face_velocities_y=combine_grids.average_with_left_x(carrying_velocity_m_per_s.y_faces),
-        face_velocities_z=combine_grids.average_with_left_x(carrying_velocity_m_per_s.z_faces),
+        face_velocities_x=combine_grids.average_with_left_x(advecting_velocity_m_per_s.x_faces),
+        face_velocities_y=combine_grids.average_with_left_x(advecting_velocity_m_per_s.y_faces),
+        face_velocities_z=combine_grids.average_with_left_x(advecting_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    y_rates = carry_fields.compute_carrying_rates(
+    y_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.y_faces,
-        face_velocities_x=combine_grids.average_with_left_y(carrying_velocity_m_per_s.x_faces),
-        face_velocities_y=combine_grids.average_with_left_y(carrying_velocity_m_per_s.y_faces),
-        face_velocities_z=combine_grids.average_with_left_y(carrying_velocity_m_per_s.z_faces),
+        face_velocities_x=combine_grids.average_with_left_y(advecting_velocity_m_per_s.x_faces),
+        face_velocities_y=combine_grids.average_with_left_y(advecting_velocity_m_per_s.y_faces),
+        face_velocities_z=combine_grids.average_with_left_y(advecting_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
+    ## up here, advect the air itself rather than its speed from the layers to the faces between them, so that as much
     ## air enters these cells as leaves them
     cell_densities, face_densities = density_profile
-    face_centered_density_profile = make_atmospheres.average_densities(face_densities)
-    z_rates = carry_fields.compute_carrying_rates(
+    face_centered_density_profile = make_atmospheres.compute_density_profile(face_densities)
+    z_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
-            cell_densities * carrying_velocity_m_per_s.x_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.x_faces, has_still_edges=False
         ) / face_densities,
         face_velocities_y=combine_grids.average_neighbouring_layers(
-            cell_densities * carrying_velocity_m_per_s.y_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.y_faces, has_still_edges=False
         ) / face_densities,
         face_velocities_z=combine_grids.average_neighbouring_layers(
-            face_densities * carrying_velocity_m_per_s.z_faces, has_still_edges=True
+            face_densities * advecting_velocity_m_per_s.z_faces, has_still_edges=True
         ) / face_centered_density_profile.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
         density_profile=face_centered_density_profile,
     )
-    _add_lift(z_rates, buoyancy=buoyancy)
+    _add_buoyancy(z_rates, buoyancy=buoyancy)
     return Velocity(
         x_faces=x_rates,
         y_faces=y_rates,
@@ -136,11 +136,11 @@ def _take_euler_step(
     """
     Move the air on by one step, as if its rates of change stayed the same throughout.
 
-    This leaves out what the wind of each layer carries, and the push that removes the divergence.
+    This leaves out what the wind of each layer advects, and the push that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     velocity_m_per_s = flow_fields.velocity_m_per_s
-    carrying_velocity_m_per_s = shift_layers.subtract_layer_winds(
+    advecting_velocity_m_per_s = shift_layers.subtract_layer_winds(
         velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     )
@@ -151,7 +151,7 @@ def _take_euler_step(
     )
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
-        carrying_velocity_m_per_s=carrying_velocity_m_per_s,
+        advecting_velocity_m_per_s=advecting_velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
             liquid_theta_k=flow_fields.liquid_theta_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
@@ -162,11 +162,11 @@ def _take_euler_step(
         density_profile=density_profile,
     )
     scalar_rates = [
-        carry_fields.compute_carrying_rates(
+        advect_fields.compute_advection_rates(
             values=_values,
-            face_velocities_x=carrying_velocity_m_per_s.x_faces,
-            face_velocities_y=carrying_velocity_m_per_s.y_faces,
-            face_velocities_z=carrying_velocity_m_per_s.z_faces,
+            face_velocities_x=advecting_velocity_m_per_s.x_faces,
+            face_velocities_y=advecting_velocity_m_per_s.y_faces,
+            face_velocities_z=advecting_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
             density_profile=density_profile,
         ) for _values in (flow_fields.liquid_theta_k, flow_fields.total_water_kg_per_kg)
@@ -212,7 +212,7 @@ def _take_euler_step(
             rates=scalar_rates[1] + falling_rates[1] + raining_rates[1],
             time_step_s=time_step_s,
         ),
-        time_s=flow_fields.time_s + time_step_s,
+        sim_time_s=flow_fields.sim_time_s + time_step_s,
     )
 
 
@@ -272,7 +272,7 @@ def advance_air(
     Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star; see Masset (2000), A&AS 141, 165. The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    density_profile = make_atmospheres.average_densities(
+    density_profile = make_atmospheres.compute_density_profile(
         atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_theta_k.dtype),
     )
     layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
@@ -329,7 +329,7 @@ def advance_air(
                 shifted_initial_flow_fields.total_water_kg_per_kg,
                 second_step_flow_fields.total_water_kg_per_kg,
             ),
-            time_s=flow_fields.time_s + time_step_s,
+            sim_time_s=flow_fields.sim_time_s + time_step_s,
         ),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
@@ -344,9 +344,9 @@ def advance_until(
     drive: Drive | None = None,
 ) -> FlowFields:
     """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
-    while flow_fields.time_s < end_time_s:
+    while flow_fields.sim_time_s < end_time_s:
         time_step_s = compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m)
-        remaining_time_s = end_time_s - flow_fields.time_s
+        remaining_time_s = end_time_s - flow_fields.sim_time_s
         is_last_step = remaining_time_s <= time_step_s * (1.0 + 1e-9)
         if is_last_step:
             time_step_s = remaining_time_s
@@ -364,7 +364,7 @@ def advance_until(
             )
         if is_last_step:
             ## land exactly, whatever rounding did
-            return dataclasses.replace(flow_fields, time_s=end_time_s)
+            return dataclasses.replace(flow_fields, sim_time_s=end_time_s)
     return flow_fields
 
 

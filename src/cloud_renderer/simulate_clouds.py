@@ -25,18 +25,18 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
     heat_ground,
     move_air,
+    prepare_air,
     show_grown_clouds,
 )
 from cloud_renderer.change_weather import (
     ChangingWeather,
     Weather,
-    WeatherChanges,
+    WeatherPattern,
 )
-from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import LandHeating
@@ -55,9 +55,9 @@ MAX_WAITING_FRAMES: int = 2
 
 
 @dataclass(frozen=True)
-class GrowthPlan:
+class SimulationSettings:
     """
-    The region that clouds grow in, and how quickly time passes in it. To fast forward, change only `playback_multiple`.
+    How to simulate the clouds: the region that they grow in, and how quickly time passes in it. To fast forward, change only `playback_multiple`.
 
     Fields
     ---
@@ -67,7 +67,7 @@ class GrowthPlan:
     - `frame_time_s`:
         How much time passes between two frames at the recommended pace, for the clouds, in s.
 
-    - `speed_up`:
+    - `real_time_multiple`:
         How many times faster than real clouds they should change at the recommended pace; a slow computer may not reach it.
 
     - `playback_multiple`:
@@ -76,7 +76,7 @@ class GrowthPlan:
     - `land_heating`:
         The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
 
-    - `weather_changes`:
+    - `weather_pattern`:
         How quickly the weather changes, once it is asked to.
     """
 
@@ -85,17 +85,17 @@ class GrowthPlan:
         num_cells=(64, 64, 128),
     )
     frame_time_s: float = 10.0
-    speed_up: float = 60.0
+    real_time_multiple: float = 60.0
     playback_multiple: float = 1.0
     land_heating: LandHeating | None = None
-    weather_changes: WeatherChanges = WeatherChanges()
+    weather_pattern: WeatherPattern = WeatherPattern()
 
     def __post_init__(
         self,
     ) -> None:
         for param_name, param in (
             ("frame_time_s", self.frame_time_s),
-            ("speed_up", self.speed_up),
+            ("real_time_multiple", self.real_time_multiple),
             ("playback_multiple", self.playback_multiple),
         ):
             validate_types.ensure_finite_scalar(
@@ -113,18 +113,18 @@ class GrowthPlan:
         return self.playback_multiple * self.frame_time_s
 
     @property
-    def played_speed_up(
+    def played_real_time_multiple(
         self,
     ) -> float:
         """How many times faster than real clouds they should change, with the multiple."""
-        return self.playback_multiple * self.speed_up
+        return self.playback_multiple * self.real_time_multiple
 
     @property
-    def frame_wait_s(
+    def frame_duration_s(
         self,
     ) -> float:
         """How long a frame should stay in view, for the viewer, in s; the multiple changes how far frames are apart, not this."""
-        return self.frame_time_s / self.speed_up
+        return self.frame_time_s / self.real_time_multiple
 
 
 @dataclass(frozen=True)
@@ -140,26 +140,26 @@ class CloudFrame:
     - `atmosphere`:
         The still air at this time, which changes with the weather.
 
-    - `conditions`, `is_changing`:
+    - `cloud_conditions`, `is_changing`:
         The weather, or the weather that it is on its way to if it is still changing.
 
     - `growing_time_s`:
         How long the computer took to grow the air since the frame before, in s, without any waiting.
     """
 
-    time_s: float
+    sim_time_s: float
     cloud_water_kg_per_kg: FloatArray
     atmosphere: Atmosphere
-    conditions: CloudConditions
+    cloud_conditions: CloudConditions
     is_changing: bool
     growing_time_s: float
 
 
 @dataclass(frozen=True)
 class WeatherRequest:
-    """Ask for some conditions, or for changes at random if `conditions` is `None`."""
+    """Ask for some conditions, or for changes at random if `cloud_conditions` is `None`."""
 
-    conditions: CloudConditions | None
+    cloud_conditions: CloudConditions | None
 
 
 ##
@@ -171,33 +171,33 @@ def _take_weather_requests(
     *,
     weather_requests: "Queue[WeatherRequest]",
     changing_weather: ChangingWeather,
-    time_s: float,
+    sim_time_s: float,
 ) -> None:
     while True:
         try:
             weather_request = weather_requests.get_nowait()
         except queue.Empty:
             return
-        if weather_request.conditions is None:
-            changing_weather.request_random(time_s=time_s)
+        if weather_request.cloud_conditions is None:
+            changing_weather.request_random_weather(sim_time_s=sim_time_s)
         else:
-            changing_weather.request_conditions(weather_request.conditions, time_s=time_s)
+            changing_weather.request_conditions(weather_request.cloud_conditions, sim_time_s=sim_time_s)
 
 
 def _make_changing_weather(
     *,
-    conditions: CloudConditions,
-    plan: GrowthPlan,
-    is_random: bool,
+    cloud_conditions: CloudConditions,
+    simulation_settings: SimulationSettings,
+    has_random_weather: bool,
 ) -> ChangingWeather:
     changing_weather = ChangingWeather(
-        conditions,
-        domain=plan.domain,
-        weather_changes=plan.weather_changes,
+        cloud_conditions,
+        domain=simulation_settings.domain,
+        weather_pattern=simulation_settings.weather_pattern,
     )
-    if is_random:
-        changing_weather.request_random(
-            time_s=0.0,
+    if has_random_weather:
+        changing_weather.request_random_weather(
+            sim_time_s=0.0,
             starts_now=False,
         )
     return changing_weather
@@ -206,26 +206,26 @@ def _make_changing_weather(
 def _make_drive(
     *,
     weather: Weather,
-    plan: GrowthPlan,
-    time_s: float,
+    simulation_settings: SimulationSettings,
+    sim_time_s: float,
 ) -> Drive:
-    """Let the land of `plan`, if it has any, spread the heat and the vapour of the weather unevenly."""
-    if plan.land_heating is None:
+    """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
+    if simulation_settings.land_heating is None:
         return weather.drive
     else:
-        return heat_ground.heat_from_land(
+        return heat_ground.make_uneven_drive(
             weather.drive,
-            land_heating=plan.land_heating,
-            domain=plan.domain,
-            time_s=time_s,
+            land_heating=simulation_settings.land_heating,
+            domain=simulation_settings.domain,
+            sim_time_s=sim_time_s,
         )
 
 
 def _grow_forever(
     *,
-    conditions: CloudConditions,
-    plan: GrowthPlan,
-    is_random: bool,
+    cloud_conditions: CloudConditions,
+    simulation_settings: SimulationSettings,
+    has_random_weather: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
@@ -234,34 +234,34 @@ def _grow_forever(
     num_threads = max(numba.get_num_threads() // 2, 1)
     numba.set_num_threads(num_threads)
     changing_weather = _make_changing_weather(
-        conditions=conditions,
-        plan=plan,
-        is_random=is_random,
+        cloud_conditions=cloud_conditions,
+        simulation_settings=simulation_settings,
+        has_random_weather=has_random_weather,
     )
     weather = changing_weather.weather
-    if plan.land_heating is None:
+    if simulation_settings.land_heating is None:
         has_moving_land = False
     else:
-        has_moving_land = plan.land_heating.belt is not None
-    flow_fields = cloud_conditions.start_uneven_air(
-        conditions,
+        has_moving_land = simulation_settings.land_heating.rolling_domain is not None
+    flow_fields = prepare_air.make_uneven_air(
+        cloud_conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
     drive = _make_drive(
         weather=weather,
-        plan=plan,
-        time_s=flow_fields.time_s,
+        simulation_settings=simulation_settings,
+        sim_time_s=flow_fields.sim_time_s,
     )
     has_started = False
-    layer_is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
+    layer_is_low = weather.atmosphere.heights_m < 0.5 * cloud_conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
         start_s = time.perf_counter()
         _take_weather_requests(
             weather_requests=weather_requests,
             changing_weather=changing_weather,
-            time_s=flow_fields.time_s,
+            sim_time_s=flow_fields.sim_time_s,
         )
         flow_fields = changing_weather.advance(flow_fields)
         has_new_weather = changing_weather.weather is not weather
@@ -269,13 +269,13 @@ def _grow_forever(
         if has_moving_land or has_new_weather:
             drive = _make_drive(
                 weather=weather,
-                plan=plan,
-                time_s=flow_fields.time_s,
+                simulation_settings=simulation_settings,
+                sim_time_s=flow_fields.sim_time_s,
             )
         flow_fields = move_air.advance_until(
             flow_fields,
             atmosphere=weather.atmosphere,
-            end_time_s=flow_fields.time_s + plan.played_frame_time_s,
+            end_time_s=flow_fields.sim_time_s + simulation_settings.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -289,18 +289,18 @@ def _grow_forever(
         if not has_started:
             continue
         growing_time_s = time.perf_counter() - start_s
-        ready_s += plan.frame_wait_s
+        ready_s += simulation_settings.frame_duration_s
         wait_time_s = max(ready_s - time.perf_counter(), 0.0)
         time.sleep(wait_time_s)
         ## when running late, do not rush the next frames to catch up
         ready_s = max(ready_s, time.perf_counter())
         cloud_frames.put(
             CloudFrame(
-                time_s=flow_fields.time_s,
+                sim_time_s=flow_fields.sim_time_s,
                 ## pictures are drawn with 64-bit numbers
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=weather.atmosphere,
-                conditions=changing_weather.conditions,
+                cloud_conditions=changing_weather.cloud_conditions,
                 is_changing=changing_weather.is_changing,
                 growing_time_s=growing_time_s,
             ),
@@ -309,18 +309,18 @@ def _grow_forever(
 
 def _grow_or_report_error(
     *,
-    conditions: CloudConditions,
-    plan: GrowthPlan,
-    is_random: bool,
+    cloud_conditions: CloudConditions,
+    simulation_settings: SimulationSettings,
+    has_random_weather: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
     """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
     try:
         _grow_forever(
-            conditions=conditions,
-            plan=plan,
-            is_random=is_random,
+            cloud_conditions=cloud_conditions,
+            simulation_settings=simulation_settings,
+            has_random_weather=has_random_weather,
             weather_requests=weather_requests,
             cloud_frames=cloud_frames,
         )
@@ -329,19 +329,19 @@ def _grow_or_report_error(
         raise
 
 
-class BackgroundSimulation:
+class CloudSimulation:
     """
-    Clouds that keep growing in another process, so that a window never has to wait for the air.
+    A simulation that keeps clouds growing. It runs in a process of its own, so that a window never has to wait for it.
 
-    Use it in a `with` block, which stops the growing at the end. The weather stays as `conditions` say, until it is asked to change. With `is_random` it changes by itself, for the first time after the usual steady time.
+    Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `has_random_weather` it changes by itself, for the first time after the usual steady time.
     """
 
     def __init__(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
         *,
-        plan: GrowthPlan,
-        is_random: bool = False,
+        simulation_settings: SimulationSettings,
+        has_random_weather: bool = False,
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
@@ -350,9 +350,9 @@ class BackgroundSimulation:
         self._process: BaseProcess = context.Process(
             target=_grow_or_report_error,
             kwargs={
-                "conditions": conditions,
-                "plan": plan,
-                "is_random": is_random,
+                "cloud_conditions": cloud_conditions,
+                "simulation_settings": simulation_settings,
+                "has_random_weather": has_random_weather,
                 "weather_requests": self._weather_requests,
                 "cloud_frames": self._cloud_frames,
             },
@@ -376,12 +376,12 @@ class BackgroundSimulation:
 
     def request_conditions(
         self,
-        conditions: CloudConditions,
+        cloud_conditions: CloudConditions,
     ) -> None:
         """Let the weather move to some conditions, and stay there."""
-        self._weather_requests.put(WeatherRequest(conditions))
+        self._weather_requests.put(WeatherRequest(cloud_conditions))
 
-    def request_random(
+    def request_random_weather(
         self,
     ) -> None:
         """Let the weather start changing at random right away, and keep doing so."""

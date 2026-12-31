@@ -16,11 +16,11 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import heat_ground, make_landscapes
-from cloud_renderer.belt_types import Belt
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
 ## === HELPERS
@@ -47,7 +47,7 @@ OVERHEAD: tuple[float, float, float] = (0.0, 0.0, 1.0)
 def heat_evenly_lit_ground(
     landscape: Landscape,
 ) -> tuple[FloatArray, FloatArray]:
-    drive = heat_ground.heat_from_land(
+    drive = heat_ground.make_uneven_drive(
         EVEN_DRIVE,
         land_heating=LandHeating(
             landscape=landscape,
@@ -72,7 +72,7 @@ class TestHeatFromLand(unittest.TestCase):
     def test_large_region_keeps_its_average(
         self,
     ) -> None:
-        drive = heat_ground.heat_from_land(
+        drive = heat_ground.make_uneven_drive(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=Landscape(
@@ -95,8 +95,8 @@ class TestHeatFromLand(unittest.TestCase):
         """Cells that are all lake in the drawn land get the least heat, and cells that are all land get more."""
         landscape = Landscape()
         heating_w_per_m2, _ = heat_evenly_lit_ground(landscape)
-        land = make_landscapes.make_land(landscape, box=BOX)
-        samples, first_x, first_y, spacing_m = land.signed_distance_params[:4]
+        land_surface = make_landscapes.make_land(landscape, box=BOX)
+        samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
         x_values, y_values = (
             100.0 * (numpy.arange(_num_cells) + 0.5) - 50.0 * _num_cells
             for _num_cells in DOMAIN.num_cells[:2]
@@ -123,13 +123,15 @@ class TestHeatFromLand(unittest.TestCase):
         self,
     ) -> None:
         """Low forest is broadleaf, so it evaporates more than grass does; on high ground it is needleleaf, and warms the air more."""
-        shares = [
-            make_landscapes.compute_ground_shares(_height, 0.0, _forest_value, 0.0, 300.0)
+        all_ground_fractions = [
+            make_landscapes.compute_ground_fractions(_height, 0.0, _forest_value, 0.0, 300.0)
             for _height, _forest_value in ((50.0, -1.0), (50.0, 1.0), (200.0, 1.0), (-1.0, 1.0))
         ]
-        self.assertEqual([_shares.index(1.0) for _shares in shares], [1, 2, 3, 0])
-        self.assertGreater(heat_ground.BROADLEAF.evaporation_share, heat_ground.GRASS.evaporation_share)
-        self.assertGreater(heat_ground.CONIFER.heating_share, 1.5 * heat_ground.GRASS.heating_share)
+        self.assertEqual(
+            [_ground_fractions.index(1.0) for _ground_fractions in all_ground_fractions], [1, 2, 3, 0]
+        )
+        self.assertGreater(heat_ground.BROADLEAF.relative_evaporation, heat_ground.GRASS.relative_evaporation)
+        self.assertGreater(heat_ground.CONIFER.relative_heating, 1.5 * heat_ground.GRASS.relative_heating)
 
     def test_slopes_towards_the_light_get_more(
         self,
@@ -139,7 +141,7 @@ class TestHeatFromLand(unittest.TestCase):
         overhead_w_per_m2, _ = heat_evenly_lit_ground(landscape)
         changes_w_per_m2 = [
             numpy.asarray(
-                heat_ground.heat_from_land(
+                heat_ground.make_uneven_drive(
                     EVEN_DRIVE,
                     land_heating=LandHeating(
                         landscape=landscape,
@@ -157,7 +159,7 @@ class TestHeatFromLand(unittest.TestCase):
     def test_no_contrast_is_even(
         self,
     ) -> None:
-        drive = heat_ground.heat_from_land(
+        drive = heat_ground.make_uneven_drive(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=Landscape(),
@@ -168,7 +170,7 @@ class TestHeatFromLand(unittest.TestCase):
         numpy.testing.assert_allclose(drive.ground_heating_w_per_m2, 120.0)
         numpy.testing.assert_allclose(drive.ground_evaporation_w_per_m2, 350.0)
 
-    def test_belt_heats_with_the_land_in_view(
+    def test_rolling_scene_heats_with_the_land_in_view(
         self,
     ) -> None:
         """After any time, the part of the ring in view feels the land that is drawn there."""
@@ -176,24 +178,24 @@ class TestHeatFromLand(unittest.TestCase):
             extents_m=(3200.0, 1600.0, 3200.0),
             num_cells=(32, 16, 32),
         )
-        belt = Belt(
+        rolling_domain = RollingDomain(
             view_domain=view_domain,
             ghost_length_m=1600.0,
         )
         landscape = Landscape(hill_width_m=900.0)
         num_passed_cells = 77
-        drive = heat_ground.heat_from_land(
+        drive = heat_ground.make_uneven_drive(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=landscape,
-                belt=belt,
+                rolling_domain=rolling_domain,
             ),
-            domain=belt.air_domain,
-            time_s=num_passed_cells * 100.0 / belt.speed_m_per_s,
+            domain=rolling_domain.air_domain,
+            sim_time_s=num_passed_cells * 100.0 / rolling_domain.speed_m_per_s,
         )
         ## the same land, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32
-        long_drive = heat_ground.heat_from_land(
+        long_drive = heat_ground.make_uneven_drive(
             EVEN_DRIVE,
             land_heating=LandHeating(landscape=landscape),
             domain=Domain(
@@ -220,14 +222,14 @@ class TestHeatFromLand(unittest.TestCase):
                 landscape=Landscape(),
                 light_direction=(1.0, 0.0, 0.0),
             )
-        with self.assertRaisesRegex(ValueError, "`forest_share`"):
-            Landscape(forest_share=1.2)
+        with self.assertRaisesRegex(ValueError, "`forest_fraction`"):
+            Landscape(forest_fraction=1.2)
         with self.assertRaisesRegex(ValueError, "`air_domain`"):
-            heat_ground.heat_from_land(
+            heat_ground.make_uneven_drive(
                 EVEN_DRIVE,
                 land_heating=LandHeating(
                     landscape=Landscape(),
-                    belt=Belt(view_domain=DOMAIN),
+                    rolling_domain=RollingDomain(view_domain=DOMAIN),
                 ),
                 domain=DOMAIN,
             )

@@ -17,7 +17,7 @@ from unittest import mock
 from huginn import manage_cli, manage_log
 
 ## local
-from cloud_renderer import cloud_conditions, user_interface
+from cloud_renderer import condition_types, user_interface
 from cloud_renderer.commands import grow_cloud, view_cloud
 from cloud_renderer.domain_types import Domain
 
@@ -61,16 +61,16 @@ class TestUserInterface(unittest.TestCase):
     def test_help_lists_every_cloud_type(
         self,
     ) -> None:
-        for cmd_name in ("view-scene", "view-belt", "grow-cloud"):
+        for cmd_name in ("view-scene", "view-rolling-scene", "grow-cloud"):
             help_text = run_tool(cmd_name, "--help")
-            for cloud_type in cloud_conditions.CLOUD_TYPES:
+            for cloud_type in condition_types.CLOUD_TYPES:
                 self.assertIn(cloud_type, help_text)
 
     def test_wrong_name_lists_the_options(
         self,
     ) -> None:
         output = run_tool("grow-cloud", "--cloud-type", "tower")
-        self.assertIn("cloud type must be one of small_puffs, heaps, towers; got `tower`.", output)
+        self.assertIn("cloud type must be one of small_puffs, medium_puffs, towers; got `tower`.", output)
 
     def test_sizes_must_be_above_zero(
         self,
@@ -100,11 +100,11 @@ class TestUserInterface(unittest.TestCase):
                     NUM_MINUTES=2,
                 ),
         ):
-            run_tool("--dry-run", "grow-cloud", "--cloud-type", "heaps")
+            run_tool("--dry-run", "grow-cloud", "--cloud-type", "medium_puffs")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
-            output = run_tool("grow-cloud", "--cloud-type", "heaps")
+            output = run_tool("grow-cloud", "--cloud-type", "medium_puffs")
             self.assertIn("only 1600 m wide", output)
-            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=heaps"
+            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=medium_puffs"
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(
                 [_file_path.name for _file_path in file_paths],
