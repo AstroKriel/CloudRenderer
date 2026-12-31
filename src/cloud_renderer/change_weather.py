@@ -40,7 +40,7 @@ class WeatherChanges:
 
     Fields
     ---
-    - `options`:
+    - `condition_options`:
         The conditions to choose from at random; at least two different ones. The next choice always differs from the last.
 
     - `change_time_s`:
@@ -53,7 +53,7 @@ class WeatherChanges:
         The same seed gives the same choices; `None` gives new ones each time.
     """
 
-    options: tuple[CloudConditions, ...] = tuple(condition_types.CLOUD_TYPES.values())
+    condition_options: tuple[CloudConditions, ...] = tuple(condition_types.CLOUD_TYPES.values())
     change_time_s: float = 3600.0
     steady_time_s: float = 7200.0
     seed: int | None = None
@@ -73,10 +73,10 @@ class WeatherChanges:
             require_positive=True,
             allow_zero=True,
         )
-        num_different_options = len(set(self.options))
-        if num_different_options < 2:
+        num_different_conditions = len(set(self.condition_options))
+        if num_different_conditions < 2:
             raise ValueError(
-                f"`options` must hold at least two different conditions; got {num_different_options}.",
+                f"`condition_options` must hold at least two different conditions; got {num_different_conditions}.",
             )
 
 
@@ -291,12 +291,13 @@ class ChangingWeather:
         self,
         time_s: float,
     ) -> None:
-        other_options = [
-            _option for _option in self.weather_changes.options if _option != self.cloud_conditions
+        other_condition_options = [
+            _condition_option for _condition_option in self.weather_changes.condition_options
+            if _condition_option != self.cloud_conditions
         ]
-        option_index = int(self._random_generator.integers(len(other_options)))
+        option_index = int(self._random_generator.integers(len(other_condition_options)))
         self._start_change(
-            cloud_conditions=other_options[option_index],
+            cloud_conditions=other_condition_options[option_index],
             time_s=time_s,
         )
 
