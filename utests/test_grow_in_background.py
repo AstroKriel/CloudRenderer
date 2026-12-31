@@ -47,7 +47,7 @@ def wait_for_frame(
 ##
 
 
-class TestBackgroundClouds(unittest.TestCase):
+class TestBackgroundSimulation(unittest.TestCase):
 
     def test_background_clouds_arrive_in_order(
         self,
