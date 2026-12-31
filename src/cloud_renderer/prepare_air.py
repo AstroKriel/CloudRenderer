@@ -288,7 +288,7 @@ def _make_patches(
         return patches
 
 
-def start_uneven_air(
+def make_uneven_air(
     cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,

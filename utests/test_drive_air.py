@@ -46,7 +46,7 @@ def make_atmosphere() -> Atmosphere:
 def make_uneven_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return prepare_air.start_uneven_air(
+    return prepare_air.make_uneven_air(
         condition_types.MEDIUM_PUFFS,
         atmosphere=atmosphere,
     )
