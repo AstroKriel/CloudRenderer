@@ -100,7 +100,7 @@ def _solve_columns(
         partial_solution = numpy.empty(num_cells_z, dtype=numpy.complex128)
         for index_y in range(num_waves_y):
             wave_factor = factors_x[index_x] + factors_y[index_y]
-            is_mean = index_x == 0 and index_y == 0
+            is_average = index_x == 0 and index_y == 0
             factor_above = 0.0
             value_below = 0.0j
             for index_z in range(num_cells_z):
@@ -108,7 +108,7 @@ def _solve_columns(
                 pivot = wave_factor * cell_densities[index_z
                                                      ] - link_below - link_above - link_below * factor_above
                 source = cell_densities[index_z] * source_waves[index_x, index_y, index_z]
-                if is_mean and index_z == num_cells_z - 1:
+                if is_average and index_z == num_cells_z - 1:
                     ## only the differences of the pressure matter, so one value is free to choose
                     pivot = 1.0
                     source = 0.0j
