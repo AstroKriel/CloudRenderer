@@ -309,7 +309,7 @@ def _march_rays(
     step_length = STEP_FRACTION * min(
         cloud_grids.cell_width_x_m, cloud_grids.cell_width_y_m, cloud_grids.cell_width_z_m
     )
-    sky_color = shine_light.compute_mean_sky_color(light_params)
+    sky_color = shine_light.compute_average_sky_color(light_params)
     clear_distances_m = cloud_grids.clear_distances_m
     lower_corner = (cloud_grids.lower_x_m, cloud_grids.lower_y_m, cloud_grids.lower_z_m)
     cells_per_metre = (
