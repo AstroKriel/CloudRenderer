@@ -156,7 +156,7 @@ class TestLightFractions(unittest.TestCase):
     ) -> None:
         """Even cloud fills a box; the points are inside, below, and to the side of it, and one looks past it."""
         extinction = 0.002
-        cloud_grids = prepare_grids.make_cloud_grids(
+        cloud_grids = prepare_grids.generate_cloud_grids(
             Cloud(
                 extinctions_per_m=numpy.full((20, 20, 20), extinction),
                 box=BOX,

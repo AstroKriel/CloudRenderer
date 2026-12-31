@@ -51,7 +51,7 @@ class CloudGrids(NamedTuple):
 ##
 
 
-def make_cloud_grids(
+def generate_cloud_grids(
     cloud: Cloud,
 ) -> CloudGrids:
     """Measure the clear air around a cloud, so that rays can jump across it as they do towards a fractal."""

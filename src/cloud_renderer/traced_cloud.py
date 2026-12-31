@@ -79,7 +79,7 @@ class TracedCloudScene:
     def cloud_grids(
         self,
     ) -> CloudGrids:
-        return prepare_grids.make_cloud_grids(self.cloud)
+        return prepare_grids.generate_cloud_grids(self.cloud)
 
     @cached_property
     def light_depths(

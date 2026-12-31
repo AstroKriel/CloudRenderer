@@ -29,7 +29,7 @@ class TestDepthsTowards(unittest.TestCase):
     ) -> None:
         extinctions_per_m = numpy.zeros((12, 12, 12))
         extinctions_per_m[5:7, 5:7, 5:7] = 0.01
-        cloud_grids = prepare_grids.make_cloud_grids(
+        cloud_grids = prepare_grids.generate_cloud_grids(
             Cloud(
                 extinctions_per_m=extinctions_per_m,
                 box=Box(

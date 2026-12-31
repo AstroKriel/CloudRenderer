@@ -76,7 +76,7 @@ class TestNoiseClouds(unittest.TestCase):
             cell_width_m=60.0,
             seed=3,
         )
-        cloud_grids = prepare_grids.make_cloud_grids(cloud)
+        cloud_grids = prepare_grids.generate_cloud_grids(cloud)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(cloud.box.lower_corner, cloud.box.upper_corner, size=(3000, 3))
         directions = random_generator.normal(size=(3000, 3))
