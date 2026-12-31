@@ -69,7 +69,7 @@ def compute_evaporation_rate(
     parallel=True,
     error_model="numpy",
 )
-def _rain_columns(
+def _compute_column_raining_rates(
     liquid_theta_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
@@ -133,7 +133,7 @@ def compute_raining_rates(
     Rain starts where cloud is thick, sweeps up more cloud on its way down, and partly evaporates in the dry air below. It is taken to reach the ground at once, rather than after the few minutes that it needs, so it is not stored. Snow and hail are treated like rain, and melting is left out.
     """
     number_type = liquid_theta_k.dtype
-    return _rain_columns(
+    return _compute_column_raining_rates(
         liquid_theta_k,
         total_water_kg_per_kg,
         cloud_water_kg_per_kg,
