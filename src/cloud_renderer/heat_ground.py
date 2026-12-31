@@ -114,7 +114,7 @@ ROCK: GroundType = GroundType(
     relative_energy=0.8,
     bowen_ratio=3.0,
 )
-## in the order of `generate_landscapes.GroundShares`
+## in the order of `generate_landscapes.GroundFractions`
 GROUND_TYPES: tuple[GroundType, ...] = (WATER, GRASS, BROADLEAF, CONIFER, ROCK)
 
 
