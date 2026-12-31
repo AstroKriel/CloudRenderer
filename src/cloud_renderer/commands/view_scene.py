@@ -73,7 +73,7 @@ def create_simulation_settings(
     )
 
 
-def make_scene(
+def create_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
@@ -140,14 +140,14 @@ def view_scene(
             has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
-            make_scene(
+            create_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 atmosphere=atmosphere,
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame:
-            make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
+            create_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),
                 distance=2.1 * view_height_m * width_ratio,
