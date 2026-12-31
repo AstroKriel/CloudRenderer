@@ -56,8 +56,8 @@ def _compute_stratosphere_theta(
 ) -> FloatArray:
     """Compute the potential temperature of air that is as cold as it is at the tropopause."""
     mixed_potential_temperature_k = cloud_conditions.surface_potential_temperature_k
-    theta_gradient_k_per_m = cloud_conditions.theta_gradient_k_per_m
-    base_potential_temperature_k = mixed_potential_temperature_k + theta_gradient_k_per_m * (
+    potential_temperature_gradient_k_per_m = cloud_conditions.potential_temperature_gradient_k_per_m
+    base_potential_temperature_k = mixed_potential_temperature_k + potential_temperature_gradient_k_per_m * (
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
     ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
@@ -67,7 +67,7 @@ def _compute_stratosphere_theta(
     )
     inverse_potential_temperature_integral = cloud_conditions.mixed_layer_depth_m / mixed_potential_temperature_k + math.log(
         base_potential_temperature_k / mixed_potential_temperature_k,
-    ) / theta_gradient_k_per_m
+    ) / potential_temperature_gradient_k_per_m
     base_temperature_k = base_potential_temperature_k * (
         surface_exner - weight_k_per_m * inverse_potential_temperature_integral
     )
@@ -82,13 +82,14 @@ def _compute_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_layer_depth_m, 0.0)
-    potential_temperature_k = cloud_conditions.surface_potential_temperature_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
+    potential_temperature_k = cloud_conditions.surface_potential_temperature_k + cloud_conditions.potential_temperature_gradient_k_per_m * heights_above_mixed
     high_layer = cloud_conditions.high_layer
     if high_layer is not None:
         ## more stable air just above makes up for the layer itself, so that it leaves no trace further up
         depth_m = high_layer.top_height_m - high_layer.bottom_height_m
         missing_potential_temperature_k = (
-            cloud_conditions.theta_gradient_k_per_m - high_layer.theta_gradient_k_per_m
+            cloud_conditions.potential_temperature_gradient_k_per_m -
+            high_layer.potential_temperature_gradient_k_per_m
         ) * depth_m
         potential_temperature_k -= numpy.interp(
             heights_m,

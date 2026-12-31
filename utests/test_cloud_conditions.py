@@ -191,7 +191,8 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         cloud_conditions = dataclasses.replace(condition_types.CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
         self.assertEqual(
-            cloud_conditions.theta_gradient_k_per_m, condition_types.CUMULUS_CONGESTUS.theta_gradient_k_per_m
+            cloud_conditions.potential_temperature_gradient_k_per_m,
+            condition_types.CUMULUS_CONGESTUS.potential_temperature_gradient_k_per_m
         )
         atmosphere = prepare_air.generate_atmosphere(
             cloud_conditions,

@@ -167,7 +167,8 @@ class TestMoveAir(unittest.TestCase):
         atmosphere = dataclasses.replace(
             fair_atmosphere,
             potential_temperature_k=300.0 +
-            condition_types.CUMULUS_HUMILIS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
+            condition_types.CUMULUS_HUMILIS.potential_temperature_gradient_k_per_m *
+            fair_atmosphere.heights_m,
         )
         num_cells = (8, 1, 16)
         wave_x = numpy.cos(2.0 * numpy.pi * numpy.arange(8) / 8)

@@ -34,7 +34,7 @@ class HighLayer:
     - `humidity_unevenness`:
         By which part of itself the water typically differs from place to place at the start.
 
-    - `theta_gradient_k_per_m`:
+    - `potential_temperature_gradient_k_per_m`:
         How quickly potential temperature rises with height, in K/m. Clouds need a small value to turn over.
 
     - `wind_shear_per_s`:
@@ -45,7 +45,7 @@ class HighLayer:
     top_height_m: float = 10_600.0
     humidity: float = 1.02
     humidity_unevenness: float = 0.08
-    theta_gradient_k_per_m: float = 1.0e-3
+    potential_temperature_gradient_k_per_m: float = 1.0e-3
     wind_shear_per_s: float = 3.0e-3
 
     def __post_init__(
@@ -54,7 +54,7 @@ class HighLayer:
         for param_name in (
                 "bottom_height_m",
                 "top_height_m",
-                "theta_gradient_k_per_m",
+                "potential_temperature_gradient_k_per_m",
                 "wind_shear_per_s",
         ):
             validate_types.ensure_finite_scalar(
@@ -95,7 +95,7 @@ class CloudConditions:
     - `mixed_layer_depth_m`:
         How deep the layer that the sun has stirred is, in m.
 
-    - `theta_gradient_k_per_m`:
+    - `potential_temperature_gradient_k_per_m`:
         How quickly potential temperature rises with height above the mixed layer, in K/m. This is the stability of the air. Condensing warms rising cloud by just under 0.006 K/m, and by less where dry air mixes in. With a much smaller gradient, the cloud stays warmer than its surroundings and shoots up; with a larger one, it soon stops.
 
     - `humidity`:
@@ -123,7 +123,7 @@ class CloudConditions:
     surface_potential_temperature_k: float = 299.0
     surface_water_kg_per_kg: float = 15.5e-3
     mixed_layer_depth_m: float = 700.0
-    theta_gradient_k_per_m: float = 4.5e-3
+    potential_temperature_gradient_k_per_m: float = 4.5e-3
     humidity: float = 0.8
     tropopause_height_m: float = 11_000.0
     high_layer: HighLayer | None = HighLayer()
@@ -146,7 +146,7 @@ class CloudConditions:
         for param_name in (
                 "surface_potential_temperature_k",
                 "mixed_layer_depth_m",
-                "theta_gradient_k_per_m",
+                "potential_temperature_gradient_k_per_m",
                 "tropopause_height_m",
                 "surface_pressure_pa",
                 "relaxation_time_s",
@@ -192,11 +192,15 @@ class CloudConditions:
 ##
 
 ## these differ in how stable the air is; the values are chosen to look typical, not taken from soundings
-CUMULUS_HUMILIS: CloudConditions = CloudConditions(theta_gradient_k_per_m=6.5e-3)  # small, low puffs
-CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(theta_gradient_k_per_m=4.5e-3)  # medium puffs
+CUMULUS_HUMILIS: CloudConditions = CloudConditions(
+    potential_temperature_gradient_k_per_m=6.5e-3
+)  # small, low puffs
+CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(
+    potential_temperature_gradient_k_per_m=4.5e-3
+)  # medium puffs
 ## these clouds pump up so much water that they need drier air around them, or they soon cover the whole sky
 CUMULUS_CONGESTUS: CloudConditions = CloudConditions(  # towers
-    theta_gradient_k_per_m=3.0e-3,
+    potential_temperature_gradient_k_per_m=3.0e-3,
     humidity=0.6,
 )
 
