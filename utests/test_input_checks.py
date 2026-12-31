@@ -60,7 +60,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (LandHeating, {
         "landscape": Landscape()
     }, "contrast", (-0.1, 1.1)),
-    (Landscape, {}, "forest_share", (-0.1, 1.1)),
+    (Landscape, {}, "forest_fraction", (-0.1, 1.1)),
     (CumulusShape, {}, "num_puffs", (0, )),
     (Lighting, {}, "light_elevation_rad", (90.0, )),
     (Lighting, {}, "light_color", ((1.0, 1.0), (1.0, -1.0, 1.0))),

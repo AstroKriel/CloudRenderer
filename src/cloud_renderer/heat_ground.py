@@ -190,7 +190,7 @@ def _compute_point_rates(
         slope_y = (
             make_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
         ) / step
-        ground_shares = make_landscapes.compute_ground_shares(
+        ground_fractions = make_landscapes.compute_ground_fractions(
             height,
             numpy.sqrt(slope_x**2 + slope_y**2),
             make_landscapes.compute_forest_value(x, y, forest_width_m, seed),
@@ -204,8 +204,8 @@ def _compute_point_rates(
         heating = 0.0
         evaporation = 0.0
         for type_index in range(len(relative_heatings)):
-            heating += ground_shares[type_index] * relative_heatings[type_index]
-            evaporation += ground_shares[type_index] * relative_evaporations[type_index]
+            heating += ground_fractions[type_index] * relative_heatings[type_index]
+            evaporation += ground_fractions[type_index] * relative_evaporations[type_index]
         return sunlight * heating, sunlight * evaporation
 
 

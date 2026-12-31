@@ -123,11 +123,13 @@ class TestHeatFromLand(unittest.TestCase):
         self,
     ) -> None:
         """Low forest is broadleaf, so it evaporates more than grass does; on high ground it is needleleaf, and warms the air more."""
-        shares = [
-            make_landscapes.compute_ground_shares(_height, 0.0, _forest_value, 0.0, 300.0)
+        all_ground_fractions = [
+            make_landscapes.compute_ground_fractions(_height, 0.0, _forest_value, 0.0, 300.0)
             for _height, _forest_value in ((50.0, -1.0), (50.0, 1.0), (200.0, 1.0), (-1.0, 1.0))
         ]
-        self.assertEqual([_shares.index(1.0) for _shares in shares], [1, 2, 3, 0])
+        self.assertEqual(
+            [_ground_fractions.index(1.0) for _ground_fractions in all_ground_fractions], [1, 2, 3, 0]
+        )
         self.assertGreater(heat_ground.BROADLEAF.relative_evaporation, heat_ground.GRASS.relative_evaporation)
         self.assertGreater(heat_ground.CONIFER.relative_heating, 1.5 * heat_ground.GRASS.relative_heating)
 
@@ -220,8 +222,8 @@ class TestHeatFromLand(unittest.TestCase):
                 landscape=Landscape(),
                 light_direction=(1.0, 0.0, 0.0),
             )
-        with self.assertRaisesRegex(ValueError, "`forest_share`"):
-            Landscape(forest_share=1.2)
+        with self.assertRaisesRegex(ValueError, "`forest_fraction`"):
+            Landscape(forest_fraction=1.2)
         with self.assertRaisesRegex(ValueError, "`air_domain`"):
             heat_ground.heat_from_land(
                 EVEN_DRIVE,

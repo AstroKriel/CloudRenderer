@@ -78,7 +78,7 @@ class Landscape:
     - `forest_width_m`:
         The typical distance from one patch of forest to the next, in m.
 
-    - `forest_share`:
+    - `forest_fraction`:
         How much of the land would be forest without lakes and rock, from 0 to 1; the rest is grass. High up, the trees are needleleaf, and lower down broadleaf.
 
     - `seed`:
@@ -88,7 +88,7 @@ class Landscape:
     hill_width_m: float = 2600.0
     hill_height_m: float = 300.0
     forest_width_m: float = 1800.0
-    forest_share: float = 0.45
+    forest_fraction: float = 0.45
     seed: int = 0
 
     def __post_init__(
@@ -106,8 +106,8 @@ class Landscape:
                 allow_zero=False,
             )
         validate_types.ensure_in_bounds(
-            param=self.forest_share,
-            param_name="forest_share",
+            param=self.forest_fraction,
+            param_name="forest_fraction",
             min_value=0.0,
             max_value=1.0,
         )
@@ -227,14 +227,14 @@ def _sample_land(
 def find_forest_edge(
     landscape: Landscape,
 ) -> float:
-    """Find the forest value that `forest_share` of a large piece of land is above."""
+    """Find the forest value that `forest_fraction` of a large piece of land is above."""
     positions = numpy.random.default_rng(0).uniform(
         -200.0, 200.0, size=(20_000, 2)
     ) * landscape.forest_width_m
     forest_values = [
         compute_forest_value(_x, _y, landscape.forest_width_m, landscape.seed) for _x, _y in positions
     ]
-    return float(numpy.quantile(forest_values, 1.0 - landscape.forest_share))
+    return float(numpy.quantile(forest_values, 1.0 - landscape.forest_fraction))
 
 
 @numba.njit(error_model="numpy")
@@ -262,7 +262,7 @@ def interpolate_height(
 ##
 
 
-class GroundShares(NamedTuple):
+class GroundFractions(NamedTuple):
     """How much of the ground at one point is of each type; they add up to 1."""
 
     water: float
@@ -273,24 +273,24 @@ class GroundShares(NamedTuple):
 
 
 @numba.njit(error_model="numpy")
-def compute_ground_shares(
+def compute_ground_fractions(
     height: float,
     slope: float,
     forest_value: float,
     forest_edge: float,
     hill_height_m: float,
-) -> GroundShares:
+) -> GroundFractions:
     """Say what covers the ground: water below height 0, rock on steep slopes, and trees or grass on the rest."""
     rock = min(max((slope - GRASS_MAX_SLOPE) / (ROCK_MIN_SLOPE - GRASS_MAX_SLOPE), 0.0), 1.0)
     is_low = height < CONIFER_MIN_HEIGHT * hill_height_m
     if height <= 0.0:
-        return GroundShares(1.0, 0.0, 0.0, 0.0, 0.0)
+        return GroundFractions(1.0, 0.0, 0.0, 0.0, 0.0)
     elif forest_value <= forest_edge:
-        return GroundShares(0.0, 1.0 - rock, 0.0, 0.0, rock)
+        return GroundFractions(0.0, 1.0 - rock, 0.0, 0.0, rock)
     elif is_low:
-        return GroundShares(0.0, 0.0, 1.0 - rock, 0.0, rock)
+        return GroundFractions(0.0, 0.0, 1.0 - rock, 0.0, rock)
     else:
-        return GroundShares(0.0, 0.0, 0.0, 1.0 - rock, rock)
+        return GroundFractions(0.0, 0.0, 0.0, 1.0 - rock, rock)
 
 
 ##
@@ -356,7 +356,7 @@ def _compute_land_color(
         slope_y = interpolate_height(
             x, y + SLOPE_DISTANCE_M, heights_m, lower_x_m, lower_y_m, spacing_m
         ) - height
-        ground_shares = compute_ground_shares(
+        ground_fractions = compute_ground_fractions(
             height,
             numpy.sqrt(slope_x**2 + slope_y**2) / SLOPE_DISTANCE_M,
             interpolate_height(x, y, forest_values, lower_x_m, lower_y_m, spacing_m),
@@ -367,13 +367,13 @@ def _compute_land_color(
             GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0)
         )
         ## no point has two types of plants
-        if ground_shares.broadleaf > 0.0:
+        if ground_fractions.broadleaf > 0.0:
             plant_color = BROADLEAF_COLOR
-        elif ground_shares.conifer > 0.0:
+        elif ground_fractions.conifer > 0.0:
             plant_color = CONIFER_COLOR
         else:
             plant_color = grass_color
-        return vector_operators.blend_vectors(plant_color, ROCK_COLOR, ground_shares.rock)
+        return vector_operators.blend_vectors(plant_color, ROCK_COLOR, ground_fractions.rock)
 
 
 def _compute_height_factor(
