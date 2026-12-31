@@ -341,9 +341,9 @@ def generate_heat_from_landscape(
     sim_time_s: float = 0.0,
 ) -> Drive:
     """
-    Spread the heat and the vapour of `drive` unevenly, as the land below each cell asks for.
+    Generate the heat and the vapour that rise from the landscape below each cell; the rest of `drive` stays the same.
 
-    Averaged over a very large piece of land, they stay what they were. A region with many lakes gets less heat than that, and one with many forests and rocks more.
+    Averaged over a very large piece of land, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
     land_positions = _compute_land_positions(
         land_heating=land_heating,
