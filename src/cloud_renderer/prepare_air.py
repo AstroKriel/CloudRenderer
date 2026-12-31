@@ -156,7 +156,7 @@ def generate_atmosphere(
         heights_m=heights_m,
     )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
-    dry_atmosphere = generate_atmospheres.balance_atmosphere(
+    dry_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=numpy.zeros_like(theta_k),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
@@ -183,7 +183,7 @@ def generate_atmosphere(
             "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_layer_depth_m`,"
             " or raise `surface_theta_k`.",
         )
-    return generate_atmospheres.balance_atmosphere(
+    return generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,

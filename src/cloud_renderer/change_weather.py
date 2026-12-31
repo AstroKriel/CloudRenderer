@@ -142,7 +142,7 @@ def _blend_atmospheres(
     start_fraction = 1.0 - end_fraction
     theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
     ## the water changes the pressure by so little that this mix is close enough for the humidity
-    mixed_atmosphere = generate_atmospheres.balance_atmosphere(
+    mixed_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
         end_fraction * end_atmosphere.total_water_kg_per_kg,
@@ -154,7 +154,7 @@ def _blend_atmospheres(
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
     humidities = start_fraction * start_humidities + end_fraction * end_humidities
-    return generate_atmospheres.balance_atmosphere(
+    return generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,

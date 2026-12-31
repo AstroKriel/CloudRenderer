@@ -144,14 +144,14 @@ FAIR_WEATHER: Sounding = Sounding(
 )
 
 
-def balance_atmosphere(
+def compute_hydrostatic_atmosphere(
     *,
     theta_k: FloatArray,
     total_water_kg_per_kg: FloatArray,
     surface_pressure_pa: float,
     domain: Domain,
 ) -> Atmosphere:
-    """Work out the pressure from the weight of the air above, for air that is at rest."""
+    """Compute the atmosphere at rest, in which the pressure of each layer holds up the air above it (hydrostatic balance)."""
     virtual_theta_k = theta_k * (1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg)
     surface_exner = (surface_pressure_pa /
                      REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
@@ -190,7 +190,7 @@ def generate_atmosphere(
         raise ValueError(
             f"the grid reaches {heights_m[-1]:.0f} m, but `sounding` stops at {sounding.heights_m[-1]:.0f} m.",
         )
-    return balance_atmosphere(
+    return compute_hydrostatic_atmosphere(
         theta_k=numpy.interp(heights_m, sounding.heights_m, sounding.theta_k),
         total_water_kg_per_kg=numpy.interp(heights_m, sounding.heights_m, sounding.total_water_kg_per_kg),
         surface_pressure_pa=sounding.surface_pressure_pa,
