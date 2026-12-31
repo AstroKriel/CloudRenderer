@@ -17,7 +17,7 @@ import numpy
 from cloud_renderer import condition_types, prepare_air, show_grown_clouds
 from cloud_renderer.change_weather import WeatherChanges
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import (
+from cloud_renderer.simulate_clouds import (
     CloudSimulation,
     CloudFrame,
     SimulationSettings,

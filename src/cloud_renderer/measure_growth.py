@@ -9,7 +9,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 ## local
-from cloud_renderer.grow_in_background import CloudFrame, SimulationSettings
+from cloud_renderer.simulate_clouds import CloudFrame, SimulationSettings
 
 ##
 ## === GLOBAL PARAMS

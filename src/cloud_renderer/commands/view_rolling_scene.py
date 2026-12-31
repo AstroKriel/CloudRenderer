@@ -27,11 +27,11 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import CloudSimulation, SimulationSettings
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
+from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer
 
 ##

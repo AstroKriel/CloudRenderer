@@ -26,7 +26,7 @@ from cloud_renderer.commands import (
     view_scene,
 )
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import SimulationSettings
+from cloud_renderer.simulate_clouds import SimulationSettings
 
 ##
 ## === INPUT VALUE TYPES
