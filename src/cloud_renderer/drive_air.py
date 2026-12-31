@@ -94,14 +94,14 @@ def _pull_layer_means(
     return values + shifts
 
 
-def apply_drive(
+def apply_forcing(
     flow_fields: FlowFields,
     *,
     forcing: Forcing,
     atmosphere: Atmosphere,
     time_step_s: float,
 ) -> FlowFields:
-    """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
+    """Heat, moisten, and relax the air for one step; `atmosphere` is the weather that it relaxes towards."""
     fraction = -float(numpy.expm1(-time_step_s / forcing.recovery_time_s))
     liquid_theta_k = _pull_layer_means(
         values=flow_fields.liquid_theta_k,

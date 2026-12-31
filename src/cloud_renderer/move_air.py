@@ -356,7 +356,7 @@ def advance_until(
             time_step_s=time_step_s,
         )
         if forcing is not None:
-            flow_fields = drive_air.apply_drive(
+            flow_fields = drive_air.apply_forcing(
                 flow_fields,
                 forcing=forcing,
                 atmosphere=atmosphere,

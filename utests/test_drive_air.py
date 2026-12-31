@@ -69,7 +69,7 @@ class TestDriveAir(unittest.TestCase):
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
-        heated_state = drive_air.apply_drive(
+        heated_state = drive_air.apply_forcing(
             flow_fields,
             forcing=forcing,
             atmosphere=atmosphere,
@@ -102,7 +102,7 @@ class TestDriveAir(unittest.TestCase):
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
-        pulled_state = drive_air.apply_drive(
+        pulled_state = drive_air.apply_forcing(
             warm_state,
             forcing=forcing,
             atmosphere=atmosphere,

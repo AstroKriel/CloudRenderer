@@ -226,13 +226,13 @@ class TestMoveAir(unittest.TestCase):
             atmosphere=atmosphere,
             end_time_s=300.0,
         )
-        driven_state = drive_air.apply_drive(
+        forced_flow_fields = drive_air.apply_forcing(
             rounded_state,
             forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
-        for flow_fields in [rounded_state, driven_state]:
+        for flow_fields in [rounded_state, forced_flow_fields]:
             for values in [
                     flow_fields.velocity_m_per_s.x_faces,
                     flow_fields.velocity_m_per_s.y_faces,
