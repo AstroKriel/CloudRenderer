@@ -188,13 +188,13 @@ def _compute_puff_depths(
     return puff_depths
 
 
-def make_cumulus(
+def generate_cumulus(
     *,
     cumulus_shape: CumulusShape,
     cell_width_m: float,
     seed: int,
 ) -> Cloud:
-    """Make a still cumulus by letting noise eat into a heap of balls that sits on a flat base."""
+    """Generate a still cumulus by letting noise eat into a heap of balls that sits on a flat base."""
     half_width = 1.3 * cumulus_shape.radius_m
     height = cumulus_shape.base_height_m + 1.4 * cumulus_shape.thickness_m
     lower_z_m = cumulus_shape.base_height_m - 4.0 * cell_width_m

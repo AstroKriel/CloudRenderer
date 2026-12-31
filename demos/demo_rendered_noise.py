@@ -144,7 +144,7 @@ def draw_frame(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    cloud = make_noise_clouds.make_cumulus(
+    cloud = make_noise_clouds.generate_cumulus(
         cumulus_shape=make_noise_clouds.CumulusShape(),
         cell_width_m=15.0,
         seed=3,
