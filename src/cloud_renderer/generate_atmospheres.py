@@ -162,9 +162,9 @@ def compute_hydrostatic_atmosphere(
         GRAVITY_M_PER_S2 * domain.cell_widths_m[2] / HEAT_CAPACITY_J_PER_KG_K /
         virtual_potential_temperature_k
     )
-    temperature_ratio = surface_temperature_ratio - numpy.cumsum(
-        temperature_ratio_drops
-    ) + 0.5 * temperature_ratio_drops
+    temperature_ratio = (
+        surface_temperature_ratio - numpy.cumsum(temperature_ratio_drops) + 0.5 * temperature_ratio_drops
+    )
     pressure_pa = REFERENCE_PRESSURE_PA * temperature_ratio**(
         HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K
     )
