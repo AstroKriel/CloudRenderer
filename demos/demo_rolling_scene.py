@@ -87,7 +87,7 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 def render_pictures_over_time() -> list[FloatArray]:
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
     forcing = prepare_air.create_forcing(CLOUD_CONDITIONS, atmosphere=atmosphere)
-    flow_fields = prepare_air.generate_uneven_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
+    flow_fields = prepare_air.generate_perturbed_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
         frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index

@@ -68,7 +68,7 @@ def list_random_choices(
         sim_time_s=0.0,
         starts_now=False,
     )
-    flow_fields = prepare_air.generate_uneven_air(
+    flow_fields = prepare_air.generate_perturbed_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=changing_weather.weather.atmosphere,
     )
@@ -174,7 +174,7 @@ class TestChangingWeather(unittest.TestCase):
             weather_pattern=WEATHER_PATTERN,
         )
         start_atmosphere = changing_weather.weather.atmosphere
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
@@ -206,7 +206,7 @@ class TestChangingWeather(unittest.TestCase):
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
@@ -239,7 +239,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_random_weather(sim_time_s=0.0)
         self.assertNotEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=0.0)
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_MEDIOCRIS,
             atmosphere=changing_weather.weather.atmosphere,
         )

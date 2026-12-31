@@ -43,10 +43,10 @@ def generate_atmosphere() -> Atmosphere:
     )
 
 
-def generate_uneven_air(
+def generate_perturbed_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return prepare_air.generate_uneven_air(
+    return prepare_air.generate_perturbed_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=atmosphere,
     )
@@ -63,7 +63,7 @@ class TestApplyForcing(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
+        flow_fields = generate_perturbed_air(atmosphere).convert_to(numpy.float64)
         ## a relaxation this slow leaves only the ground
         forcing = dataclasses.replace(
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
@@ -95,7 +95,7 @@ class TestApplyForcing(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
+        flow_fields = generate_perturbed_air(atmosphere).convert_to(numpy.float64)
         warm_flow_fields = dataclasses.replace(
             flow_fields, liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k + 2.0
         )
@@ -130,7 +130,7 @@ class TestApplyForcing(unittest.TestCase):
         forcing = prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_forcing in (None, forcing):
-            flow_fields = generate_uneven_air(atmosphere)
+            flow_fields = generate_perturbed_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
                 flow_fields = move_air.advance_until(
