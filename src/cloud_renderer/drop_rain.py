@@ -21,9 +21,9 @@ from cloud_renderer.grid_types import AirArray
 ## cloud above this much, in kg per kg of air, turns into rain by itself, at this rate, in 1/s
 MIN_RAINING_WATER_KG_PER_KG: float = 1.0e-3
 RAINING_RATE_PER_S: float = 1.0e-3
-## falling drops sweep up the cloud in their way at this rate, in 1/s, times a power of the rain per kg of air
-SWEEPING_RATE_PER_S: float = 2.2
-SWEEPING_EXPONENT: float = 0.875
+## falling drops sweep up the cloud in their way (accretion) at this rate, in 1/s, times a power of the rain per kg of air
+ACCRETION_RATE_PER_S: float = 2.2
+ACCRETION_EXPONENT: float = 0.875
 ## how fast drops fall, in m/s, is this times a power of the rain per volume, in g/cm^3; heavier rain has larger drops
 FALL_COEFFICIENT: float = 36.34
 FALL_EXPONENT: float = 0.1364
@@ -99,7 +99,7 @@ def _compute_column_raining_rates(
                     raining_rate = RAINING_RATE_PER_S * max(
                         cloud_water - MIN_RAINING_WATER_KG_PER_KG,
                         0.0,
-                    ) + SWEEPING_RATE_PER_S * cloud_water * (rain_density / air_density)**SWEEPING_EXPONENT
+                    ) + ACCRETION_RATE_PER_S * cloud_water * (rain_density / air_density)**ACCRETION_EXPONENT
                 else:
                     evaporation_rate = compute_evaporation_rate(
                         rain_density,
