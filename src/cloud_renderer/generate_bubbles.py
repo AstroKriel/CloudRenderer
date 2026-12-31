@@ -50,9 +50,9 @@ class Bubble:
         self,
     ) -> None:
         for param_name in (
-                "center_height_m",
-                "excess_potential_temperature_k",
-                "excess_water_kg_per_kg",
+            "center_height_m",
+            "excess_potential_temperature_k",
+            "excess_water_kg_per_kg",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),

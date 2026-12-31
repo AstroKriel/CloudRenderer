@@ -16,13 +16,18 @@ Add numbers to `SCATTERING_COUNTS` or `OCTAVE_COUNTS` to add frames. Run it with
 
 ## stdlib
 import time
+
 from pathlib import Path
 
 ## third-party
 import numpy
 
 ## personal
-from hlidskjalf.scene_types import FloatArray, OrbitalCamera, Scene
+from hlidskjalf.scene_types import (
+    FloatArray,
+    OrbitalCamera,
+    Scene,
+)
 from hlidskjalf.views import render_pictures
 from huginn import manage_log
 from saga import (

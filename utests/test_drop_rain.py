@@ -42,8 +42,11 @@ def compute_rates(
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, CLOUD_LAYERS] = cloud_water_kg_per_kg
     potential_temperature_rates, water_rates = drop_rain.compute_raining_rates(
-        liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
-                                                                          numpy.newaxis, :].copy(),
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k[
+            numpy.newaxis,
+            numpy.newaxis,
+            :,
+        ].copy(),
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :] + cloud_water,
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
@@ -63,7 +66,7 @@ class TestDropRain(unittest.TestCase):
         self,
     ) -> None:
         _, potential_temperature_rates, water_rates = compute_rates(
-            0.9 * drop_rain.MIN_RAINING_WATER_KG_PER_KG
+            0.9 * drop_rain.MIN_RAINING_WATER_KG_PER_KG,
         )
         numpy.testing.assert_array_equal(water_rates, 0.0)
         numpy.testing.assert_array_equal(potential_temperature_rates, 0.0)
@@ -98,9 +101,7 @@ class TestDropRain(unittest.TestCase):
     def test_heavier_rain_falls_faster(
         self,
     ) -> None:
-        fall_speeds = [
-            _flux / drop_rain.compute_rain_density(_flux, 1.2, 1.2) for _flux in (1e-4, 1e-2)
-        ]
+        fall_speeds = [_flux / drop_rain.compute_rain_density(_flux, 1.2, 1.2) for _flux in (1e-4, 1e-2)]
         ## a drizzle and a downpour
         self.assertGreater(fall_speeds[0], 2.0)
         self.assertGreater(fall_speeds[1], fall_speeds[0])

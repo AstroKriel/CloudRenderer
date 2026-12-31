@@ -7,11 +7,13 @@
 ## stdlib
 import dataclasses
 import functools
+
 from dataclasses import dataclass
 
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal
@@ -65,8 +67,8 @@ class GroundType:
         self,
     ) -> None:
         for param_name in (
-                "relative_energy",
-                "bowen_ratio",
+            "relative_energy",
+            "bowen_ratio",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -156,7 +158,7 @@ class LandscapeHeating:
         )
         if self.light_direction[2] <= 0.0:
             raise ValueError(
-                "`light_direction` must point upwards, because the ground has no sunlight otherwise."
+                "`light_direction` must point upwards, because the ground has no sunlight otherwise.",
             )
 
 
@@ -328,7 +330,7 @@ def _compute_landscape_positions(
     else:
         if domain != rolling_domain.air_domain:
             raise ValueError(
-                "`domain` must be the `air_domain` of the rolling domain that the landscape is in."
+                "`domain` must be the `air_domain` of the rolling domain that the landscape is in.",
             )
         passed_distance_m = rolling_domain.speed_m_per_s * sim_time_s
         num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])

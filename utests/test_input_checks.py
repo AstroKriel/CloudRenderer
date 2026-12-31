@@ -7,6 +7,7 @@
 ## stdlib
 import math
 import unittest
+
 from collections.abc import Callable
 from typing import Any
 
@@ -54,12 +55,22 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Bubble, GOOD_BUBBLE, "perturbation_fraction", (-0.1, )),
     (Forcing, GOOD_FORCING, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
     (Forcing, GOOD_FORCING, "average_wind_m_per_s", (numpy.array([math.nan]), )),
-    (GroundType, {
-        "relative_energy": 1.0
-    }, "bowen_ratio", (-1.0, )),
-    (LandscapeHeating, {
-        "landscape": Landscape()
-    }, "contrast", (-0.1, 1.1)),
+    (
+        GroundType,
+        {
+            "relative_energy": 1.0,
+        },
+        "bowen_ratio",
+        (-1.0, ),
+    ),
+    (
+        LandscapeHeating,
+        {
+            "landscape": Landscape(),
+        },
+        "contrast",
+        (-0.1, 1.1),
+    ),
     (Landscape, {}, "forest_fraction", (-0.1, 1.1)),
     (CumulusShape, {}, "num_puffs", (0, )),
     (Lighting, {}, "light_elevation_rad", (90.0, )),
@@ -81,11 +92,11 @@ class TestInputChecks(unittest.TestCase):
         for make_fn, good_params, param_name, values in BAD_VALUES:
             for value in values:
                 with self.subTest(
-                        param_name=param_name,
-                        value=value,
+                    param_name=param_name,
+                    value=value,
                 ), self.assertRaisesRegex(
-                        ValueError,
-                        f"`{param_name}",
+                    ValueError,
+                    f"`{param_name}",
                 ):
                     make_fn(**{**good_params, param_name: value})
 

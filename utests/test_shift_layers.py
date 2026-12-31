@@ -12,7 +12,12 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import generate_atmospheres, generate_bubbles, move_air, shift_layers
+from cloud_renderer import (
+    generate_atmospheres,
+    generate_bubbles,
+    move_air,
+    shift_layers,
+)
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
@@ -186,11 +191,13 @@ class TestWindyAir(unittest.TestCase):
         densities_kg_per_m3 = atmosphere.densities_kg_per_m3
         for start_values, end_values in [
             (initial_flow_fields.total_water_kg_per_kg, final_flow_fields.total_water_kg_per_kg),
-            (initial_flow_fields.liquid_potential_temperature_k,
-             final_flow_fields.liquid_potential_temperature_k),
+            (
+                initial_flow_fields.liquid_potential_temperature_k,
+                final_flow_fields.liquid_potential_temperature_k,
+            ),
         ]:
             ratio = float(
-                numpy.sum(densities_kg_per_m3 * end_values) / numpy.sum(densities_kg_per_m3 * start_values)
+                numpy.sum(densities_kg_per_m3 * end_values) / numpy.sum(densities_kg_per_m3 * start_values),
             )
             self.assertAlmostEqual(ratio, 1.0, places=12)
         divergence = final_flow_fields.velocity_m_per_s.compute_divergence(

@@ -7,6 +7,7 @@
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## local
@@ -187,10 +188,12 @@ def shift_air(
             z_faces=shift_layers(flow_fields.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
         liquid_potential_temperature_k=shift_layers(
-            flow_fields.liquid_potential_temperature_k, distances_in_cells=layer_distances
+            flow_fields.liquid_potential_temperature_k,
+            distances_in_cells=layer_distances,
         ),
         total_water_kg_per_kg=shift_layers(
-            flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
+            flow_fields.total_water_kg_per_kg,
+            distances_in_cells=layer_distances,
         ),
         sim_time_s=flow_fields.sim_time_s,
     )

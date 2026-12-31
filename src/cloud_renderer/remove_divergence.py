@@ -10,8 +10,9 @@ from typing import Any
 ## third-party
 import numba
 import numpy
-from numpy.typing import NDArray
 import scipy.fft as scipy_fft
+
+from numpy.typing import NDArray
 
 ## personal
 from hlidskjalf.vector_operators import Vector

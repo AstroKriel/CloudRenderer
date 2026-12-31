@@ -71,8 +71,11 @@ class TestRollingScene(unittest.TestCase):
     ) -> None:
         self.assertEqual(ROLLING_DOMAIN.air_domain.num_cells, (25, 8, 3))
         self.assertEqual(ROLLING_DOMAIN.air_domain.extents_m, (2500.0, 800.0, 300.0))
-        for cell_width_m, air_cell_width in zip(VIEW_DOMAIN.cell_widths_m,
-                                                ROLLING_DOMAIN.air_domain.cell_widths_m, strict=True):
+        for cell_width_m, air_cell_width in zip(
+            VIEW_DOMAIN.cell_widths_m,
+            ROLLING_DOMAIN.air_domain.cell_widths_m,
+            strict=True,
+        ):
             self.assertAlmostEqual(cell_width_m, air_cell_width)
         self.assertEqual(ROLLING_DOMAIN.ghost_time_s, 100.0)
 
@@ -85,8 +88,10 @@ class TestRollingScene(unittest.TestCase):
             (500.0, 0.0, "speed_m_per_s"),
             (500.0, math.inf, "speed_m_per_s"),
         ):
-            with self.subTest(ghost_length_m=ghost_length_m,
-                              speed_m_per_s=speed_m_per_s), self.assertRaisesRegex(ValueError, message):
+            with self.subTest(
+                ghost_length_m=ghost_length_m,
+                speed_m_per_s=speed_m_per_s,
+            ), self.assertRaisesRegex(ValueError, message):
                 RollingDomain(
                     view_domain=VIEW_DOMAIN,
                     ghost_length_m=ghost_length_m,
@@ -128,7 +133,8 @@ class TestTakeView(unittest.TestCase):
             lower_x_m = rolling_view.box.lower_corner[0] + 100.0 * place_in_view
             self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * sim_time_s)
             self.assertAlmostEqual(
-                rolling_view.box.upper_corner[0] - rolling_view.box.lower_corner[0], 2100.0
+                rolling_view.box.upper_corner[0] - rolling_view.box.lower_corner[0],
+                2100.0,
             )
 
     def test_air_comes_back_after_one_round(
@@ -162,11 +168,16 @@ class TestFadeView(unittest.TestCase):
     ) -> None:
         for sim_time_s in (0.0, 7.0, 19.0):
             cloud_water_kg_per_kg = fade_even_water(sim_time_s).cloud_water_kg_per_kg
-            for side_water in (cloud_water_kg_per_kg[0], cloud_water_kg_per_kg[-1],
-                               cloud_water_kg_per_kg[:, 0], cloud_water_kg_per_kg[:, -1]):
+            for side_water in (
+                cloud_water_kg_per_kg[0],
+                cloud_water_kg_per_kg[-1],
+                cloud_water_kg_per_kg[:, 0],
+                cloud_water_kg_per_kg[:, -1],
+            ):
                 numpy.testing.assert_array_equal(side_water, 0.0)
             numpy.testing.assert_array_equal(
-                cloud_water_kg_per_kg[8:13, 3:5], show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG
+                cloud_water_kg_per_kg[8:13, 3:5],
+                show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG,
             )
 
     def test_fade_stays_in_place_while_air_moves(
@@ -179,11 +190,15 @@ class TestFadeView(unittest.TestCase):
             centers = rolling_view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
             profiles.append(
                 numpy.interp(
-                    numpy.linspace(-900.0, 900.0, 50), centers, rolling_view.cloud_water_kg_per_kg[:, 4, 0]
-                )
+                    numpy.linspace(-900.0, 900.0, 50),
+                    centers,
+                    rolling_view.cloud_water_kg_per_kg[:, 4, 0],
+                ),
             )
         numpy.testing.assert_allclose(
-            profiles[0], profiles[1], atol=1e-3 * show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG
+            profiles[0],
+            profiles[1],
+            atol=1e-3 * show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG,
         )
 
     def test_fade_must_fit_in_view(

@@ -106,7 +106,8 @@ def create_simulation_settings(
         landscape_heating = None
     else:
         landscape_heating = dataclasses.replace(
-            SIMULATION_SETTINGS.landscape_heating, rolling_domain=rolling_domain
+            SIMULATION_SETTINGS.landscape_heating,
+            rolling_domain=rolling_domain,
         )
     return dataclasses.replace(
         SIMULATION_SETTINGS,
@@ -185,9 +186,9 @@ def view_rolling_scene(
         domain=simulation_settings.domain,
     )
     with CloudSimulation(
-            cloud_conditions,
-            simulation_settings=simulation_settings,
-            has_random_weather=changing_weather,
+        cloud_conditions,
+        simulation_settings=simulation_settings,
+        has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
             show_rolling_scenes.create_rolling_scene(

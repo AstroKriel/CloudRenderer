@@ -14,12 +14,16 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import condition_types, prepare_air, show_grown_clouds
+from cloud_renderer import (
+    condition_types,
+    prepare_air,
+    show_grown_clouds,
+)
 from cloud_renderer.change_weather import WeatherPattern
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.simulate_clouds import (
-    CloudSimulation,
     CloudFrame,
+    CloudSimulation,
     SimulationSettings,
 )
 
@@ -62,18 +66,19 @@ class TestCloudSimulation(unittest.TestCase):
             playback_multiple=2.0,
         )
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=simulation_settings,
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=simulation_settings,
         ) as cloud_simulation:
             cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
-            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]), 120.0
+            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]),
+            120.0,
         )
         self.assertEqual(cloud_frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears
         self.assertGreater(
             float(numpy.max(cloud_frames[0].cloud_water_kg_per_kg)),
-            show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+            show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
         )
 
     def test_weather_changes_when_asked_to(
@@ -89,8 +94,8 @@ class TestCloudSimulation(unittest.TestCase):
             weather_pattern=WeatherPattern(change_time_s=120.0),
         )
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=simulation_settings,
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=simulation_settings,
         ) as cloud_simulation:
             first_frame = wait_for_frame(cloud_simulation)
             cloud_simulation.request_conditions(condition_types.CUMULUS_CONGESTUS)
@@ -106,7 +111,8 @@ class TestCloudSimulation(unittest.TestCase):
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.potential_temperature_k,
             prepare_air.generate_atmosphere(
-                condition_types.CUMULUS_CONGESTUS, domain=simulation_settings.domain
+                condition_types.CUMULUS_CONGESTUS,
+                domain=simulation_settings.domain,
             ).potential_temperature_k,
         )
         self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.CUMULUS_CONGESTUS)
@@ -128,15 +134,16 @@ class TestCloudSimulation(unittest.TestCase):
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(
-            condition_types.CUMULUS_MEDIOCRIS, surface_water_kg_per_kg=0.03
+            condition_types.CUMULUS_MEDIOCRIS,
+            surface_water_kg_per_kg=0.03,
         )
         with CloudSimulation(
-                cloud_conditions,
-                simulation_settings=SimulationSettings(),
+            cloud_conditions,
+            simulation_settings=SimulationSettings(),
         ) as cloud_simulation:
             with self.assertRaisesRegex(
-                    RuntimeError,
-                    r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
+                RuntimeError,
+                r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
             ):
                 wait_for_frame(cloud_simulation)
 
@@ -144,8 +151,8 @@ class TestCloudSimulation(unittest.TestCase):
         self,
     ) -> None:
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=SimulationSettings(),
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=SimulationSettings(),
         ) as cloud_simulation:
             for process in multiprocessing.active_children():
                 process.kill()

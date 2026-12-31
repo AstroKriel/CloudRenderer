@@ -94,7 +94,9 @@ class TestNoiseClouds(unittest.TestCase):
                 if clear_distance > 0.0 and is_inside:
                     num_jumps += 1
                     extinction = prepare_grids.interpolate_at_point(
-                        cloud_grids.extinctions_per_m, passed_point, cloud_grids
+                        cloud_grids.extinctions_per_m,
+                        passed_point,
+                        cloud_grids,
                     )
                     self.assertEqual(extinction, 0.0)
         self.assertGreater(num_jumps, 1000)

@@ -99,7 +99,8 @@ class TestApplyForcing(unittest.TestCase):
         atmosphere = generate_atmosphere()
         flow_fields = generate_perturbed_air(atmosphere).convert_to(numpy.float64)
         warm_flow_fields = dataclasses.replace(
-            flow_fields, liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k + 2.0
+            flow_fields,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k + 2.0,
         )
         forcing = dataclasses.replace(
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
@@ -113,10 +114,12 @@ class TestApplyForcing(unittest.TestCase):
             time_step_s=forcing.relaxation_time_s,
         )
         excess_before = numpy.mean(
-            warm_flow_fields.liquid_potential_temperature_k, axis=(0, 1)
+            warm_flow_fields.liquid_potential_temperature_k,
+            axis=(0, 1),
         ) - atmosphere.potential_temperature_k
         excess_after = numpy.mean(
-            relaxed_flow_fields.liquid_potential_temperature_k, axis=(0, 1)
+            relaxed_flow_fields.liquid_potential_temperature_k,
+            axis=(0, 1),
         ) - atmosphere.potential_temperature_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
@@ -147,7 +150,7 @@ class TestApplyForcing(unittest.TestCase):
                     atmosphere=atmosphere,
                 )
                 is_cloudy = float(
-                    numpy.max(cloud_water_kg_per_kg)
+                    numpy.max(cloud_water_kg_per_kg),
                 ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
                 ## the perturbations at the start can make a wisp early on, so count the second hour only
                 if is_cloudy and end_time_s > 3600.0:

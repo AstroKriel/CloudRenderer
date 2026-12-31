@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+
 from dataclasses import dataclass
 
 ## personal
@@ -110,10 +111,10 @@ class Lighting:
             max_value=0.5 * math.pi,
         )
         for param_name in (
-                "light_color",
-                "zenith_color",
-                "horizon_color",
-                "ground_color",
+            "light_color",
+            "zenith_color",
+            "horizon_color",
+            "ground_color",
         ):
             color = getattr(self, param_name)
             validate_types.ensure_tuple_of_numbers(

@@ -6,6 +6,7 @@
 
 ## stdlib
 import dataclasses
+
 from pathlib import Path
 
 ## third-party
@@ -63,9 +64,9 @@ class TestSteadyVortices:
             face_positions,
             indexing="ij",
         )
-        stream_values = self.max_speed / wavenumber * numpy.sin(wavenumber * x_corners) * numpy.sin(
-            wavenumber * z_corners,
-        )
+        stream_values = self.max_speed / wavenumber * numpy.sin(
+            wavenumber * x_corners,
+        ) * numpy.sin(wavenumber * z_corners)
         x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.domain.cell_widths_m[0]
         z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.domain.cell_widths_m[0]
         shape = (num_cells, 1, num_cells)

@@ -61,7 +61,8 @@ def compute_cloud_top(
             atmosphere=atmosphere,
         )
         is_cloudy = numpy.any(
-            cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG, axis=(0, 1)
+            cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
+            axis=(0, 1),
         )
         has_cloud = bool(numpy.any(is_cloudy))
         if has_cloud:
@@ -86,8 +87,11 @@ class TestCloudConditions(unittest.TestCase):
                     domain=DOMAIN,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
-                                                                                      numpy.newaxis, :],
+                    liquid_potential_temperature_k=atmosphere.potential_temperature_k[
+                        numpy.newaxis,
+                        numpy.newaxis,
+                        :,
+                    ],
                     total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
                     atmosphere=atmosphere,
                 )
@@ -163,8 +167,9 @@ class TestCloudConditions(unittest.TestCase):
         """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
         cloud_tops_m = [
             check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in (
-                condition_types.CUMULUS_HUMILIS, condition_types.CUMULUS_MEDIOCRIS,
-                condition_types.CUMULUS_CONGESTUS
+                condition_types.CUMULUS_HUMILIS,
+                condition_types.CUMULUS_MEDIOCRIS,
+                condition_types.CUMULUS_CONGESTUS,
             )
         ]
         self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
@@ -192,7 +197,7 @@ class TestCloudConditions(unittest.TestCase):
         cloud_conditions = dataclasses.replace(condition_types.CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
         self.assertEqual(
             cloud_conditions.potential_temperature_gradient_k_per_m,
-            condition_types.CUMULUS_CONGESTUS.potential_temperature_gradient_k_per_m
+            condition_types.CUMULUS_CONGESTUS.potential_temperature_gradient_k_per_m,
         )
         atmosphere = prepare_air.generate_atmosphere(
             cloud_conditions,
@@ -239,8 +244,8 @@ class TestCloudConditions(unittest.TestCase):
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
             with self.subTest(
-                    extents_m=extents_m,
-                    num_cells=num_cells,
+                extents_m=extents_m,
+                num_cells=num_cells,
             ):
                 distortions = check_regions.describe_distortions(
                     condition_types.CUMULUS_MEDIOCRIS,

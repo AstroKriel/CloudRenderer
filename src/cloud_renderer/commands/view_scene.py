@@ -116,8 +116,8 @@ def view_scene(
     else:
         expected_conditions = (cloud_conditions, )
     for distortion in check_regions.describe_all_distortions(
-            expected_conditions,
-            domain=simulation_settings.domain,
+        expected_conditions,
+        domain=simulation_settings.domain,
     ):
         manage_log.log_outcome(
             distortion,
@@ -135,9 +135,9 @@ def view_scene(
     ## and for a region that is wider than usual
     width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
     with CloudSimulation(
-            cloud_conditions,
-            simulation_settings=simulation_settings,
-            has_random_weather=changing_weather,
+        cloud_conditions,
+        simulation_settings=simulation_settings,
+        has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
             create_scene(

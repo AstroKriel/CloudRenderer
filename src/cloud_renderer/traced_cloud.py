@@ -11,6 +11,7 @@ from functools import cached_property
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal
@@ -188,7 +189,8 @@ def _trace_path(
         )
         light_optical_depth = prepare_grids.interpolate_at_point(light_optical_depths, point, cloud_grids)
         collected_light += numpy.exp(-light_optical_depth) * compute_phase_functions.compute_phase_function(
-            cos_light_angle, asymmetry
+            cos_light_angle,
+            asymmetry,
         )
         direction = sample_directions.sample_scattered_direction(direction, asymmetry)
     light_row = shine_light.LIGHT_ROW

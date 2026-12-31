@@ -48,11 +48,11 @@ class TestCreateSimulationSettings(unittest.TestCase):
         self.assertEqual(rolling_domain, view_rolling_scene.ROLLING_DOMAIN)
         self.assertEqual(
             view_rolling_scene.create_simulation_settings(rolling_domain, playback_multiple=None),
-            view_rolling_scene.SIMULATION_SETTINGS
+            view_rolling_scene.SIMULATION_SETTINGS,
         )
         self.assertEqual(
             view_rolling_scene.create_rolling_scene_appearance(rolling_domain),
-            view_rolling_scene.ROLLING_SCENE_APPEARANCE
+            view_rolling_scene.ROLLING_SCENE_APPEARANCE,
         )
 
     def test_rolling_scene_warms_the_air_with_the_landscape_of_the_new_size(
@@ -64,7 +64,8 @@ class TestCreateSimulationSettings(unittest.TestCase):
             cell_width_m=150.0,
         )
         simulation_settings = view_rolling_scene.create_simulation_settings(
-            rolling_domain, playback_multiple=2.0
+            rolling_domain,
+            playback_multiple=2.0,
         )
         self.assertEqual(rolling_domain.ghost_length_m, 3300.0)
         self.assertEqual(simulation_settings.domain, rolling_domain.air_domain)
@@ -72,7 +73,8 @@ class TestCreateSimulationSettings(unittest.TestCase):
         self.assertEqual(simulation_settings.landscape_heating.rolling_domain, rolling_domain)
         self.assertEqual(simulation_settings.playback_multiple, 2.0)
         self.assertEqual(
-            view_rolling_scene.create_rolling_scene_appearance(rolling_domain).end_fade_width_m, 1200.0
+            view_rolling_scene.create_rolling_scene_appearance(rolling_domain).end_fade_width_m,
+            1200.0,
         )
 
 

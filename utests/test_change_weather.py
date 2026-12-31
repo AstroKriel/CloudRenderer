@@ -42,7 +42,8 @@ WEATHER_PATTERN: WeatherPattern = WeatherPattern(
 )
 HUMILIS_WEATHER: Weather = change_weather.generate_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
 CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.generate_weather(
-    condition_types.CUMULUS_CONGESTUS, domain=DOMAIN
+    condition_types.CUMULUS_CONGESTUS,
+    domain=DOMAIN,
 )
 
 
@@ -91,11 +92,11 @@ class TestWeatherPattern(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(
-                ValueError,
-                "`condition_options` must hold at least two different conditions; got 1",
+            ValueError,
+            "`condition_options` must hold at least two different conditions; got 1",
         ):
             WeatherPattern(
-                condition_options=(condition_types.CUMULUS_MEDIOCRIS, condition_types.CUMULUS_MEDIOCRIS)
+                condition_options=(condition_types.CUMULUS_MEDIOCRIS, condition_types.CUMULUS_MEDIOCRIS),
             )
 
     def test_change_without_duration_is_rejected(
@@ -116,8 +117,12 @@ class TestBlendWeather(unittest.TestCase):
                 end_weather=CUMULUS_CONGESTUS_WEATHER,
                 end_fraction=end_fraction,
             )
-            for name in ("potential_temperature_k", "total_water_kg_per_kg", "pressure_pa",
-                         "densities_kg_per_m3"):
+            for name in (
+                "potential_temperature_k",
+                "total_water_kg_per_kg",
+                "pressure_pa",
+                "densities_kg_per_m3",
+            ):
                 numpy.testing.assert_allclose(
                     getattr(blended_weather.atmosphere, name),
                     getattr(weather.atmosphere, name),
@@ -189,7 +194,7 @@ class TestChangingWeather(unittest.TestCase):
         end_atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
         numpy.testing.assert_allclose(
             changing_weather.weather.atmosphere.potential_temperature_k,
-            end_atmosphere.potential_temperature_k
+            end_atmosphere.potential_temperature_k,
         )
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
@@ -218,7 +223,8 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=300.0)
         changing_weather.advance(flow_fields)
         numpy.testing.assert_allclose(
-            changing_weather.weather.atmosphere.potential_temperature_k, potential_temperature_k
+            changing_weather.weather.atmosphere.potential_temperature_k,
+            potential_temperature_k,
         )
 
     def test_same_seed_gives_same_weather(

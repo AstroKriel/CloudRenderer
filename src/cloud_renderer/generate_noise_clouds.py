@@ -11,6 +11,7 @@ from typing import Any
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal
@@ -60,9 +61,9 @@ class CumulusShape:
         self,
     ) -> None:
         for param_name in (
-                "base_height_m",
-                "max_extinction_per_m",
-                "raggedness",
+            "base_height_m",
+            "max_extinction_per_m",
+            "raggedness",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -71,8 +72,8 @@ class CumulusShape:
                 allow_zero=True,
             )
         for param_name in (
-                "thickness_m",
-                "radius_m",
+            "thickness_m",
+            "radius_m",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -223,7 +224,9 @@ def generate_cumulus(
     cloud_depths = puff_depths - cumulus_shape.raggedness * (1.0 - worley_noise) + 0.35
     ## rising air keeps cooling, so there is more liquid water higher up
     height_fractions = numpy.clip(
-        (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m, 0.0, 1.0
+        (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m,
+        0.0,
+        1.0,
     )
     edge_factors = numpy.clip(8.0 * cloud_depths, 0.0, 1.0)
     extinctions_per_m = cumulus_shape.max_extinction_per_m * height_fractions**SURFACE_EXPONENT * edge_factors

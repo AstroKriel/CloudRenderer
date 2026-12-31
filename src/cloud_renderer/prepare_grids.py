@@ -10,6 +10,7 @@ from typing import NamedTuple
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal
@@ -253,7 +254,8 @@ def compute_light_fractions(
             cloud_grids,
         )
         light_fractions[point_index] = compute_phase_functions.compute_diffuse_fraction(
-            optical_depth, asymmetry
+            optical_depth,
+            asymmetry,
         )
     return light_fractions
 

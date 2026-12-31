@@ -6,6 +6,7 @@
 
 ## stdlib
 import math
+
 from dataclasses import dataclass
 from functools import cached_property
 

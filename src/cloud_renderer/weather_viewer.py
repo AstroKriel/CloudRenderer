@@ -6,6 +6,7 @@
 
 ## stdlib
 import time
+
 from collections.abc import Callable
 from typing import TypeAlias
 
@@ -17,12 +18,16 @@ from hlidskjalf.scene_types import OrbitalCamera, Scene
 from hlidskjalf.views import view_scenes
 
 ## local
-from cloud_renderer import condition_types, measure_growth, shine_light
+from cloud_renderer import (
+    condition_types,
+    measure_growth,
+    shine_light,
+)
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.measure_growth import GrowthTimes
 from cloud_renderer.simulate_clouds import (
-    CloudSimulation,
     CloudFrame,
+    CloudSimulation,
     SimulationSettings,
 )
 

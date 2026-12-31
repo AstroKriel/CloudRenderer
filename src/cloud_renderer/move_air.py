@@ -101,13 +101,16 @@ def _compute_velocity_rates(
     z_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
-            cell_densities * advecting_velocity_m_per_s.x_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.x_faces,
+            has_still_edges=False,
         ) / face_densities,
         face_velocities_y=combine_grids.average_neighbouring_layers(
-            cell_densities * advecting_velocity_m_per_s.y_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.y_faces,
+            has_still_edges=False,
         ) / face_densities,
         face_velocities_z=combine_grids.average_neighbouring_layers(
-            face_densities * advecting_velocity_m_per_s.z_faces, has_still_edges=True
+            face_densities * advecting_velocity_m_per_s.z_faces,
+            has_still_edges=True,
         ) / face_centered_density_profile.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
         density_profile=face_centered_density_profile,
@@ -251,8 +254,8 @@ def compute_time_step(
     time_step_s = MAX_TIME_STEP_S
     for max_speed, cell_width_m in zip(
         (max(max_speed_x, max_speed_apart), max_speed_y, max_speed_z),
-            cell_widths_m,
-            strict=True,
+        cell_widths_m,
+        strict=True,
     ):
         step_is_too_long = max_speed * time_step_s > COURANT_NUMBER * cell_width_m
         if step_is_too_long:

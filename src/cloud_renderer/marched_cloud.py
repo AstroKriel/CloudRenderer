@@ -11,6 +11,7 @@ from functools import cached_property
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal
@@ -307,13 +308,17 @@ def _march_rays(
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.zeros((num_rays, 3))
     step_length = STEP_FRACTION * min(
-        cloud_grids.cell_width_x_m, cloud_grids.cell_width_y_m, cloud_grids.cell_width_z_m
+        cloud_grids.cell_width_x_m,
+        cloud_grids.cell_width_y_m,
+        cloud_grids.cell_width_z_m,
     )
     sky_color = shine_light.compute_average_sky_color(light_params)
     clear_distances_m = cloud_grids.clear_distances_m
     lower_corner = (cloud_grids.lower_x_m, cloud_grids.lower_y_m, cloud_grids.lower_z_m)
     cells_per_metre = (
-        1.0 / cloud_grids.cell_width_x_m, 1.0 / cloud_grids.cell_width_y_m, 1.0 / cloud_grids.cell_width_z_m
+        1.0 / cloud_grids.cell_width_x_m,
+        1.0 / cloud_grids.cell_width_y_m,
+        1.0 / cloud_grids.cell_width_z_m,
     )
     for ray_index in numba.prange(num_rays):
         origin = (ray_origin[0], ray_origin[1], ray_origin[2])
@@ -369,10 +374,12 @@ def _march_rays(
                 ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
                 half_opacity = 0.5 * transmittance * step_opacity
                 scattered_skylight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
-                    sky_optical_depth, asymmetry
+                    sky_optical_depth,
+                    asymmetry,
                 )
                 scattered_groundlight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
-                    ground_optical_depth, asymmetry
+                    ground_optical_depth,
+                    asymmetry,
                 )
             transmittance *= 1.0 - step_opacity
         for channel_index in range(3):
