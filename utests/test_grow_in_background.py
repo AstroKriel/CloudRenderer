@@ -61,7 +61,7 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundSimulation(condition_types.HEAPS,
+        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
                                   simulation_settings=simulation_settings) as background_simulation:
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
@@ -86,14 +86,14 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundSimulation(condition_types.HEAPS,
+        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
                                   simulation_settings=simulation_settings) as background_simulation:
             first_frame = wait_for_frame(background_simulation)
             background_simulation.request_conditions(condition_types.TOWERS)
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
             background_simulation.request_random()
             random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
-        self.assertEqual(first_frame.cloud_conditions, condition_types.HEAPS)
+        self.assertEqual(first_frame.cloud_conditions, condition_types.MEDIUM_PUFFS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
         self.assertEqual(cloud_frames[-1].cloud_conditions, condition_types.TOWERS)
@@ -121,7 +121,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_failed_growth_is_reported(
         self,
     ) -> None:
-        cloud_conditions = dataclasses.replace(condition_types.HEAPS, surface_water_kg_per_kg=0.03)
+        cloud_conditions = dataclasses.replace(condition_types.MEDIUM_PUFFS, surface_water_kg_per_kg=0.03)
         with BackgroundSimulation(cloud_conditions,
                                   simulation_settings=SimulationSettings()) as background_simulation:
             with self.assertRaisesRegex(
@@ -133,7 +133,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundSimulation(condition_types.HEAPS,
+        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
                                   simulation_settings=SimulationSettings()) as background_simulation:
             for process in multiprocessing.active_children():
                 process.kill()

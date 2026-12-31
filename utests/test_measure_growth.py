@@ -38,8 +38,8 @@ def time_growth(
             CloudFrame(
                 time_s=10.0 * frame_index,
                 cloud_water_kg_per_kg=numpy.zeros(DOMAIN.num_cells),
-                atmosphere=prepare_air.make_atmosphere(condition_types.HEAPS, domain=DOMAIN),
-                cloud_conditions=condition_types.HEAPS,
+                atmosphere=prepare_air.make_atmosphere(condition_types.MEDIUM_PUFFS, domain=DOMAIN),
+                cloud_conditions=condition_types.MEDIUM_PUFFS,
                 is_changing=False,
                 growing_time_s=growing_time_s,
             ),

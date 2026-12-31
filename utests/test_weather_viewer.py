@@ -80,7 +80,7 @@ class TestWeatherViewer(unittest.TestCase):
         background_simulation = mock.Mock()
         viewer = make_viewer(background_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
-        background_simulation.request_conditions.assert_called_once_with(condition_types.HEAPS)
+        background_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
         background_simulation.request_random.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
         background_simulation.request_random.assert_called_once_with()
@@ -129,7 +129,7 @@ class TestWeatherViewer(unittest.TestCase):
     def test_keys_are_described(
         self,
     ) -> None:
-        self.assertIn("2 for heaps", weather_viewer.describe_keys())
+        self.assertIn("2 for medium puffs", weather_viewer.describe_keys())
 
 
 ##

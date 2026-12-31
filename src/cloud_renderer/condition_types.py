@@ -193,7 +193,7 @@ class CloudConditions:
 
 ## these differ in how stable the air is; the values are chosen to look typical, not taken from soundings
 SMALL_PUFFS: CloudConditions = CloudConditions(theta_gradient_k_per_m=6.5e-3)  # cumulus humilis
-HEAPS: CloudConditions = CloudConditions(theta_gradient_k_per_m=4.5e-3)  # cumulus mediocris
+MEDIUM_PUFFS: CloudConditions = CloudConditions(theta_gradient_k_per_m=4.5e-3)  # cumulus mediocris
 ## towers pump up so much water that they need drier air around them, or they soon cover the whole sky
 TOWERS: CloudConditions = CloudConditions(  # cumulus congestus
     theta_gradient_k_per_m=3.0e-3,
@@ -202,7 +202,7 @@ TOWERS: CloudConditions = CloudConditions(  # cumulus congestus
 
 CLOUD_TYPES: dict[str, CloudConditions] = {
     "small_puffs": SMALL_PUFFS,
-    "heaps": HEAPS,
+    "medium_puffs": MEDIUM_PUFFS,
     "towers": TOWERS,
 }
 

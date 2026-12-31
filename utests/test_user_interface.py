@@ -70,7 +70,7 @@ class TestUserInterface(unittest.TestCase):
         self,
     ) -> None:
         output = run_tool("grow-cloud", "--cloud-type", "tower")
-        self.assertIn("cloud type must be one of small_puffs, heaps, towers; got `tower`.", output)
+        self.assertIn("cloud type must be one of small_puffs, medium_puffs, towers; got `tower`.", output)
 
     def test_sizes_must_be_above_zero(
         self,
@@ -100,11 +100,11 @@ class TestUserInterface(unittest.TestCase):
                     NUM_MINUTES=2,
                 ),
         ):
-            run_tool("--dry-run", "grow-cloud", "--cloud-type", "heaps")
+            run_tool("--dry-run", "grow-cloud", "--cloud-type", "medium_puffs")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
-            output = run_tool("grow-cloud", "--cloud-type", "heaps")
+            output = run_tool("grow-cloud", "--cloud-type", "medium_puffs")
             self.assertIn("only 1600 m wide", output)
-            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=heaps"
+            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=medium_puffs"
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(
                 [_file_path.name for _file_path in file_paths],
