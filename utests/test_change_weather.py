@@ -88,8 +88,10 @@ class TestWeatherChanges(unittest.TestCase):
     def test_one_option_is_rejected(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError,
-                                    "`condition_options` must hold at least two different conditions; got 1"):
+        with self.assertRaisesRegex(
+                ValueError,
+                "`condition_options` must hold at least two different conditions; got 1",
+        ):
             WeatherChanges(condition_options=(condition_types.MEDIUM_PUFFS, condition_types.MEDIUM_PUFFS))
 
     def test_change_without_duration_is_rejected(

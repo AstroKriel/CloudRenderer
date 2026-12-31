@@ -115,8 +115,10 @@ def view_scene(
         expected_conditions = (cloud_conditions, *simulation_settings.weather_changes.condition_options)
     else:
         expected_conditions = (cloud_conditions, )
-    for distortion in check_regions.describe_all_distortions(expected_conditions,
-                                                             domain=simulation_settings.domain):
+    for distortion in check_regions.describe_all_distortions(
+            expected_conditions,
+            domain=simulation_settings.domain,
+    ):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,

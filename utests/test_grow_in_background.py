@@ -61,8 +61,10 @@ class TestBackgroundSimulation(unittest.TestCase):
             real_time_multiple=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
-                                  simulation_settings=simulation_settings) as background_simulation:
+        with BackgroundSimulation(
+                condition_types.MEDIUM_PUFFS,
+                simulation_settings=simulation_settings,
+        ) as background_simulation:
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
             numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]), 120.0
@@ -86,8 +88,10 @@ class TestBackgroundSimulation(unittest.TestCase):
             real_time_multiple=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
-                                  simulation_settings=simulation_settings) as background_simulation:
+        with BackgroundSimulation(
+                condition_types.MEDIUM_PUFFS,
+                simulation_settings=simulation_settings,
+        ) as background_simulation:
             first_frame = wait_for_frame(background_simulation)
             background_simulation.request_conditions(condition_types.TOWERS)
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
@@ -122,8 +126,10 @@ class TestBackgroundSimulation(unittest.TestCase):
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(condition_types.MEDIUM_PUFFS, surface_water_kg_per_kg=0.03)
-        with BackgroundSimulation(cloud_conditions,
-                                  simulation_settings=SimulationSettings()) as background_simulation:
+        with BackgroundSimulation(
+                cloud_conditions,
+                simulation_settings=SimulationSettings(),
+        ) as background_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
                     r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
@@ -133,8 +139,10 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
-                                  simulation_settings=SimulationSettings()) as background_simulation:
+        with BackgroundSimulation(
+                condition_types.MEDIUM_PUFFS,
+                simulation_settings=SimulationSettings(),
+        ) as background_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
             with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):

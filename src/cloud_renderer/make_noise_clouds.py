@@ -175,8 +175,8 @@ def _compute_puff_depths(
     for _ in range(cumulus_shape.num_puffs):
         ## the heap is narrower, and its balls are smaller, towards the top
         height_fraction = random_generator.uniform(0.0, 0.8)**1.5
-        puff_radius = cumulus_shape.radius_m * random_generator.uniform(0.25,
-                                                                        0.5) * (1.0 - 0.5 * height_fraction)
+        base_puff_radius = cumulus_shape.radius_m * random_generator.uniform(0.25, 0.5)
+        puff_radius = base_puff_radius * (1.0 - 0.5 * height_fraction)
         max_offset = (cumulus_shape.radius_m - puff_radius) * (1.0 - 0.7 * height_fraction)
         offset = max_offset * numpy.sqrt(random_generator.uniform())
         angle = random_generator.uniform(0.0, 2.0 * numpy.pi)
