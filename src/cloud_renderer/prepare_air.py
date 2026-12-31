@@ -49,7 +49,7 @@ AIR_NUMBER_TYPE: type[numpy.float32] | type[numpy.float64] = numpy.float32
 ##
 
 
-def _compute_stratosphere_theta(
+def _compute_stratosphere_potential_temperature(
     *,
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
@@ -99,7 +99,7 @@ def _compute_potential_temperature(
     is_high = heights_m > cloud_conditions.tropopause_height_m
     has_stratosphere = bool(numpy.any(is_high))
     if has_stratosphere:
-        potential_temperature_k[is_high] = _compute_stratosphere_theta(
+        potential_temperature_k[is_high] = _compute_stratosphere_potential_temperature(
             cloud_conditions=cloud_conditions,
             heights_m=heights_m[is_high],
         )
