@@ -211,7 +211,7 @@ def blend_weather(
 ##
 
 
-def move_air_to_weather(
+def adjust_air_to_weather(
     flow_fields: FlowFields,
     *,
     old_weather: Weather,
@@ -346,7 +346,7 @@ class ChangingWeather:
                 end_weather=self._end_weather,
                 end_fraction=min(max(1.0 - remaining_fraction, 0.0), 1.0),
             )
-            return move_air_to_weather(
+            return adjust_air_to_weather(
                 flow_fields,
                 old_weather=old_weather,
                 new_weather=self.weather,
