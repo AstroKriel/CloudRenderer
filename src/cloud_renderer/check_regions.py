@@ -55,7 +55,7 @@ def estimate_cloud_top(
         ),
     )
     mixing_fractions = numpy.where(
-        atmosphere.heights_m > cloud_conditions.mixed_depth_m,
+        atmosphere.heights_m > cloud_conditions.mixed_layer_depth_m,
         MIXING_PER_M * LIFT_STEP_M,
         0.0,
     )
@@ -122,7 +122,7 @@ def describe_distortions(
         )
     top_height_m = max(
         estimate_cloud_top(cloud_conditions),
-        cloud_conditions.mixed_depth_m + MIN_CLOUD_ROOM_M,
+        cloud_conditions.mixed_layer_depth_m + MIN_CLOUD_ROOM_M,
     )
     if domain.extents_m[2] < top_height_m:
         distortions.append(

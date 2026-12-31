@@ -92,7 +92,7 @@ class CloudConditions:
     - `surface_theta_k`, `surface_water_kg_per_kg`:
         Potential temperature in K and vapour in kg per kg of air, both the same throughout the mixed layer. Together they set the height of the cloud base.
 
-    - `mixed_depth_m`:
+    - `mixed_layer_depth_m`:
         How deep the layer that the sun has stirred is, in m.
 
     - `theta_gradient_k_per_m`:
@@ -122,7 +122,7 @@ class CloudConditions:
 
     surface_theta_k: float = 299.0
     surface_water_kg_per_kg: float = 15.5e-3
-    mixed_depth_m: float = 700.0
+    mixed_layer_depth_m: float = 700.0
     theta_gradient_k_per_m: float = 4.5e-3
     humidity: float = 0.8
     tropopause_height_m: float = 11_000.0
@@ -145,7 +145,7 @@ class CloudConditions:
     ) -> None:
         for param_name in (
                 "surface_theta_k",
-                "mixed_depth_m",
+                "mixed_layer_depth_m",
                 "theta_gradient_k_per_m",
                 "tropopause_height_m",
                 "surface_pressure_pa",
@@ -180,10 +180,10 @@ class CloudConditions:
             max_value=1.0,
             include_max=False,
         )
-        if self.mixed_depth_m >= self.tropopause_height_m:
+        if self.mixed_layer_depth_m >= self.tropopause_height_m:
             raise ValueError(
-                "`mixed_depth_m` must be below `tropopause_height_m`;"
-                f" got {self.mixed_depth_m} and {self.tropopause_height_m}.",
+                "`mixed_layer_depth_m` must be below `tropopause_height_m`;"
+                f" got {self.mixed_layer_depth_m} and {self.tropopause_height_m}.",
             )
 
 

@@ -58,14 +58,14 @@ def _compute_stratosphere_theta(
     mixed_theta_k = cloud_conditions.surface_theta_k
     theta_gradient_k_per_m = cloud_conditions.theta_gradient_k_per_m
     base_theta_k = mixed_theta_k + theta_gradient_k_per_m * (
-        cloud_conditions.tropopause_height_m - cloud_conditions.mixed_depth_m
+        cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
     ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
     weight_k_per_m = make_atmospheres.GRAVITY_M_PER_S2 / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     surface_exner = (cloud_conditions.surface_pressure_pa / make_atmospheres.REFERENCE_PRESSURE_PA)**(
         make_atmospheres.GAS_CONSTANT_J_PER_KG_K / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     )
-    inverse_theta_integral = cloud_conditions.mixed_depth_m / mixed_theta_k + math.log(
+    inverse_theta_integral = cloud_conditions.mixed_layer_depth_m / mixed_theta_k + math.log(
         base_theta_k / mixed_theta_k,
     ) / theta_gradient_k_per_m
     base_temperature_k = base_theta_k * (surface_exner - weight_k_per_m * inverse_theta_integral)
@@ -79,7 +79,7 @@ def _compute_theta(
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
-    heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_depth_m, 0.0)
+    heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_layer_depth_m, 0.0)
     theta_k = cloud_conditions.surface_theta_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
     high_layer = cloud_conditions.high_layer
     if high_layer is not None:
@@ -146,9 +146,9 @@ def make_atmosphere(
 ) -> Atmosphere:
     """Work out the still air for some conditions; raise if the air would already be cloudy before anything rises."""
     heights_m = make_atmospheres.compute_layer_heights(domain)
-    if not heights_m[0] < cloud_conditions.mixed_depth_m:
+    if not heights_m[0] < cloud_conditions.mixed_layer_depth_m:
         raise ValueError(
-            f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_depth_m} m; the middle of the lowest one is"
+            f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_layer_depth_m} m; the middle of the lowest one is"
             f" at {heights_m[0]} m. Use more cells along z.",
         )
     theta_k = _compute_theta(
@@ -171,16 +171,16 @@ def make_atmosphere(
         heights_m=heights_m,
     )
     total_water_kg_per_kg = numpy.where(
-        heights_m < cloud_conditions.mixed_depth_m,
+        heights_m < cloud_conditions.mixed_layer_depth_m,
         cloud_conditions.surface_water_kg_per_kg,
         numpy.minimum(humidities * saturation_water_kg_per_kg, cloud_conditions.surface_water_kg_per_kg),
     )
     ## the high layer is allowed to be
-    is_mixed = heights_m < cloud_conditions.mixed_depth_m
+    is_mixed = heights_m < cloud_conditions.mixed_layer_depth_m
     is_cloudy = bool(numpy.any(is_mixed & (total_water_kg_per_kg >= saturation_water_kg_per_kg)))
     if is_cloudy:
         raise ValueError(
-            "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_depth_m`,"
+            "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_layer_depth_m`,"
             " or raise `surface_theta_k`.",
         )
     return make_atmospheres.balance_atmosphere(
@@ -302,7 +302,7 @@ def start_uneven_air(
     num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)
     theta_changes_k = numpy.where(
-        atmosphere.heights_m < cloud_conditions.mixed_depth_m,
+        atmosphere.heights_m < cloud_conditions.mixed_layer_depth_m,
         THETA_UNEVENNESS_K * random_generator.normal(size=num_cells),
         0.0,
     )
