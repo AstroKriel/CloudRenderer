@@ -16,7 +16,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    carry_fields,
+    advect_fields,
     condition_types,
     drive_air,
     make_atmospheres,
@@ -116,7 +116,7 @@ class TestMoveAir(unittest.TestCase):
             cell_widths_m=CELL_WIDTHS,
             density_profile=density_profile,
         )
-        rates = carry_fields.compute_carrying_rates(
+        rates = advect_fields.compute_advection_rates(
             values=numpy.full((8, 10, 6), 3.0),
             face_velocities_x=velocity_m_per_s.x_faces,
             face_velocities_y=velocity_m_per_s.y_faces,

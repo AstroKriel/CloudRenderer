@@ -168,7 +168,7 @@ def shift_air(
     density_profile: DensityProfile,
 ) -> FlowFields:
     """
-    Let the wind of each layer carry the air for one step; the clock stays as it is.
+    Let the wind of each layer advect the air for one step; the clock stays as it is.
 
     Layers that move apart leave a little more air entering some cells than leaving them, so remove the divergence afterwards.
     """

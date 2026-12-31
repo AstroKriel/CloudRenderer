@@ -16,7 +16,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    carry_fields,
+    advect_fields,
     combine_grids,
     condense_water,
     drive_air,
@@ -68,46 +68,46 @@ def _add_buoyancy(
 def _compute_velocity_rates(
     *,
     velocity_m_per_s: Velocity,
-    carrying_velocity_m_per_s: Velocity,
+    advecting_velocity_m_per_s: Velocity,
     buoyancy: AirArray,
     cell_widths_m: Vector,
     density_profile: DensityProfile,
 ) -> Velocity:
     """
-    Compute how the flow carries its own momentum, and how buoyancy lifts it. The part of the flow that carries may leave out the wind of each layer.
+    Compute how the flow advects its own momentum, and how buoyancy lifts it. The part of the flow that advects may leave out the wind of each layer.
 
     Each component has cells of its own, centred on its faces. The flow through the sides of those cells is the average of the flow through the two real cells that they straddle.
     """
-    x_rates = carry_fields.compute_carrying_rates(
+    x_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.x_faces,
-        face_velocities_x=combine_grids.average_with_left_x(carrying_velocity_m_per_s.x_faces),
-        face_velocities_y=combine_grids.average_with_left_x(carrying_velocity_m_per_s.y_faces),
-        face_velocities_z=combine_grids.average_with_left_x(carrying_velocity_m_per_s.z_faces),
+        face_velocities_x=combine_grids.average_with_left_x(advecting_velocity_m_per_s.x_faces),
+        face_velocities_y=combine_grids.average_with_left_x(advecting_velocity_m_per_s.y_faces),
+        face_velocities_z=combine_grids.average_with_left_x(advecting_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    y_rates = carry_fields.compute_carrying_rates(
+    y_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.y_faces,
-        face_velocities_x=combine_grids.average_with_left_y(carrying_velocity_m_per_s.x_faces),
-        face_velocities_y=combine_grids.average_with_left_y(carrying_velocity_m_per_s.y_faces),
-        face_velocities_z=combine_grids.average_with_left_y(carrying_velocity_m_per_s.z_faces),
+        face_velocities_x=combine_grids.average_with_left_y(advecting_velocity_m_per_s.x_faces),
+        face_velocities_y=combine_grids.average_with_left_y(advecting_velocity_m_per_s.y_faces),
+        face_velocities_z=combine_grids.average_with_left_y(advecting_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
+    ## up here, advect the air itself rather than its speed from the layers to the faces between them, so that as much
     ## air enters these cells as leaves them
     cell_densities, face_densities = density_profile
     face_centered_density_profile = make_atmospheres.compute_density_profile(face_densities)
-    z_rates = carry_fields.compute_carrying_rates(
+    z_rates = advect_fields.compute_advection_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
-            cell_densities * carrying_velocity_m_per_s.x_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.x_faces, has_still_edges=False
         ) / face_densities,
         face_velocities_y=combine_grids.average_neighbouring_layers(
-            cell_densities * carrying_velocity_m_per_s.y_faces, has_still_edges=False
+            cell_densities * advecting_velocity_m_per_s.y_faces, has_still_edges=False
         ) / face_densities,
         face_velocities_z=combine_grids.average_neighbouring_layers(
-            face_densities * carrying_velocity_m_per_s.z_faces, has_still_edges=True
+            face_densities * advecting_velocity_m_per_s.z_faces, has_still_edges=True
         ) / face_centered_density_profile.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
         density_profile=face_centered_density_profile,
@@ -136,11 +136,11 @@ def _take_euler_step(
     """
     Move the air on by one step, as if its rates of change stayed the same throughout.
 
-    This leaves out what the wind of each layer carries, and the push that removes the divergence.
+    This leaves out what the wind of each layer advects, and the push that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     velocity_m_per_s = flow_fields.velocity_m_per_s
-    carrying_velocity_m_per_s = shift_layers.subtract_layer_winds(
+    advecting_velocity_m_per_s = shift_layers.subtract_layer_winds(
         velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     )
@@ -151,7 +151,7 @@ def _take_euler_step(
     )
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
-        carrying_velocity_m_per_s=carrying_velocity_m_per_s,
+        advecting_velocity_m_per_s=advecting_velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
             liquid_theta_k=flow_fields.liquid_theta_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
@@ -162,11 +162,11 @@ def _take_euler_step(
         density_profile=density_profile,
     )
     scalar_rates = [
-        carry_fields.compute_carrying_rates(
+        advect_fields.compute_advection_rates(
             values=_values,
-            face_velocities_x=carrying_velocity_m_per_s.x_faces,
-            face_velocities_y=carrying_velocity_m_per_s.y_faces,
-            face_velocities_z=carrying_velocity_m_per_s.z_faces,
+            face_velocities_x=advecting_velocity_m_per_s.x_faces,
+            face_velocities_y=advecting_velocity_m_per_s.y_faces,
+            face_velocities_z=advecting_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
             density_profile=density_profile,
         ) for _values in (flow_fields.liquid_theta_k, flow_fields.total_water_kg_per_kg)
