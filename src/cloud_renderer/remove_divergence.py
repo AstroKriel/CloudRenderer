@@ -141,7 +141,7 @@ def _solve_poisson(
     density_profile: DensityProfile,
 ) -> AirArray:
     """
-    Find the pressure whose push makes the air lose `source`, up to a constant.
+    Find the potential whose gradient has the divergence `source`, up to a constant.
 
     Horizontally, waves turn this into a multiplication, because the second difference of a wave is the same wave times a number. Vertically, the density changes, which mixes waves, so the layers are solved one after the other.
     """

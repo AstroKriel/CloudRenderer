@@ -136,7 +136,7 @@ def _take_euler_step(
     """
     Move the air on by one step, as if its rates of change stayed the same throughout.
 
-    This leaves out what the wind of each layer advects, and the push that removes the divergence.
+    This leaves out what the wind of each layer advects, and the pressure that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     velocity_m_per_s = flow_fields.velocity_m_per_s
