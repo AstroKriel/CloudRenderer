@@ -44,7 +44,7 @@ from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 ## larger pictures with smoother edges, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.MEDIUM_PUFFS
+CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.CUMULUS_MEDIOCRIS
 ROLLING_DOMAIN: RollingDomain = RollingDomain(
     view_domain=Domain(
         extents_m=(12_800.0, 6400.0, 12_800.0),

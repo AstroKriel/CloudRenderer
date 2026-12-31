@@ -58,7 +58,7 @@ def list_random_choices(
 ) -> list[CloudConditions]:
     """Follow the weather for a while, one minute at a time, and note each new choice; the air itself stands still."""
     changing_weather = ChangingWeather(
-        condition_types.MEDIUM_PUFFS,
+        condition_types.CUMULUS_MEDIOCRIS,
         domain=DOMAIN,
         weather_pattern=weather_pattern,
     )
@@ -67,7 +67,7 @@ def list_random_choices(
         starts_now=False,
     )
     flow_fields = prepare_air.make_uneven_air(
-        condition_types.MEDIUM_PUFFS,
+        condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=changing_weather.weather.atmosphere,
     )
     choices = [changing_weather.cloud_conditions]
@@ -92,7 +92,9 @@ class TestWeatherPattern(unittest.TestCase):
                 ValueError,
                 "`condition_options` must hold at least two different conditions; got 1",
         ):
-            WeatherPattern(condition_options=(condition_types.MEDIUM_PUFFS, condition_types.MEDIUM_PUFFS))
+            WeatherPattern(
+                condition_options=(condition_types.CUMULUS_MEDIOCRIS, condition_types.CUMULUS_MEDIOCRIS)
+            )
 
     def test_change_without_duration_is_rejected(
         self,
@@ -205,7 +207,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_conditions(condition_types.TOWERS, sim_time_s=0.0)
         flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=300.0))
         theta_k = changing_weather.weather.atmosphere.theta_k
-        changing_weather.request_conditions(condition_types.MEDIUM_PUFFS, sim_time_s=300.0)
+        changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=300.0)
         changing_weather.advance(flow_fields)
         numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, theta_k)
 
@@ -222,20 +224,20 @@ class TestChangingWeather(unittest.TestCase):
         self,
     ) -> None:
         changing_weather = ChangingWeather(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
         changing_weather.request_random_weather(sim_time_s=0.0)
-        self.assertNotEqual(changing_weather.cloud_conditions, condition_types.MEDIUM_PUFFS)
-        changing_weather.request_conditions(condition_types.MEDIUM_PUFFS, sim_time_s=0.0)
+        self.assertNotEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
+        changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=0.0)
         flow_fields = prepare_air.make_uneven_air(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
         for sim_time_s in (600.0, 6000.0, 60_000.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
-            self.assertEqual(changing_weather.cloud_conditions, condition_types.MEDIUM_PUFFS)
+            self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
             self.assertFalse(changing_weather.is_changing)
 
 

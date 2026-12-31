@@ -27,7 +27,7 @@ LIFT_THETA_K: float = 0.5
 MIXING_PER_M: float = 1.0e-4
 LIFT_STEP_M: float = 100.0
 MIN_CLOUD_ROOM_M: float = 2000.0
-## in a narrower region, the sides visibly hold clouds back: at 1600 m, `MEDIUM_PUFFS` only reach two thirds of
+## in a narrower region, the sides visibly hold clouds back: at 1600 m, `CUMULUS_MEDIOCRIS` only reach two thirds of
 ## their height
 MIN_WIDTH_M: float = 3000.0
 ## a careful choice, not a measured limit

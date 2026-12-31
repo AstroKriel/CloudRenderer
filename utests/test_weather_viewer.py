@@ -80,7 +80,7 @@ class TestWeatherViewer(unittest.TestCase):
         cloud_simulation = mock.Mock()
         viewer = make_viewer(cloud_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
-        cloud_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
+        cloud_simulation.request_conditions.assert_called_once_with(condition_types.CUMULUS_MEDIOCRIS)
         cloud_simulation.request_random_weather.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
         cloud_simulation.request_random_weather.assert_called_once_with()
@@ -129,7 +129,7 @@ class TestWeatherViewer(unittest.TestCase):
     def test_keys_are_described(
         self,
     ) -> None:
-        self.assertIn("2 for medium puffs", weather_viewer.describe_keys())
+        self.assertIn("2 for cumulus mediocris", weather_viewer.describe_keys())
 
 
 ##

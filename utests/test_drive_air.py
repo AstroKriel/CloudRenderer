@@ -38,7 +38,7 @@ DOMAIN: Domain = Domain(
 
 def make_atmosphere() -> Atmosphere:
     return prepare_air.make_atmosphere(
-        condition_types.MEDIUM_PUFFS,
+        condition_types.CUMULUS_MEDIOCRIS,
         domain=DOMAIN,
     )
 
@@ -47,7 +47,7 @@ def make_uneven_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
     return prepare_air.make_uneven_air(
-        condition_types.MEDIUM_PUFFS,
+        condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=atmosphere,
     )
 
@@ -66,7 +66,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.MEDIUM_PUFFS, atmosphere=atmosphere),
+            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
@@ -98,7 +98,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.MEDIUM_PUFFS, atmosphere=atmosphere),
+            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
@@ -121,7 +121,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        drive = prepare_air.make_drive(condition_types.MEDIUM_PUFFS, atmosphere=atmosphere)
+        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
             flow_fields = make_uneven_air(atmosphere)
@@ -153,7 +153,7 @@ class TestDriveAir(unittest.TestCase):
     ) -> None:
         with self.assertRaisesRegex(ValueError, "recovery_time_s"):
             prepare_air.make_drive(
-                dataclasses.replace(condition_types.MEDIUM_PUFFS, recovery_time_s=0.0),
+                dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
                 atmosphere=make_atmosphere(),
             )
 
