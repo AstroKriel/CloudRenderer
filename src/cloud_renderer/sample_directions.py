@@ -43,9 +43,9 @@ def sample_scattered_direction(
             0.0,
         ),
     )
-    first_componentngle = 2.0 * numpy.pi * numpy.random.random()
-    first_component = sin_angle * numpy.cos(first_componentngle)
-    second_component = sin_angle * numpy.sin(first_componentngle)
+    azimuth_angle = 2.0 * numpy.pi * numpy.random.random()
+    side_x = sin_angle * numpy.cos(azimuth_angle)
+    side_y = sin_angle * numpy.sin(azimuth_angle)
     x, y, z = direction
     ## two unit vectors at right angles to the direction, and to each other, as in Duff et al. (2017), JCGT 6, 1
     z_sign = 1.0
@@ -53,13 +53,9 @@ def sample_scattered_direction(
         z_sign = -1.0
     scale_factor = -1.0 / (z_sign + z)
     cross_factor = x * y * scale_factor
-    new_x = cos_angle * x + first_component * (
-        1.0 + z_sign * x * x * scale_factor
-    ) + second_component * cross_factor
-    new_y = cos_angle * y + first_component * z_sign * cross_factor + second_component * (
-        z_sign + y * y * scale_factor
-    )
-    new_z = cos_angle * z - first_component * z_sign * x - second_component * y
+    new_x = cos_angle * x + side_x * (1.0 + z_sign * x * x * scale_factor) + side_y * cross_factor
+    new_y = cos_angle * y + side_x * z_sign * cross_factor + side_y * (z_sign + y * y * scale_factor)
+    new_z = cos_angle * z - side_x * z_sign * x - side_y * y
     ## rounding errors would slowly change the length over hundreds of turns
     length = numpy.sqrt(new_x**2 + new_y**2 + new_z**2)
     return (new_x / length, new_y / length, new_z / length)
