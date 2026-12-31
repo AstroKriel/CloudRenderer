@@ -47,7 +47,7 @@ def create_viewer(
     )
 
 
-def make_frame(
+def create_frame(
     *,
     is_changing: bool,
 ) -> CloudFrame:
@@ -101,7 +101,7 @@ class TestWeatherViewer(unittest.TestCase):
         viewer = create_viewer(cloud_simulation)
         with mock.patch.object(pygame.display, "set_caption") as set_caption:
             for is_changing in (True, True, False):
-                cloud_simulation.take_frame.return_value = make_frame(is_changing=is_changing)
+                cloud_simulation.take_frame.return_value = create_frame(is_changing=is_changing)
                 viewer.update_scene()
         self.assertEqual(
             [_call.args[0] for _call in set_caption.call_args_list],
@@ -112,7 +112,7 @@ class TestWeatherViewer(unittest.TestCase):
         self,
     ) -> None:
         cloud_simulation = mock.Mock()
-        cloud_simulation.take_frame.return_value = make_frame(is_changing=False)
+        cloud_simulation.take_frame.return_value = create_frame(is_changing=False)
         viewer = create_viewer(cloud_simulation)
         self.assertEqual(list(viewer.describe_performance()), ["simulated air", "cell width", "cells"])
         with mock.patch.object(pygame.display, "set_caption"):
