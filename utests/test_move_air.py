@@ -17,10 +17,11 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import (
     carry_fields,
-    cloud_conditions,
+    condition_types,
     drive_air,
     make_atmospheres,
     move_air,
+    prepare_air,
     remove_divergence,
     start_bubbles,
 )
@@ -165,7 +166,7 @@ class TestMoveAir(unittest.TestCase):
         ## as stable as the air of any type of cloud is below the tropopause, but all the way from the ground
         atmosphere = dataclasses.replace(
             fair_atmosphere,
-            theta_k=300.0 + cloud_conditions.SMALL_PUFFS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
+            theta_k=300.0 + condition_types.SMALL_PUFFS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
         )
         num_cells = (8, 1, 16)
         wave_x = numpy.cos(2.0 * numpy.pi * numpy.arange(8) / 8)
@@ -218,7 +219,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
-        drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
+        drive = prepare_air.make_drive(condition_types.HEAPS, atmosphere=atmosphere)
         rounded_state = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,

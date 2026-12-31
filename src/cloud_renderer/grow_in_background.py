@@ -25,10 +25,10 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
     heat_ground,
     move_air,
+    prepare_air,
     show_grown_clouds,
 )
 from cloud_renderer.change_weather import (
@@ -36,7 +36,7 @@ from cloud_renderer.change_weather import (
     Weather,
     WeatherChanges,
 )
-from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import LandHeating
@@ -243,7 +243,7 @@ def _grow_forever(
         has_moving_land = False
     else:
         has_moving_land = plan.land_heating.belt is not None
-    flow_fields = cloud_conditions.start_uneven_air(
+    flow_fields = prepare_air.start_uneven_air(
         conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),

@@ -17,7 +17,7 @@ from unittest import mock
 from huginn import manage_cli, manage_log
 
 ## local
-from cloud_renderer import cloud_conditions, user_interface
+from cloud_renderer import condition_types, user_interface
 from cloud_renderer.commands import grow_cloud, view_cloud
 from cloud_renderer.domain_types import Domain
 
@@ -63,7 +63,7 @@ class TestUserInterface(unittest.TestCase):
     ) -> None:
         for cmd_name in ("view-scene", "view-belt", "grow-cloud"):
             help_text = run_tool(cmd_name, "--help")
-            for cloud_type in cloud_conditions.CLOUD_TYPES:
+            for cloud_type in condition_types.CLOUD_TYPES:
                 self.assertIn(cloud_type, help_text)
 
     def test_wrong_name_lists_the_options(

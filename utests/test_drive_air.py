@@ -13,11 +13,12 @@ import numpy
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
+    condition_types,
     drive_air,
     make_atmospheres,
     move_air,
+    prepare_air,
     show_grown_clouds,
 )
 from cloud_renderer.air_types import FlowFields
@@ -36,8 +37,8 @@ DOMAIN: Domain = Domain(
 
 
 def make_atmosphere() -> Atmosphere:
-    return cloud_conditions.make_atmosphere(
-        cloud_conditions.HEAPS,
+    return prepare_air.make_atmosphere(
+        condition_types.HEAPS,
         domain=DOMAIN,
     )
 
@@ -45,8 +46,8 @@ def make_atmosphere() -> Atmosphere:
 def start_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return cloud_conditions.start_uneven_air(
-        cloud_conditions.HEAPS,
+    return prepare_air.start_uneven_air(
+        condition_types.HEAPS,
         atmosphere=atmosphere,
     )
 
@@ -65,7 +66,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = start_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
-            cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
+            prepare_air.make_drive(condition_types.HEAPS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
@@ -97,7 +98,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = start_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
-            cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
+            prepare_air.make_drive(condition_types.HEAPS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
@@ -120,7 +121,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
+        drive = prepare_air.make_drive(condition_types.HEAPS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
             flow_fields = start_air(atmosphere)
@@ -151,8 +152,8 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "recovery_time_s"):
-            cloud_conditions.make_drive(
-                dataclasses.replace(cloud_conditions.HEAPS, recovery_time_s=0.0),
+            prepare_air.make_drive(
+                dataclasses.replace(condition_types.HEAPS, recovery_time_s=0.0),
                 atmosphere=make_atmosphere(),
             )
 

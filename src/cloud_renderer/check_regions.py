@@ -1,0 +1,150 @@
+## { MODULE
+
+##
+## === DEPENDENCIES
+##
+
+## stdlib
+import math
+from collections.abc import Iterable
+
+## third-party
+import numpy
+
+## local
+from cloud_renderer import condense_water, prepare_air
+from cloud_renderer.condition_types import CloudConditions
+from cloud_renderer.domain_types import Domain
+
+##
+## === GLOBAL PARAMS
+##
+
+## for the estimate of the tallest clouds: how much warmer than the mixed layer they start, and which part of them is
+## replaced by the air around them per metre. Few clouds mix as little as this; the clouds of every type stayed below
+## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
+LIFT_THETA_K: float = 0.5
+MIXING_PER_M: float = 1.0e-4
+LIFT_STEP_M: float = 100.0
+MIN_CLOUD_ROOM_M: float = 2000.0
+## in a narrower region, the sides visibly hold clouds back: at 1600 m, `HEAPS` only reach two thirds of their height
+MIN_WIDTH_M: float = 3000.0
+## a careful choice, not a measured limit
+MAX_CELL_RATIO: float = 2.0
+
+##
+## === HEIGHT OF THE CLOUDS
+##
+
+
+def estimate_cloud_top(
+    conditions: CloudConditions,
+) -> float:
+    """
+    Estimate how high the very tallest clouds can rise, in m; most stop far below that.
+
+    Follow one lump of air from the mixed layer upwards, which slowly mixes with the air around it, and find where it is last lighter than its surroundings.
+    """
+    lift_height_m = 1.5 * conditions.tropopause_height_m
+    num_layers = math.ceil(lift_height_m / LIFT_STEP_M)
+    atmosphere = prepare_air.make_atmosphere(
+        conditions,
+        domain=Domain(
+            extents_m=(LIFT_STEP_M, LIFT_STEP_M, num_layers * LIFT_STEP_M),
+            num_cells=(1, 1, num_layers),
+        ),
+    )
+    mixing_fractions = numpy.where(
+        atmosphere.heights_m > conditions.mixed_depth_m,
+        MIXING_PER_M * LIFT_STEP_M,
+        0.0,
+    )
+    theta_k = numpy.empty(num_layers)
+    total_water_kg_per_kg = numpy.empty(num_layers)
+    layer_theta_k = conditions.surface_theta_k + LIFT_THETA_K
+    layer_water_kg_per_kg = conditions.surface_water_kg_per_kg
+    for index_z, mixing_fraction in enumerate(mixing_fractions):
+        layer_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - layer_theta_k)
+        layer_water_kg_per_kg += mixing_fraction * (
+            atmosphere.total_water_kg_per_kg[index_z] - layer_water_kg_per_kg
+        )
+        theta_k[index_z] = layer_theta_k
+        total_water_kg_per_kg[index_z] = layer_water_kg_per_kg
+    lump_theta_k = theta_k[numpy.newaxis, numpy.newaxis, :]
+    lump_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
+    buoyancy = condense_water.compute_buoyancy(
+        liquid_theta_k=lump_theta_k,
+        total_water_kg_per_kg=lump_water_kg_per_kg,
+        cloud_water_kg_per_kg=condense_water.compute_cloud_water(
+            liquid_theta_k=lump_theta_k,
+            total_water_kg_per_kg=lump_water_kg_per_kg,
+            atmosphere=atmosphere,
+        ),
+        atmosphere=atmosphere,
+    )[0, 0]
+    return float(numpy.max(atmosphere.heights_m[buoyancy > 0.0], initial=0.0))
+
+
+##
+## === CHECKS
+##
+
+
+def describe_distortions(
+    conditions: CloudConditions,
+    *,
+    domain: Domain,
+) -> list[str]:
+    """
+    Say in which ways a region can be simulated but may distort the clouds, one sentence each; empty if there are none.
+
+    A region that is one cell deep along y is two-dimensional on purpose, so its depth is left alone.
+    """
+    distortions: list[str] = []
+    is_flat = domain.num_cells[1] == 1
+    if is_flat:
+        width = domain.extents_m[0]
+        cell_widths_m = (domain.cell_widths_m[0], domain.cell_widths_m[2])
+    else:
+        width = min(domain.extents_m[:2])
+        cell_widths_m = domain.cell_widths_m
+    if width < MIN_WIDTH_M:
+        distortions.append(
+            f"the region is only {width:.0f} m wide, so its sides may hold the clouds back; use at least"
+            f" {MIN_WIDTH_M:.0f} m.",
+        )
+    ## rounding should not tip a ratio of exactly 2 over the limit
+    cell_ratio = round(max(cell_widths_m) / min(cell_widths_m), 6)
+    if cell_ratio > MAX_CELL_RATIO:
+        distortions.append(
+            f"the longest side of a cell is {cell_ratio:.1f} times the shortest, which may distort the clouds; use at"
+            f" most {MAX_CELL_RATIO:.0f}.",
+        )
+    top_height_m = max(
+        estimate_cloud_top(conditions),
+        conditions.mixed_depth_m + MIN_CLOUD_ROOM_M,
+    )
+    if domain.extents_m[2] < top_height_m:
+        distortions.append(
+            f"the region is only {domain.extents_m[2]:.0f} m tall, so the tallest clouds may hit the top; they can rise to"
+            f" about {top_height_m:.0f} m.",
+        )
+    return distortions
+
+
+def describe_all_distortions(
+    all_conditions: Iterable[CloudConditions],
+    *,
+    domain: Domain,
+) -> list[str]:
+    """Do the same for weather that changes between several conditions, without repeating a sentence."""
+    distortions = [
+        _distortion for _conditions in all_conditions for _distortion in describe_distortions(
+            _conditions,
+            domain=domain,
+        )
+    ]
+    return list(dict.fromkeys(distortions))
+
+
+## } MODULE

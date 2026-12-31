@@ -14,7 +14,7 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import cloud_conditions, show_grown_clouds
+from cloud_renderer import condition_types, prepare_air, show_grown_clouds
 from cloud_renderer.change_weather import WeatherChanges
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
@@ -61,7 +61,7 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundSimulation(cloud_conditions.HEAPS, plan=plan) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS, plan=plan) as background_simulation:
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
             numpy.diff([_cloud_frame.time_s for _cloud_frame in cloud_frames]), 120.0
@@ -85,23 +85,23 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundSimulation(cloud_conditions.HEAPS, plan=plan) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS, plan=plan) as background_simulation:
             first_frame = wait_for_frame(background_simulation)
-            background_simulation.request_conditions(cloud_conditions.TOWERS)
+            background_simulation.request_conditions(condition_types.TOWERS)
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
             background_simulation.request_random()
             random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
-        self.assertEqual(first_frame.conditions, cloud_conditions.HEAPS)
+        self.assertEqual(first_frame.conditions, condition_types.HEAPS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
-        self.assertEqual(cloud_frames[-1].conditions, cloud_conditions.TOWERS)
+        self.assertEqual(cloud_frames[-1].conditions, condition_types.TOWERS)
         self.assertFalse(cloud_frames[-1].is_changing)
         ## the pictures need the air as it is by then
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.theta_k,
-            cloud_conditions.make_atmosphere(cloud_conditions.TOWERS, domain=plan.domain).theta_k,
+            prepare_air.make_atmosphere(condition_types.TOWERS, domain=plan.domain).theta_k,
         )
-        self.assertNotEqual(random_frames[-1].conditions, cloud_conditions.TOWERS)
+        self.assertNotEqual(random_frames[-1].conditions, condition_types.TOWERS)
 
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,
@@ -119,7 +119,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_failed_growth_is_reported(
         self,
     ) -> None:
-        conditions = dataclasses.replace(cloud_conditions.HEAPS, surface_water_kg_per_kg=0.03)
+        conditions = dataclasses.replace(condition_types.HEAPS, surface_water_kg_per_kg=0.03)
         with BackgroundSimulation(conditions, plan=GrowthPlan()) as background_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
@@ -130,7 +130,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundSimulation(cloud_conditions.HEAPS, plan=GrowthPlan()) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS, plan=GrowthPlan()) as background_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
             with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):

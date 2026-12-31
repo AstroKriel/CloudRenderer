@@ -22,10 +22,11 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
+    condition_types,
     heat_ground,
     move_air,
+    prepare_air,
     shine_light,
     show_belts,
 )
@@ -43,7 +44,7 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## larger pictures with smoother edges, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CONDITIONS: cloud_conditions.CloudConditions = cloud_conditions.HEAPS
+CONDITIONS: condition_types.CloudConditions = condition_types.HEAPS
 BELT: Belt = Belt(
     view_domain=Domain(
         extents_m=(12_800.0, 6400.0, 12_800.0),
@@ -84,9 +85,9 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 
 
 def render_pictures_over_time() -> list[FloatArray]:
-    atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=BELT.air_domain)
-    drive = cloud_conditions.make_drive(CONDITIONS, atmosphere=atmosphere)
-    flow_fields = cloud_conditions.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
+    atmosphere = prepare_air.make_atmosphere(CONDITIONS, domain=BELT.air_domain)
+    drive = prepare_air.make_drive(CONDITIONS, atmosphere=atmosphere)
+    flow_fields = prepare_air.start_uneven_air(CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
         frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index

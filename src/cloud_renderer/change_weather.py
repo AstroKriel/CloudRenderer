@@ -17,12 +17,13 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
     condense_water,
+    condition_types,
     make_atmospheres,
+    prepare_air,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.cloud_conditions import CloudConditions
+from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
@@ -52,7 +53,7 @@ class WeatherChanges:
         The same seed gives the same choices; `None` gives new ones each time.
     """
 
-    options: tuple[CloudConditions, ...] = tuple(cloud_conditions.CLOUD_TYPES.values())
+    options: tuple[CloudConditions, ...] = tuple(condition_types.CLOUD_TYPES.values())
     change_time_s: float = 3600.0
     steady_time_s: float = 7200.0
     seed: int | None = None
@@ -105,13 +106,13 @@ def make_weather(
     *,
     domain: Domain,
 ) -> Weather:
-    atmosphere = cloud_conditions.make_atmosphere(
+    atmosphere = prepare_air.make_atmosphere(
         conditions,
         domain=domain,
     )
     return Weather(
         atmosphere=atmosphere,
-        drive=cloud_conditions.make_drive(conditions, atmosphere=atmosphere),
+        drive=prepare_air.make_drive(conditions, atmosphere=atmosphere),
         surface_pressure_pa=conditions.surface_pressure_pa,
     )
 

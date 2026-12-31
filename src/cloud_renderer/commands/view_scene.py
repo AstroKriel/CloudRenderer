@@ -16,8 +16,10 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import (
-    cloud_conditions,
+    check_regions,
+    condition_types,
     domain_types,
+    prepare_air,
     show_grown_clouds,
     weather_viewer,
 )
@@ -108,22 +110,22 @@ def view_scene(
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
-    conditions = cloud_conditions.CLOUD_TYPES[cloud_type]
+    conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
         expected_conditions = (conditions, *plan.weather_changes.options)
     else:
         expected_conditions = (conditions, )
-    for distortion in cloud_conditions.describe_all_distortions(expected_conditions, domain=plan.domain):
+    for distortion in check_regions.describe_all_distortions(expected_conditions, domain=plan.domain):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
-    atmosphere = cloud_conditions.make_atmosphere(
+    atmosphere = prepare_air.make_atmosphere(
         conditions,
         domain=plan.domain,
     )
     ## step back for clouds that can grow tall
-    cloud_tops_m = [cloud_conditions.estimate_cloud_top(_conditions) for _conditions in expected_conditions]
+    cloud_tops_m = [check_regions.estimate_cloud_top(_conditions) for _conditions in expected_conditions]
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
     width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])

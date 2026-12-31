@@ -16,7 +16,7 @@ import pygame
 from hlidskjalf.scene_types import OrbitalCamera
 
 ## local
-from cloud_renderer import cloud_conditions, weather_viewer
+from cloud_renderer import condition_types, prepare_air, weather_viewer
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
 from cloud_renderer.weather_viewer import WeatherViewer
@@ -54,14 +54,14 @@ def make_frame(
     return CloudFrame(
         time_s=0.0,
         cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
-        atmosphere=cloud_conditions.make_atmosphere(
-            cloud_conditions.SMALL_PUFFS,
+        atmosphere=prepare_air.make_atmosphere(
+            condition_types.SMALL_PUFFS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
                 num_cells=(1, 1, 32),
             ),
         ),
-        conditions=cloud_conditions.SMALL_PUFFS,
+        conditions=condition_types.SMALL_PUFFS,
         is_changing=is_changing,
         growing_time_s=0.1,
     )
@@ -80,7 +80,7 @@ class TestWeatherViewer(unittest.TestCase):
         background_simulation = mock.Mock()
         viewer = make_viewer(background_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
-        background_simulation.request_conditions.assert_called_once_with(cloud_conditions.HEAPS)
+        background_simulation.request_conditions.assert_called_once_with(condition_types.HEAPS)
         background_simulation.request_random.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
         background_simulation.request_random.assert_called_once_with()

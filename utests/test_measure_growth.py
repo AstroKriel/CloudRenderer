@@ -11,7 +11,7 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import cloud_conditions, measure_growth
+from cloud_renderer import condition_types, measure_growth, prepare_air
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
 from cloud_renderer.measure_growth import GrowthTimes
@@ -38,8 +38,8 @@ def time_growth(
             CloudFrame(
                 time_s=10.0 * frame_index,
                 cloud_water_kg_per_kg=numpy.zeros(DOMAIN.num_cells),
-                atmosphere=cloud_conditions.make_atmosphere(cloud_conditions.HEAPS, domain=DOMAIN),
-                conditions=cloud_conditions.HEAPS,
+                atmosphere=prepare_air.make_atmosphere(condition_types.HEAPS, domain=DOMAIN),
+                conditions=condition_types.HEAPS,
                 is_changing=False,
                 growing_time_s=growing_time_s,
             ),

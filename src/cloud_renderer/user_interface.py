@@ -18,7 +18,7 @@ from huginn import (
 )
 
 ## local
-from cloud_renderer import cloud_conditions
+from cloud_renderer import condition_types
 from cloud_renderer.commands import (
     grow_cloud,
     view_belt,
@@ -33,13 +33,13 @@ from cloud_renderer.grow_in_background import GrowthPlan
 ##
 
 DEFAULT_CLOUD_TYPE: str = "towers"
-CLOUD_TYPES_TEXT: str = ", ".join(cloud_conditions.CLOUD_TYPES)
+CLOUD_TYPES_TEXT: str = ", ".join(condition_types.CLOUD_TYPES)
 
 
 def _check_cloud_type(
     text: str,
 ) -> str:
-    if text not in cloud_conditions.CLOUD_TYPES:
+    if text not in condition_types.CLOUD_TYPES:
         raise argparse.ArgumentTypeError(f"cloud type must be one of {CLOUD_TYPES_TEXT}; got `{text}`.")
     return text
 
