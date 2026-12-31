@@ -146,7 +146,7 @@ def view_scene(
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame:
+            create_scene_fn=lambda _cloud_frame:
             create_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),

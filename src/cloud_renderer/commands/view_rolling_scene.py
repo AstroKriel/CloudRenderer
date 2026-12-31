@@ -197,7 +197,7 @@ def view_rolling_scene(
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame: show_rolling_scenes.create_rolling_scene(
+            create_scene_fn=lambda _cloud_frame: show_rolling_scenes.create_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
                 rolling_domain=rolling_domain,
                 sim_time_s=_cloud_frame.sim_time_s,

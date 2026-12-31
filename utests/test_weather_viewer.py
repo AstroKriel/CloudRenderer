@@ -33,7 +33,7 @@ def create_viewer(
         mock.Mock(),
         cloud_simulation=cloud_simulation,
         simulation_settings=SimulationSettings(),
-        make_scene_fn=mock.Mock(),
+        create_scene_fn=mock.Mock(),
         orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.0),
             distance=1.0,

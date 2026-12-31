@@ -30,7 +30,7 @@ from cloud_renderer.simulate_clouds import (
 ## === TYPE ALIASES
 ##
 
-MakeSceneFn: TypeAlias = Callable[[CloudFrame], Scene]
+CreateSceneFn: TypeAlias = Callable[[CloudFrame], Scene]
 
 ##
 ## === GLOBAL PARAMS
@@ -83,7 +83,7 @@ class WeatherViewer(view_scenes.SceneViewer):
     """
     A window on clouds that keep growing, where the number keys ask for other weather; the title says which weather it is.
 
-    `make_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds grow by, which `show_performance` compares their speed with.
+    `create_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds grow by, which `show_performance` compares their speed with.
     """
 
     def __init__(
@@ -92,7 +92,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         *,
         cloud_simulation: CloudSimulation,
         simulation_settings: SimulationSettings,
-        make_scene_fn: MakeSceneFn,
+        create_scene_fn: CreateSceneFn,
         orbital_camera: OrbitalCamera,
         title: str,
         show_camera_info: bool = False,
@@ -108,7 +108,7 @@ class WeatherViewer(view_scenes.SceneViewer):
             title=title,
         )
         self._cloud_simulation: CloudSimulation = cloud_simulation
-        self._make_scene_fn: MakeSceneFn = make_scene_fn
+        self._create_scene_fn: CreateSceneFn = create_scene_fn
         self._growth_times: GrowthTimes = GrowthTimes(simulation_settings)
 
     def _take_scene(
@@ -122,7 +122,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         if title != self.title:
             self.title: str = title
             pygame.display.set_caption(title)
-        return self._make_scene_fn(cloud_frame)
+        return self._create_scene_fn(cloud_frame)
 
     def describe_performance(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
         self,
