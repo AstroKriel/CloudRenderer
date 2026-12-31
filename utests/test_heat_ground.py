@@ -47,7 +47,7 @@ OVERHEAD: tuple[float, float, float] = (0.0, 0.0, 1.0)
 def heat_evenly_lit_ground(
     landscape: Landscape,
 ) -> tuple[FloatArray, FloatArray]:
-    drive = heat_ground.make_uneven_drive(
+    drive = heat_ground.generate_heat_from_landscape(
         EVEN_DRIVE,
         land_heating=LandHeating(
             landscape=landscape,
@@ -72,7 +72,7 @@ class TestHeatFromLand(unittest.TestCase):
     def test_large_region_keeps_its_average(
         self,
     ) -> None:
-        drive = heat_ground.make_uneven_drive(
+        drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=Landscape(
@@ -141,7 +141,7 @@ class TestHeatFromLand(unittest.TestCase):
         overhead_w_per_m2, _ = heat_evenly_lit_ground(landscape)
         changes_w_per_m2 = [
             numpy.asarray(
-                heat_ground.make_uneven_drive(
+                heat_ground.generate_heat_from_landscape(
                     EVEN_DRIVE,
                     land_heating=LandHeating(
                         landscape=landscape,
@@ -159,7 +159,7 @@ class TestHeatFromLand(unittest.TestCase):
     def test_no_contrast_is_even(
         self,
     ) -> None:
-        drive = heat_ground.make_uneven_drive(
+        drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=Landscape(),
@@ -184,7 +184,7 @@ class TestHeatFromLand(unittest.TestCase):
         )
         landscape = Landscape(hill_width_m=900.0)
         num_passed_cells = 77
-        drive = heat_ground.make_uneven_drive(
+        drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=landscape,
@@ -195,7 +195,7 @@ class TestHeatFromLand(unittest.TestCase):
         )
         ## the same land, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32
-        long_drive = heat_ground.make_uneven_drive(
+        long_drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,
             land_heating=LandHeating(landscape=landscape),
             domain=Domain(
@@ -225,7 +225,7 @@ class TestHeatFromLand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "`forest_fraction`"):
             Landscape(forest_fraction=1.2)
         with self.assertRaisesRegex(ValueError, "`air_domain`"):
-            heat_ground.make_uneven_drive(
+            heat_ground.generate_heat_from_landscape(
                 EVEN_DRIVE,
                 land_heating=LandHeating(
                     landscape=Landscape(),
