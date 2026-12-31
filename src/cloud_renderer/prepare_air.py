@@ -76,7 +76,7 @@ def _compute_stratosphere_theta(
     )
 
 
-def _compute_theta(
+def _compute_potential_temperature(
     *,
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
@@ -154,7 +154,7 @@ def generate_atmosphere(
             f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_layer_depth_m} m; the middle of the lowest one is"
             f" at {heights_m[0]} m. Use more cells along z.",
         )
-    potential_temperature_k = _compute_theta(
+    potential_temperature_k = _compute_potential_temperature(
         cloud_conditions=cloud_conditions,
         heights_m=heights_m,
     )
