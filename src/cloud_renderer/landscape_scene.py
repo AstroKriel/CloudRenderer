@@ -42,13 +42,13 @@ HIT_TOLERANCE: float = 2e-4
 ##
 
 
-def _make_light_source(
+def _create_light_source(
     *,
     azimuth: float,
     elevation: float,
     light: Vector,
 ) -> LightSource:
-    """Make a distant light source; `light` may be brighter than 1, which `LightSource` keeps apart from the colour."""
+    """Create a distant light source; `light` may be brighter than 1, which `LightSource` keeps apart from the colour."""
     brightness = max(light)
     if brightness > 0.0:
         color = (light[0] / brightness, light[1] / brightness, light[2] / brightness)
@@ -111,14 +111,14 @@ class LandscapeScene:
         return SurfaceScene(
             surfaces=[self.land_surface],
             light_sources=[
-                _make_light_source(
+                _create_light_source(
                     azimuth=lighting.light_azimuth_rad + 0.5 * math.pi,  # measured from -y there, and from +x here
                     elevation=lighting.light_elevation_rad,
                     ## matt ground spreads what arrives over all directions, which leaves one part in pi for each
                     light=(light_red / math.pi, light_green / math.pi, light_blue / math.pi),
                 ),
                 ## the whole sky stands in as one light source overhead, so that clouds block some of it too
-                _make_light_source(
+                _create_light_source(
                     azimuth=0.0,
                     elevation=0.5 * math.pi,
                     light=shine_light.compute_mean_sky_color(shine_light.create_light_params(lighting)),
