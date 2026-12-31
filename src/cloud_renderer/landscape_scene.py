@@ -121,7 +121,7 @@ class LandscapeScene:
                 _make_light_source(
                     azimuth=0.0,
                     elevation=0.5 * math.pi,
-                    light=shine_light.compute_mean_sky_color(shine_light.make_light_params(lighting)),
+                    light=shine_light.compute_mean_sky_color(shine_light.create_light_params(lighting)),
                 ),
             ],
             lighting=light_types.Lighting(
@@ -147,7 +147,7 @@ class LandscapeScene:
         is_land_hit = numpy.isfinite(traced_rays.hit_distances)
         sky_colors = shine_light.compute_background_colors(
             ray_directions,
-            shine_light.make_light_params(self.marched_cloud_scene.lighting),
+            shine_light.create_light_params(self.marched_cloud_scene.lighting),
         )
         return self.marched_cloud_scene.draw_in_front(
             ray_origin=ray_origin,
