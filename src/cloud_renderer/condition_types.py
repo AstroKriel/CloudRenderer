@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from heimdall import validate_types
 
 ## local
-from cloud_renderer.start_bubbles import Bubble
+from cloud_renderer.generate_bubbles import Bubble
 
 ##
 ## === DATA TYPES

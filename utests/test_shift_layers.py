@@ -12,7 +12,7 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import generate_atmospheres, move_air, shift_layers, start_bubbles
+from cloud_renderer import generate_atmospheres, generate_bubbles, move_air, shift_layers
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
@@ -40,8 +40,8 @@ def start_windy_bubble(
             num_cells=(20, 1, 24),
         ),
     )
-    flow_fields = start_bubbles.generate_bubble_in_still_air(
-        start_bubbles.Bubble(
+    flow_fields = generate_bubbles.generate_bubble_in_still_air(
+        generate_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
             extra_theta_k=1.0,

@@ -18,8 +18,8 @@ from hlidskjalf.scene_types import FloatArray
 from cloud_renderer import (
     condense_water,
     generate_atmospheres,
+    generate_bubbles,
     remove_divergence,
-    start_bubbles,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.condition_types import CloudConditions, HighLayer
@@ -242,7 +242,7 @@ def generate_bubble_in_wind(
     seed: int = 0,
 ) -> FlowFields:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
-    flow_fields = start_bubbles.generate_bubble_in_still_air(
+    flow_fields = generate_bubbles.generate_bubble_in_still_air(
         cloud_conditions.bubble,
         atmosphere=atmosphere,
         seed=seed,
