@@ -139,7 +139,7 @@ def compute_temperature(
     parallel=True,
     error_model="numpy",
 )
-def _condense_cells(
+def _compute_cell_cloud_water(
     liquid_theta_k: AirArray,
     total_water_kg_per_kg: AirArray,
     exner: AirArray,
@@ -199,7 +199,7 @@ def compute_cloud_water(
     atmosphere: Atmosphere,
 ) -> AirArray:
     """Compute the water in each cell that is cloud, as droplets or as ice, in kg per kg of air."""
-    return _condense_cells(
+    return _compute_cell_cloud_water(
         liquid_theta_k=liquid_theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         exner=atmosphere.exner.astype(liquid_theta_k.dtype),
