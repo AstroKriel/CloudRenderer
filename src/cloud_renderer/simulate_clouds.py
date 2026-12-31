@@ -184,7 +184,7 @@ def _take_weather_requests(
             changing_weather.request_conditions(weather_request.cloud_conditions, sim_time_s=sim_time_s)
 
 
-def _make_changing_weather(
+def _create_changing_weather(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
@@ -233,7 +233,7 @@ def _grow_forever(
     ## leave half of the computer to whoever draws the pictures
     num_threads = max(numba.get_num_threads() // 2, 1)
     numba.set_num_threads(num_threads)
-    changing_weather = _make_changing_weather(
+    changing_weather = _create_changing_weather(
         cloud_conditions=cloud_conditions,
         simulation_settings=simulation_settings,
         has_random_weather=has_random_weather,
