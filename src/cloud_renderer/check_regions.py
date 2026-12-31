@@ -25,7 +25,7 @@ from cloud_renderer.domain_types import Domain
 ## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
 LIFT_THETA_K: float = 0.5
 MIXING_PER_M: float = 1.0e-4
-LIFT_STEP_M: float = 100.0
+PARCEL_STEP_M: float = 100.0
 MIN_CLOUD_ROOM_M: float = 2000.0
 ## in a narrower region, the sides visibly hold clouds back: at 1600 m, `CUMULUS_MEDIOCRIS` only reach two thirds of
 ## their height
@@ -44,20 +44,20 @@ def estimate_cloud_top(
     """
     Estimate how high the very tallest clouds can rise, in m; most stop far below that.
 
-    Follow one lump of air from the mixed layer upwards, which slowly mixes with the air around it, and find where it is last lighter than its surroundings.
+    Follow one parcel of air from the mixed layer upwards, which slowly mixes with the air around it, and find where it is last lighter than its surroundings.
     """
-    lift_height_m = 1.5 * cloud_conditions.tropopause_height_m
-    num_layers = math.ceil(lift_height_m / LIFT_STEP_M)
+    max_parcel_height_m = 1.5 * cloud_conditions.tropopause_height_m
+    num_layers = math.ceil(max_parcel_height_m / PARCEL_STEP_M)
     atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=Domain(
-            extents_m=(LIFT_STEP_M, LIFT_STEP_M, num_layers * LIFT_STEP_M),
+            extents_m=(PARCEL_STEP_M, PARCEL_STEP_M, num_layers * PARCEL_STEP_M),
             num_cells=(1, 1, num_layers),
         ),
     )
     mixing_fractions = numpy.where(
         atmosphere.heights_m > cloud_conditions.mixed_layer_depth_m,
-        MIXING_PER_M * LIFT_STEP_M,
+        MIXING_PER_M * PARCEL_STEP_M,
         0.0,
     )
     potential_temperature_k = numpy.empty(num_layers)
@@ -73,14 +73,14 @@ def estimate_cloud_top(
         )
         potential_temperature_k[index_z] = layer_potential_temperature_k
         total_water_kg_per_kg[index_z] = layer_water_kg_per_kg
-    lump_theta_k = potential_temperature_k[numpy.newaxis, numpy.newaxis, :]
-    lump_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
+    parcel_potential_temperature_k = potential_temperature_k[numpy.newaxis, numpy.newaxis, :]
+    parcel_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
     buoyancy = condense_water.compute_buoyancy(
-        liquid_potential_temperature_k=lump_theta_k,
-        total_water_kg_per_kg=lump_water_kg_per_kg,
+        liquid_potential_temperature_k=parcel_potential_temperature_k,
+        total_water_kg_per_kg=parcel_water_kg_per_kg,
         cloud_water_kg_per_kg=condense_water.compute_cloud_water(
-            liquid_potential_temperature_k=lump_theta_k,
-            total_water_kg_per_kg=lump_water_kg_per_kg,
+            liquid_potential_temperature_k=parcel_potential_temperature_k,
+            total_water_kg_per_kg=parcel_water_kg_per_kg,
             atmosphere=atmosphere,
         ),
         atmosphere=atmosphere,
