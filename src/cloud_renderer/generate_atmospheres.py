@@ -27,7 +27,7 @@ HEAT_CAPACITY_J_PER_KG_K: float = 1004.0  # of dry air at constant pressure, in 
 GAS_CONSTANT_J_PER_KG_K: float = 287.0  # of dry air, in J/kg/K
 REFERENCE_PRESSURE_PA: float = 1.0e5
 ## water vapour is lighter than air, so moist air is as light as dry air that is this much warmer, per unit of vapour
-VAPOUR_LIGHTNESS: float = 0.608
+VIRTUAL_TEMPERATURE_FACTOR: float = 0.608
 
 ##
 ## === DATA TYPES
@@ -108,7 +108,7 @@ class Atmosphere:
         self,
     ) -> FloatArray:
         """The potential temperature of dry air that is just as light."""
-        return self.potential_temperature_k * (1.0 + VAPOUR_LIGHTNESS * self.total_water_kg_per_kg)
+        return self.potential_temperature_k * (1.0 + VIRTUAL_TEMPERATURE_FACTOR * self.total_water_kg_per_kg)
 
 
 @dataclass(frozen=True)
@@ -153,7 +153,7 @@ def compute_hydrostatic_atmosphere(
 ) -> Atmosphere:
     """Compute the atmosphere at rest, in which the pressure of each layer holds up the air above it (hydrostatic balance)."""
     virtual_potential_temperature_k = potential_temperature_k * (
-        1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg
+        1.0 + VIRTUAL_TEMPERATURE_FACTOR * total_water_kg_per_kg
     )
     surface_exner = (surface_pressure_pa /
                      REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)

@@ -180,7 +180,7 @@ def _compute_cell_buoyancy(
                     liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
                 ) / exner[index_z]
-                virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
+                virtual_factor = 1.0 + generate_atmospheres.VIRTUAL_TEMPERATURE_FACTOR * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
                     potential_temperature_k * virtual_factor / virtual_potential_temperature_k[index_z] - 1.0
                 )
