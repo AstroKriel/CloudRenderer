@@ -44,7 +44,7 @@ class WeatherPattern:
         The conditions to choose from at random; at least two different ones. The next choice always differs from the last.
 
     - `change_time_s`:
-        How long a change takes, in s. Clouds need up to about an hour more to grow as tall as the new weather lets them. With half an hour, going from towers to small puffs covered over half of the sky for a while.
+        How long a change takes, in s. Clouds need up to about an hour more to grow as tall as the new weather lets them. With half an hour, going from cumulus congestus to cumulus humilis covered over half of the sky for a while.
 
     - `steady_time_s`:
         How long the weather stays the same between two random changes, in s.

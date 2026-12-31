@@ -43,7 +43,7 @@ def make_viewer(
             num_pixels_x=4,
             num_pixels_z=4,
         ),
-        title="towers",
+        title="cumulus_congestus",
     )
 
 
@@ -55,13 +55,13 @@ def make_frame(
         sim_time_s=0.0,
         cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
         atmosphere=prepare_air.make_atmosphere(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
                 num_cells=(1, 1, 32),
             ),
         ),
-        cloud_conditions=condition_types.SMALL_PUFFS,
+        cloud_conditions=condition_types.CUMULUS_HUMILIS,
         is_changing=is_changing,
         growing_time_s=0.1,
     )
@@ -80,7 +80,7 @@ class TestWeatherViewer(unittest.TestCase):
         cloud_simulation = mock.Mock()
         viewer = make_viewer(cloud_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
-        cloud_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
+        cloud_simulation.request_conditions.assert_called_once_with(condition_types.CUMULUS_MEDIOCRIS)
         cloud_simulation.request_random_weather.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
         cloud_simulation.request_random_weather.assert_called_once_with()
@@ -105,7 +105,7 @@ class TestWeatherViewer(unittest.TestCase):
                 viewer.update_scene()
         self.assertEqual(
             [_call.args[0] for _call in set_caption.call_args_list],
-            ["changing to small puffs", "small puffs"],
+            ["changing to cumulus humilis", "cumulus humilis"],
         )
 
     def test_performance_starts_with_the_size_of_the_region(
@@ -129,7 +129,7 @@ class TestWeatherViewer(unittest.TestCase):
     def test_keys_are_described(
         self,
     ) -> None:
-        self.assertIn("2 for medium puffs", weather_viewer.describe_keys())
+        self.assertIn("2 for cumulus mediocris", weather_viewer.describe_keys())
 
 
 ##

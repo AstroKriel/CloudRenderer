@@ -43,7 +43,7 @@ from cloud_renderer.domain_types import Domain
 ## finer cells, for the gallery
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
-CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.TOWERS
+CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.CUMULUS_CONGESTUS
 DOMAIN: Domain = Domain(
     extents_m=(3600.0, 3600.0, 7200.0),
     num_cells=(120, 120, 240) if SAVE_TO_GALLERY else (60, 60, 120),

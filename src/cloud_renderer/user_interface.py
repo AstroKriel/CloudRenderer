@@ -32,8 +32,23 @@ from cloud_renderer.simulate_clouds import SimulationSettings
 ## === INPUT VALUE TYPES
 ##
 
-DEFAULT_CLOUD_TYPE: str = "towers"
+DEFAULT_CLOUD_TYPE: str = "cumulus_congestus"
 CLOUD_TYPES_TEXT: str = ", ".join(condition_types.CLOUD_TYPES)
+## the scientific names do not tell a newcomer what to expect; a type that is not listed here is shown by its name alone
+CLOUD_TYPE_LOOKS: dict[str, str] = {
+    "cumulus_humilis": "small, low puffs",
+    "cumulus_mediocris": "medium puffs",
+    "cumulus_congestus": "towers",
+}
+
+
+def _describe_cloud_types() -> str:
+    """List every type of cloud, with what it looks like in plain words."""
+    type_texts = [
+        f"{_cloud_type} ({CLOUD_TYPE_LOOKS[_cloud_type]})" if _cloud_type in CLOUD_TYPE_LOOKS else _cloud_type
+        for _cloud_type in condition_types.CLOUD_TYPES
+    ]
+    return ", ".join(type_texts)
 
 
 def _check_cloud_type(
@@ -90,7 +105,7 @@ class InputValueTypes(cmd_args.InputValueTypes):
 
 _CLOUD_TYPE_ARG = cmd_args.NamedArgument(
     long_arg_name="cloud-type",
-    description=f"which conditions the clouds grow in: {CLOUD_TYPES_TEXT} (default: {DEFAULT_CLOUD_TYPE})",
+    description=f"which type of cloud to grow: {_describe_cloud_types()}; the default is {DEFAULT_CLOUD_TYPE}",
     input_value_type=InputValueTypes.CLOUD_TYPE,
     default_value=DEFAULT_CLOUD_TYPE,
 )

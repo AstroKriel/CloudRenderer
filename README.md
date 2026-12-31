@@ -51,15 +51,21 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 ### Watching clouds form
 
 ```bash
-uv run cloud_renderer view-scene --cloud-type small_puffs
+uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `small_puffs`, `medium_puffs` and `towers` (the default).
+The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types have their scientific names:
+
+| Cloud type | What it looks like |
+|---|---|
+| `cumulus_humilis` | small, low puffs |
+| `cumulus_mediocris` | medium puffs |
+| `cumulus_congestus` (the default) | towers |
 
 ### Finding what your computer can keep up with
 
 ```bash
-uv run cloud_renderer view-scene --cloud-type medium_puffs --region-width-m 3200 --cell-width-m 50 --show-performance
+uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --region-width-m 3200 --cell-width-m 50 --show-performance
 ```
 
 `--show-performance` writes in the top right corner how fast the clouds change, how long the computer takes to draw a picture and to grow the air for it, and which of the two holds the clouds back. The numbers are averages over the last 20 pictures. They are written in the terminal once more when you close the window, so you can compare runs.
@@ -87,10 +93,10 @@ Each picture skips further ahead, while the clouds still grow in the same small 
 ### Changing the weather
 
 ```bash
-uv run cloud_renderer view-scene --cloud-type medium_puffs --changing-weather
+uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --changing-weather
 ```
 
-This starts with medium puffs, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, medium puffs, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
+This starts with cumulus mediocris, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to cumulus humilis, cumulus mediocris, or cumulus congestus and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
 
 `WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 
@@ -103,7 +109,7 @@ SimulationSettings(
 ### Growing a single cloud
 
 ```bash
-uv run cloud_renderer grow-cloud --cloud-type towers
+uv run cloud_renderer grow-cloud --cloud-type cumulus_congestus
 ```
 
 This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To open a saved cloud without growing it again, use:
@@ -119,7 +125,7 @@ Each cloud type is a `CloudConditions` in `src/cloud_renderer/condition_types.py
 ```python
 import dataclasses
 
-LEANING_TOWERS: CloudConditions = dataclasses.replace(TOWERS, wind_shear_per_s=0.004)
+LEANING_CUMULUS_CONGESTUS: CloudConditions = dataclasses.replace(CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
 ```
 
 ### Units
@@ -137,7 +143,7 @@ Domain(
 )
 ```
 
-Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so low puffs can do with 3 km, while towers need about 11 km.
+Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so cumulus humilis can do with 3 km, while cumulus congestus needs about 11 km.
 
 ### Clouds of ice
 
@@ -145,12 +151,12 @@ About 10 km up, every type of cloud has a layer of moist air where thin, wispy c
 
 ### Rain
 
-Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The drops sweep up more cloud on their way down, and partly evaporate below it. Without rain, the water that towers carry up stays there as ice, and covers most of the sky after about 2 hours. The rain is not drawn. Its rates are at the top of `src/cloud_renderer/drop_rain.py`.
+Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The drops sweep up more cloud on their way down, and partly evaporate below it. Without rain, the water that cumulus congestus carries up stays there as ice, and covers most of the sky after about 2 hours. The rain is not drawn. Its rates are at the top of `src/cloud_renderer/drop_rain.py`.
 
 ### Watching clouds pass by
 
 ```bash
-uv run cloud_renderer view-rolling-scene --cloud-type medium_puffs
+uv run cloud_renderer view-rolling-scene --cloud-type cumulus_mediocris
 ```
 
 Here the land and the clouds roll past together, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.

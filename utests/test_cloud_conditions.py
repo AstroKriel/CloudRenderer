@@ -96,8 +96,8 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         self.assertGreater(
-            compute_cloud_top(condition_types.TOWERS),
-            compute_cloud_top(condition_types.SMALL_PUFFS) + 500.0,
+            compute_cloud_top(condition_types.CUMULUS_CONGESTUS),
+            compute_cloud_top(condition_types.CUMULUS_HUMILIS) + 500.0,
         )
 
     def test_high_layer_makes_ice_without_help_from_the_ground(
@@ -110,8 +110,8 @@ class TestCloudConditions(unittest.TestCase):
         )
         high_layer = condition_types.HighLayer()
         for cloud_conditions, has_ice in [
-            (condition_types.MEDIUM_PUFFS, True),
-            (dataclasses.replace(condition_types.MEDIUM_PUFFS, high_layer=None), False),
+            (condition_types.CUMULUS_MEDIOCRIS, True),
+            (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, high_layer=None), False),
         ]:
             atmosphere = prepare_air.make_atmosphere(
                 cloud_conditions,
@@ -137,13 +137,13 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = prepare_air.make_atmosphere(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
                 num_cells=(4, 4, 128),
             ),
         )
-        drive = prepare_air.make_drive(condition_types.MEDIUM_PUFFS, atmosphere=atmosphere)
+        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         numpy.testing.assert_array_equal(drive.mean_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
         self.assertGreater(float(drive.mean_wind_m_per_s[-1]), 5.0)
 
@@ -161,34 +161,36 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
         cloud_tops_m = [
-            check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in
-            (condition_types.SMALL_PUFFS, condition_types.MEDIUM_PUFFS, condition_types.TOWERS)
+            check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in (
+                condition_types.CUMULUS_HUMILIS, condition_types.CUMULUS_MEDIOCRIS,
+                condition_types.CUMULUS_CONGESTUS
+            )
         ]
         self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
         self.assertGreater(cloud_tops_m[1], cloud_tops_m[0] + 3000.0)
-        self.assertLess(cloud_tops_m[2], condition_types.TOWERS.tropopause_height_m + 1000.0)
+        self.assertLess(cloud_tops_m[2], condition_types.CUMULUS_CONGESTUS.tropopause_height_m + 1000.0)
 
     def test_stratosphere_is_as_cold_as_the_tropopause(
         self,
     ) -> None:
         atmosphere = prepare_air.make_atmosphere(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(100.0, 100.0, 16_000.0),
                 num_cells=(1, 1, 160),
             ),
         )
         temperatures_k = atmosphere.theta_k * atmosphere.exner
-        is_high = atmosphere.heights_m > condition_types.MEDIUM_PUFFS.tropopause_height_m
+        is_high = atmosphere.heights_m > condition_types.CUMULUS_MEDIOCRIS.tropopause_height_m
         self.assertGreater(float(temperatures_k[0]), 290.0)
         numpy.testing.assert_allclose(temperatures_k[is_high], temperatures_k[~is_high][-1], atol=0.5)
 
     def test_one_condition_can_be_changed(
         self,
     ) -> None:
-        cloud_conditions = dataclasses.replace(condition_types.TOWERS, wind_shear_per_s=0.004)
+        cloud_conditions = dataclasses.replace(condition_types.CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
         self.assertEqual(
-            cloud_conditions.theta_gradient_k_per_m, condition_types.TOWERS.theta_gradient_k_per_m
+            cloud_conditions.theta_gradient_k_per_m, condition_types.CUMULUS_CONGESTUS.theta_gradient_k_per_m
         )
         atmosphere = prepare_air.make_atmosphere(
             cloud_conditions,
@@ -216,7 +218,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         with self.assertRaisesRegex(ValueError, "too tall for a mixed layer"):
             prepare_air.make_atmosphere(
-                condition_types.MEDIUM_PUFFS,
+                condition_types.CUMULUS_MEDIOCRIS,
                 domain=Domain(
                     extents_m=(6400.0, 6400.0, 4800.0),
                     num_cells=(4, 4, 3),
@@ -239,7 +241,7 @@ class TestCloudConditions(unittest.TestCase):
                     num_cells=num_cells,
             ):
                 distortions = check_regions.describe_distortions(
-                    condition_types.MEDIUM_PUFFS,
+                    condition_types.CUMULUS_MEDIOCRIS,
                     domain=Domain(
                         extents_m=extents_m,
                         num_cells=num_cells,
@@ -253,7 +255,7 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = prepare_air.make_atmosphere(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
                 num_cells=(4, 4, 128),
@@ -273,7 +275,7 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = prepare_air.make_atmosphere(
-            condition_types.MEDIUM_PUFFS,
+            condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 3600.0),
                 num_cells=(4, 4, NUM_CELLS),

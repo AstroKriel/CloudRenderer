@@ -85,7 +85,7 @@ class CloudConditions:
     """
     The physical conditions that a cloud grows in; what kind of cloud appears follows from them.
 
-    From the ground up, the air has a mixed layer, a layer that clouds grow through, and the stratosphere, where it stops getting colder. Nothing else stops a cloud: it rises for as long as it is warmer than the air around it. To change one condition of a type below, use `dataclasses.replace(TOWERS, wind_shear_per_s=0.004)`.
+    From the ground up, the air has a mixed layer, a layer that clouds grow through, and the stratosphere, where it stops getting colder. Nothing else stops a cloud: it rises for as long as it is warmer than the air around it. To change one condition of a type below, use `dataclasses.replace(CUMULUS_CONGESTUS, wind_shear_per_s=0.004)`.
 
     Fields
     ---
@@ -192,18 +192,18 @@ class CloudConditions:
 ##
 
 ## these differ in how stable the air is; the values are chosen to look typical, not taken from soundings
-SMALL_PUFFS: CloudConditions = CloudConditions(theta_gradient_k_per_m=6.5e-3)  # cumulus humilis
-MEDIUM_PUFFS: CloudConditions = CloudConditions(theta_gradient_k_per_m=4.5e-3)  # cumulus mediocris
-## towers pump up so much water that they need drier air around them, or they soon cover the whole sky
-TOWERS: CloudConditions = CloudConditions(  # cumulus congestus
+CUMULUS_HUMILIS: CloudConditions = CloudConditions(theta_gradient_k_per_m=6.5e-3)  # small, low puffs
+CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(theta_gradient_k_per_m=4.5e-3)  # medium puffs
+## these clouds pump up so much water that they need drier air around them, or they soon cover the whole sky
+CUMULUS_CONGESTUS: CloudConditions = CloudConditions(  # towers
     theta_gradient_k_per_m=3.0e-3,
     humidity=0.6,
 )
 
 CLOUD_TYPES: dict[str, CloudConditions] = {
-    "small_puffs": SMALL_PUFFS,
-    "medium_puffs": MEDIUM_PUFFS,
-    "towers": TOWERS,
+    "cumulus_humilis": CUMULUS_HUMILIS,
+    "cumulus_mediocris": CUMULUS_MEDIOCRIS,
+    "cumulus_congestus": CUMULUS_CONGESTUS,
 }
 
 ## } MODULE
