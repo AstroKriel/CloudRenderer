@@ -137,7 +137,7 @@ class CloudConditions:
         radius_m=550.0,
         excess_potential_temperature_k=0.8,
         excess_water_kg_per_kg=1.2e-3,
-        unevenness=0.4,
+        perturbation_fraction=0.4,
     )
 
     def __post_init__(

@@ -36,7 +36,7 @@ class Bubble:
     - `excess_potential_temperature_k`, `excess_water_kg_per_kg`:
         How much warmer and moister the centre is, in K and in kg per kg of air.
 
-    - `unevenness`:
+    - `perturbation_fraction`:
         The size of random changes from cell to cell, as a fraction of the extra warmth and moisture. Without any, the bubble stays perfectly regular as it rises, which no real cloud is.
     """
 
@@ -44,7 +44,7 @@ class Bubble:
     radius_m: float
     excess_potential_temperature_k: float
     excess_water_kg_per_kg: float
-    unevenness: float = 0.0
+    perturbation_fraction: float = 0.0
 
     def __post_init__(
         self,
@@ -65,8 +65,8 @@ class Bubble:
             allow_zero=False,
         )
         validate_types.ensure_finite_scalar(
-            param=self.unevenness,
-            param_name="unevenness",
+            param=self.perturbation_fraction,
+            param_name="perturbation_fraction",
             require_positive=True,
             allow_zero=True,
         )
@@ -96,9 +96,9 @@ def generate_bubble_in_still_air(
     )
     ## 1 at the centre, falling smoothly to 0 at the edge
     weights = numpy.cos(0.5 * numpy.pi * numpy.minimum(distances / bubble.radius_m, 1.0))**2
-    if bubble.unevenness > 0.0:
+    if bubble.perturbation_fraction > 0.0:
         random_generator = numpy.random.default_rng(seed)
-        weights *= 1.0 + bubble.unevenness * random_generator.normal(size=num_cells)
+        weights *= 1.0 + bubble.perturbation_fraction * random_generator.normal(size=num_cells)
     return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=numpy.zeros(num_cells),
