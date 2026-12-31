@@ -205,7 +205,7 @@ def compute_forest_value(
     parallel=True,
     error_model="numpy",
 )
-def _sample_land(
+def _sample_landscape(
     x_values: NDArray[numpy.float64],
     y_values: NDArray[numpy.float64],
     hill_width_m: float,
@@ -422,7 +422,7 @@ def generate_landscape_surface(
     first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
     num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
     first_x = first_sample * spacing_m - passed_distance_m
-    heights_m, forest_values = _sample_land(
+    heights_m, forest_values = _sample_landscape(
         spacing_m * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
         numpy.arange(lower_y_m, upper_y_m + spacing_m, spacing_m),
         landscape.hill_width_m,
