@@ -21,6 +21,7 @@ from cloud_renderer import (
     condense_water,
     drive_air,
     drop_ice,
+    drop_rain,
     make_atmospheres,
     remove_divergence,
     shift_layers,
@@ -176,6 +177,13 @@ def _take_euler_step(
         atmosphere=atmosphere,
         density_profile=density_profile,
     )
+    raining_rates = drop_rain.compute_raining_rates(
+        liquid_theta_k=flow_fields.liquid_theta_k,
+        total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
+        cloud_water_kg_per_kg=cloud_water_kg_per_kg,
+        atmosphere=atmosphere,
+        density_profile=density_profile,
+    )
     return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=combine_grids.apply_rates(
@@ -196,12 +204,12 @@ def _take_euler_step(
         ),
         liquid_theta_k=combine_grids.apply_rates(
             flow_fields.liquid_theta_k,
-            rates=scalar_rates[0] + falling_rates[0],
+            rates=scalar_rates[0] + falling_rates[0] + raining_rates[0],
             time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
             flow_fields.total_water_kg_per_kg,
-            rates=scalar_rates[1] + falling_rates[1],
+            rates=scalar_rates[1] + falling_rates[1] + raining_rates[1],
             time_step_s=time_step_s,
         ),
         time_s=flow_fields.time_s + time_step_s,
