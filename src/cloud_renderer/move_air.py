@@ -145,7 +145,7 @@ def _take_euler_step(
         layer_winds_m_per_s=layer_winds_m_per_s,
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-        liquid_theta_k=flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
@@ -153,7 +153,7 @@ def _take_euler_step(
         velocity_m_per_s=velocity_m_per_s,
         advecting_velocity_m_per_s=advecting_velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             atmosphere=atmosphere,
@@ -169,16 +169,16 @@ def _take_euler_step(
             face_velocities_z=advecting_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
             density_profile=density_profile,
-        ) for _values in (flow_fields.liquid_theta_k, flow_fields.total_water_kg_per_kg)
+        ) for _values in (flow_fields.liquid_potential_temperature_k, flow_fields.total_water_kg_per_kg)
     ]
     falling_rates = drop_ice.compute_falling_rates(
-        liquid_theta_k=flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
         density_profile=density_profile,
     )
     raining_rates = drop_rain.compute_raining_rates(
-        liquid_theta_k=flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
@@ -202,8 +202,8 @@ def _take_euler_step(
                 time_step_s=time_step_s,
             ),
         ),
-        liquid_theta_k=combine_grids.apply_rates(
-            flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=combine_grids.apply_rates(
+            flow_fields.liquid_potential_temperature_k,
             rates=scalar_rates[0] + falling_rates[0] + raining_rates[0],
             time_step_s=time_step_s,
         ),
@@ -273,7 +273,7 @@ def advance_air(
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     density_profile = generate_atmospheres.compute_density_profile(
-        atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_theta_k.dtype),
+        atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_potential_temperature_k.dtype),
     )
     layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
     shifted_initial_flow_fields, shifted_first_step_flow_fields = (
@@ -321,9 +321,9 @@ def advance_air(
                     second_step_flow_fields.velocity_m_per_s.z_faces,
                 ),
             ),
-            liquid_theta_k=combine_grids.average_grids(
-                shifted_initial_flow_fields.liquid_theta_k,
-                second_step_flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=combine_grids.average_grids(
+                shifted_initial_flow_fields.liquid_potential_temperature_k,
+                second_step_flow_fields.liquid_potential_temperature_k,
             ),
             total_water_kg_per_kg=combine_grids.average_grids(
                 shifted_initial_flow_fields.total_water_kg_per_kg,

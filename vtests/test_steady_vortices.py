@@ -75,7 +75,7 @@ class TestSteadyVortices:
                 y_faces=numpy.zeros(shape),
                 z_faces=z_faces[:, numpy.newaxis, :],
             ),
-            liquid_theta_k=numpy.full(shape, 300.0),
+            liquid_potential_temperature_k=numpy.full(shape, 300.0),
             total_water_kg_per_kg=numpy.zeros(shape),
             sim_time_s=0.0,
         )

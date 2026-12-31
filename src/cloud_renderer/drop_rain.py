@@ -70,7 +70,7 @@ def compute_evaporation_rate(
     error_model="numpy",
 )
 def _compute_column_raining_rates(
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
@@ -79,7 +79,7 @@ def _compute_column_raining_rates(
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
     num_cells_x, num_cells_y, num_cells_z = cloud_water_kg_per_kg.shape
-    theta_rates = numpy.zeros_like(liquid_theta_k)
+    theta_rates = numpy.zeros_like(liquid_potential_temperature_k)
     water_rates = numpy.zeros_like(cloud_water_kg_per_kg)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
@@ -92,7 +92,7 @@ def _compute_column_raining_rates(
                 layer_mass = air_density * cell_width_z_m
                 rain_density = compute_rain_density(rain_flux, air_density, density_profile.cells_kg_per_m3[0])
                 temperature_k = condense_water.compute_temperature(
-                    liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
                 )
                 if cloud_water > 0.0:
@@ -121,20 +121,20 @@ def _compute_column_raining_rates(
 
 def compute_raining_rates(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
     density_profile: DensityProfile,
 ) -> tuple[AirArray, AirArray]:
     """
-    Compute how fast rain changes `liquid_theta_k` and the total water of each cell.
+    Compute how fast rain changes `liquid_potential_temperature_k` and the total water of each cell.
 
     Rain starts where cloud is thick, sweeps up more cloud on its way down, and partly evaporates in the dry air below. It is taken to reach the ground at once, rather than after the few minutes that it needs, so it is not stored. Snow and hail are treated like rain, and melting is left out.
     """
-    number_type = liquid_theta_k.dtype
+    number_type = liquid_potential_temperature_k.dtype
     return _compute_column_raining_rates(
-        liquid_theta_k,
+        liquid_potential_temperature_k,
         total_water_kg_per_kg,
         cloud_water_kg_per_kg,
         atmosphere.exner.astype(number_type),

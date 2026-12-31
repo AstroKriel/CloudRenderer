@@ -76,10 +76,10 @@ def estimate_cloud_top(
     lump_theta_k = potential_temperature_k[numpy.newaxis, numpy.newaxis, :]
     lump_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
     buoyancy = condense_water.compute_buoyancy(
-        liquid_theta_k=lump_theta_k,
+        liquid_potential_temperature_k=lump_theta_k,
         total_water_kg_per_kg=lump_water_kg_per_kg,
         cloud_water_kg_per_kg=condense_water.compute_cloud_water(
-            liquid_theta_k=lump_theta_k,
+            liquid_potential_temperature_k=lump_theta_k,
             total_water_kg_per_kg=lump_water_kg_per_kg,
             atmosphere=atmosphere,
         ),

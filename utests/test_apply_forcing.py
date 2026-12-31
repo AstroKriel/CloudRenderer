@@ -79,7 +79,7 @@ class TestApplyForcing(unittest.TestCase):
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        potential_temperature_changes_k = heated_flow_fields.liquid_theta_k - flow_fields.liquid_theta_k
+        potential_temperature_changes_k = heated_flow_fields.liquid_potential_temperature_k - flow_fields.liquid_potential_temperature_k
         water_changes = heated_flow_fields.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
         added_heat = potential_temperature_changes_k[
             :,
@@ -96,7 +96,9 @@ class TestApplyForcing(unittest.TestCase):
     ) -> None:
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
-        warm_flow_fields = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
+        warm_flow_fields = dataclasses.replace(
+            flow_fields, liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k + 2.0
+        )
         forcing = dataclasses.replace(
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
@@ -109,15 +111,15 @@ class TestApplyForcing(unittest.TestCase):
             time_step_s=forcing.relaxation_time_s,
         )
         excess_before = numpy.mean(
-            warm_flow_fields.liquid_theta_k, axis=(0, 1)
+            warm_flow_fields.liquid_potential_temperature_k, axis=(0, 1)
         ) - atmosphere.potential_temperature_k
         excess_after = numpy.mean(
-            relaxed_flow_fields.liquid_theta_k, axis=(0, 1)
+            relaxed_flow_fields.liquid_potential_temperature_k, axis=(0, 1)
         ) - atmosphere.potential_temperature_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
-            numpy.ptp(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)),
-            numpy.ptp(warm_flow_fields.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(relaxed_flow_fields.liquid_potential_temperature_k, axis=(0, 1)),
+            numpy.ptp(warm_flow_fields.liquid_potential_temperature_k, axis=(0, 1)),
             atol=1e-9,
         )
 
@@ -138,7 +140,7 @@ class TestApplyForcing(unittest.TestCase):
                     forcing=active_forcing,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_theta_k=flow_fields.liquid_theta_k,
+                    liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
                     total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                     atmosphere=atmosphere,
                 )

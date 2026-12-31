@@ -103,8 +103,8 @@ def apply_forcing(
 ) -> FlowFields:
     """Heat, moisten, and relax the air for one step; `atmosphere` is the weather that it relaxes towards."""
     fraction = -float(numpy.expm1(-time_step_s / forcing.relaxation_time_s))
-    liquid_theta_k = _relax_layer_averages(
-        values=flow_fields.liquid_theta_k,
+    liquid_potential_temperature_k = _relax_layer_averages(
+        values=flow_fields.liquid_potential_temperature_k,
         target_averages=atmosphere.potential_temperature_k,
         fraction=fraction,
     )
@@ -116,7 +116,7 @@ def apply_forcing(
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
     heat_per_potential_temperature = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
-    liquid_theta_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (
+    liquid_potential_temperature_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (
         layer_mass * heat_per_potential_temperature
     )
     total_water_kg_per_kg[:, :, 0] += time_step_s * forcing.ground_evaporation_w_per_m2 / (
@@ -137,7 +137,7 @@ def apply_forcing(
             ),
             z_faces=flow_fields.velocity_m_per_s.z_faces,
         ),
-        liquid_theta_k=liquid_theta_k,
+        liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         sim_time_s=flow_fields.sim_time_s,
     )

@@ -42,7 +42,8 @@ def compute_rates(
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, cloud_index] = cloud_water_kg_per_kg
     theta_rates, water_rates = drop_ice.compute_falling_rates(
-        liquid_theta_k=atmosphere.potential_temperature_k[numpy.newaxis, numpy.newaxis, :].copy(),
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
+                                                                          numpy.newaxis, :].copy(),
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
         density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),

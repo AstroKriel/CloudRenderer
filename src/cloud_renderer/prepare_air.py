@@ -263,7 +263,7 @@ def generate_bubble_in_wind(
             cell_widths_m=atmosphere.domain.cell_widths_m,
             density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
         ),
-        liquid_theta_k=flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         sim_time_s=flow_fields.sim_time_s,
     ).convert_to(AIR_NUMBER_TYPE)
@@ -331,7 +331,7 @@ def generate_uneven_air(
             y_faces=numpy.zeros(num_cells),
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
-        liquid_theta_k=atmosphere.potential_temperature_k + potential_temperature_changes_k,
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k + potential_temperature_changes_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         sim_time_s=0.0,
     ).convert_to(AIR_NUMBER_TYPE)

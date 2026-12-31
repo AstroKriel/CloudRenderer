@@ -186,7 +186,9 @@ def shift_air(
             y_faces=shift_layers(flow_fields.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
             z_faces=shift_layers(flow_fields.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
-        liquid_theta_k=shift_layers(flow_fields.liquid_theta_k, distances_in_cells=layer_distances),
+        liquid_potential_temperature_k=shift_layers(
+            flow_fields.liquid_potential_temperature_k, distances_in_cells=layer_distances
+        ),
         total_water_kg_per_kg=shift_layers(
             flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
         ),

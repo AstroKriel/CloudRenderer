@@ -60,7 +60,7 @@ def grow_and_save_cloud(
             end_time_s=60.0 * minute,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )

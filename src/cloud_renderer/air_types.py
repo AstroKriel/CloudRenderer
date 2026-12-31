@@ -79,7 +79,7 @@ class FlowFields:
 
     Fields
     ---
-    - `liquid_theta_k`:
+    - `liquid_potential_temperature_k`:
         The temperature, in K, that the air would have if it were brought to a pressure of 1000 hPa and all its cloud were evaporated. Moving up or down and condensing water both leave it alone.
 
     - `total_water_kg_per_kg`:
@@ -90,7 +90,7 @@ class FlowFields:
     """
 
     velocity_m_per_s: Velocity
-    liquid_theta_k: AirArray
+    liquid_potential_temperature_k: AirArray
     total_water_kg_per_kg: AirArray
     sim_time_s: float
 
@@ -105,7 +105,7 @@ class FlowFields:
                 y_faces=self.velocity_m_per_s.y_faces.astype(number_type),
                 z_faces=self.velocity_m_per_s.z_faces.astype(number_type),
             ),
-            liquid_theta_k=self.liquid_theta_k.astype(number_type),
+            liquid_potential_temperature_k=self.liquid_potential_temperature_k.astype(number_type),
             total_water_kg_per_kg=self.total_water_kg_per_kg.astype(number_type),
             sim_time_s=self.sim_time_s,
         )

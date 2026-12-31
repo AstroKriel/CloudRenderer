@@ -180,7 +180,7 @@ class TestMoveAir(unittest.TestCase):
                 y_faces=numpy.zeros(num_cells),
                 z_faces=numpy.zeros((8, 1, 17)),
             ),
-            liquid_theta_k=atmosphere.potential_temperature_k + warm_wave,
+            liquid_potential_temperature_k=atmosphere.potential_temperature_k + warm_wave,
             total_water_kg_per_kg=numpy.zeros(num_cells),
             sim_time_s=0.0,
         )
@@ -210,8 +210,8 @@ class TestMoveAir(unittest.TestCase):
                 numpy.sum(densities_kg_per_m3 * initial_flow_fields.total_water_kg_per_kg)
             )
             heat_ratio = float(
-                numpy.sum(densities_kg_per_m3 * final_flow_fields.liquid_theta_k) /
-                numpy.sum(densities_kg_per_m3 * initial_flow_fields.liquid_theta_k)
+                numpy.sum(densities_kg_per_m3 * final_flow_fields.liquid_potential_temperature_k) /
+                numpy.sum(densities_kg_per_m3 * initial_flow_fields.liquid_potential_temperature_k)
             )
             self.assertAlmostEqual(water_ratio, 1.0, places=12)
             self.assertAlmostEqual(heat_ratio, 1.0, places=12)
@@ -237,7 +237,7 @@ class TestMoveAir(unittest.TestCase):
                     flow_fields.velocity_m_per_s.x_faces,
                     flow_fields.velocity_m_per_s.y_faces,
                     flow_fields.velocity_m_per_s.z_faces,
-                    flow_fields.liquid_theta_k,
+                    flow_fields.liquid_potential_temperature_k,
                     flow_fields.total_water_kg_per_kg,
             ]:
                 self.assertEqual(values.dtype, numpy.float32)
@@ -248,8 +248,8 @@ class TestMoveAir(unittest.TestCase):
             atol=5e-3,
         )
         numpy.testing.assert_allclose(
-            rounded_flow_fields.liquid_theta_k,
-            precise_flow_fields.liquid_theta_k,
+            rounded_flow_fields.liquid_potential_temperature_k,
+            precise_flow_fields.liquid_potential_temperature_k,
             atol=1e-3,
         )
 
@@ -264,7 +264,7 @@ class TestMoveAir(unittest.TestCase):
                 y_faces=still_faces,
                 z_faces=numpy.full((2, 2, 3), -8.0),
             ),
-            liquid_theta_k=still_faces,
+            liquid_potential_temperature_k=still_faces,
             total_water_kg_per_kg=still_faces,
             sim_time_s=0.0,
         )

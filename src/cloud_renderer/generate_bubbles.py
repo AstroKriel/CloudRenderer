@@ -105,7 +105,7 @@ def generate_bubble_in_still_air(
             y_faces=numpy.zeros(num_cells),
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
-        liquid_theta_k=atmosphere.potential_temperature_k + bubble.extra_theta_k * weights,
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k + bubble.extra_theta_k * weights,
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg + bubble.extra_water_kg_per_kg * weights,
         sim_time_s=0.0,
     )

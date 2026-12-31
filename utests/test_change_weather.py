@@ -178,7 +178,7 @@ class TestChangingWeather(unittest.TestCase):
             condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
-        start_unevenness_k = flow_fields.liquid_theta_k - start_atmosphere.potential_temperature_k
+        start_unevenness_k = flow_fields.liquid_potential_temperature_k - start_atmosphere.potential_temperature_k
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
@@ -191,11 +191,11 @@ class TestChangingWeather(unittest.TestCase):
         )
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
-            flow_fields.liquid_theta_k - end_atmosphere.potential_temperature_k,
+            flow_fields.liquid_potential_temperature_k - end_atmosphere.potential_temperature_k,
             start_unevenness_k,
             atol=1e-3,
         )
-        self.assertEqual(flow_fields.liquid_theta_k.dtype, numpy.float32)
+        self.assertEqual(flow_fields.liquid_potential_temperature_k.dtype, numpy.float32)
         self.assertEqual(flow_fields.total_water_kg_per_kg.dtype, numpy.float32)
 
     def test_new_request_starts_from_where_the_weather_is(

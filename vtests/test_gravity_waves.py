@@ -113,7 +113,8 @@ class TestGravityWaves:
                 y_faces=numpy.zeros(shape),
                 z_faces=speed_scale * z_faces,
             ),
-            liquid_theta_k=numpy.broadcast_to(atmosphere.potential_temperature_k, shape).copy(),
+            liquid_potential_temperature_k=numpy.broadcast_to(atmosphere.potential_temperature_k,
+                                                              shape).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
             sim_time_s=0.0,
         )

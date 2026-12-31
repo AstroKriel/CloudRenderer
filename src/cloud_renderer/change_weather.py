@@ -223,7 +223,7 @@ def adjust_air_to_weather(
     The relaxation alone would lag behind by its relaxation time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
     """
     old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
-    number_type = flow_fields.liquid_theta_k.dtype
+    number_type = flow_fields.liquid_potential_temperature_k.dtype
     water_factors = numpy.divide(
         new_atmosphere.total_water_kg_per_kg,
         old_atmosphere.total_water_kg_per_kg,
@@ -239,7 +239,8 @@ def adjust_air_to_weather(
             y_faces=flow_fields.velocity_m_per_s.y_faces,
             z_faces=flow_fields.velocity_m_per_s.z_faces,
         ),
-        liquid_theta_k=flow_fields.liquid_theta_k + potential_temperature_shifts_k.astype(number_type),
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k +
+        potential_temperature_shifts_k.astype(number_type),
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg * water_factors.astype(number_type),
     )
 

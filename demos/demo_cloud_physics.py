@@ -78,14 +78,14 @@ def main() -> None:
         end_time_s=60.0 * NUM_MINUTES,
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-        liquid_theta_k=flow_fields.liquid_theta_k,
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
     ## the slice through the middle
     index_y = DOMAIN.num_cells[1] // 2
     temperatures_k = numpy.vectorize(condense_water.compute_temperature)(
-        flow_fields.liquid_theta_k[:, index_y] * atmosphere.exner,
+        flow_fields.liquid_potential_temperature_k[:, index_y] * atmosphere.exner,
         cloud_water_kg_per_kg[:, index_y],
     )
     relative_temperatures_k = temperatures_k - atmosphere.potential_temperature_k * atmosphere.exner

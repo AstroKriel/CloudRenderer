@@ -140,18 +140,18 @@ def compute_temperature(
     error_model="numpy",
 )
 def _compute_cell_cloud_water(
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     exner: AirArray,
     pressure_pa: AirArray,
 ) -> AirArray:
-    num_cells_x, num_cells_y, num_cells_z = liquid_theta_k.shape
-    cloud_water_kg_per_kg = numpy.empty_like(liquid_theta_k)
+    num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
+    cloud_water_kg_per_kg = numpy.empty_like(liquid_potential_temperature_k)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 cloud_water_kg_per_kg[index_x, index_y, index_z] = compute_condensed_water(
-                    liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
                     total_water_kg_per_kg[index_x, index_y, index_z],
                     pressure_pa[index_z],
                 )
@@ -163,21 +163,21 @@ def _compute_cell_cloud_water(
     error_model="numpy",
 )
 def _compute_cell_buoyancy(
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
     virtual_theta_k: AirArray,
 ) -> AirArray:
-    num_cells_x, num_cells_y, num_cells_z = liquid_theta_k.shape
-    buoyancy = numpy.empty_like(liquid_theta_k)
+    num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
+    buoyancy = numpy.empty_like(liquid_potential_temperature_k)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
                 vapour = total_water_kg_per_kg[index_x, index_y, index_z] - cloud_water
                 potential_temperature_k = compute_temperature(
-                    liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
                 ) / exner[index_z]
                 virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
@@ -194,22 +194,22 @@ def _compute_cell_buoyancy(
 
 def compute_cloud_water(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
 ) -> AirArray:
     """Compute the water in each cell that is cloud, as droplets or as ice, in kg per kg of air."""
     return _compute_cell_cloud_water(
-        liquid_theta_k=liquid_theta_k,
+        liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_theta_k.dtype),
-        pressure_pa=atmosphere.pressure_pa.astype(liquid_theta_k.dtype),
+        exner=atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
+        pressure_pa=atmosphere.pressure_pa.astype(liquid_potential_temperature_k.dtype),
     )
 
 
 def compute_buoyancy(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
@@ -220,11 +220,11 @@ def compute_buoyancy(
     Three things count: warm air is light, vapour is lighter than air, and droplets and ice are dead weight.
     """
     return _compute_cell_buoyancy(
-        liquid_theta_k=liquid_theta_k,
+        liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_theta_k.dtype),
-        virtual_theta_k=atmosphere.virtual_theta_k.astype(liquid_theta_k.dtype),
+        exner=atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
+        virtual_theta_k=atmosphere.virtual_theta_k.astype(liquid_potential_temperature_k.dtype),
     )
 
 

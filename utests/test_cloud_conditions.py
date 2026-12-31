@@ -56,7 +56,7 @@ def compute_cloud_top(
             end_time_s=float(end_time_s),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
@@ -86,7 +86,8 @@ class TestCloudConditions(unittest.TestCase):
                     domain=DOMAIN,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_theta_k=atmosphere.potential_temperature_k[numpy.newaxis, numpy.newaxis, :],
+                    liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
+                                                                                      numpy.newaxis, :],
                     total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
                     atmosphere=atmosphere,
                 )
@@ -122,7 +123,7 @@ class TestCloudConditions(unittest.TestCase):
                 atmosphere=atmosphere,
             )
             is_cloudy = condense_water.compute_cloud_water(
-                liquid_theta_k=flow_fields.liquid_theta_k,
+                liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
                 total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
             ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
