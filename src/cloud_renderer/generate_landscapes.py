@@ -34,7 +34,7 @@ OCTAVE_FREQUENCY: float = 2.03
 OCTAVE_HEIGHT: float = 0.45
 ## how many heights are worked out across the narrowest side of the landscape
 NUM_SAMPLES_ACROSS: int = 640
-## how far down the block of landscape goes, as a fraction of its narrowest side
+## how far down the block of ground goes, as a fraction of its narrowest side
 BLOCK_DEPTH_FRACTION: float = 0.08
 
 GRASS_COLOR: Vector = (0.10, 0.20, 0.05)
@@ -227,7 +227,7 @@ def _sample_landscape(
 def find_forest_edge(
     landscape: Landscape,
 ) -> float:
-    """Find the forest value that `forest_fraction` of a large piece of landscape is above."""
+    """Find the forest value that `forest_fraction` of a large landscape is above."""
     positions = numpy.random.default_rng(0).uniform(
         -200.0, 200.0, size=(20_000, 2)
     ) * landscape.forest_width_m
@@ -312,7 +312,7 @@ def _compute_landscape_distance(
     depth: float,
     height_factor: float,
 ) -> float:
-    """A block of landscape with flat sides, where water fills everything below height 0."""
+    """A block of ground with flat sides, where water fills everything below height 0."""
     surface_height = max(interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m), 0.0)
     return max(
         height_factor * (z - surface_height),
@@ -403,7 +403,7 @@ def generate_landscape_surface(
     passed_distance_m: float = 0.0,
 ) -> Surface:
     """
-    Generate the block of landscape that fits below `box`, with the water at height 0.
+    Generate the landscape as a block of ground that fits below `box`, with the water at height 0.
 
     The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance_m`, in m, they have moved that much further towards -x.
     """
@@ -418,7 +418,7 @@ def generate_landscape_surface(
         )
     narrowest_width = 2.0 * min(half_width_x_m, half_width_y_m)
     spacing_m = narrowest_width / NUM_SAMPLES_ACROSS
-    ## work out the heights at the same places on the landscape however far it has moved, or else its details would shimmer
+    ## work out the heights at the same places in the landscape however far it has moved, or else its details would shimmer
     first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
     num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
     first_x = first_sample * spacing_m - passed_distance_m

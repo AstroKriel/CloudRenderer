@@ -159,11 +159,11 @@ Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The
 uv run cloud_renderer view-rolling-scene --cloud-type cumulus_mediocris
 ```
 
-Here the landscape and the clouds roll past together, and the landscape never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new landscape, so they fit the landscape better near the end where they leave.
+Here the landscape and the clouds roll past together, and the landscape never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow a change in the landscape, so they fit it better near the end where they leave.
 
 About 10 minutes out of sight is enough, and the command warns when it is less. `ROLLING_DOMAIN` in `commands/view_rolling_scene.py` sets the region in view, the length of the ghost zone and the speed.
 
-Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
+Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandscapeHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
 
 ### Changing the picture
 

@@ -71,14 +71,14 @@ def _create_light_source(
 @dataclass(frozen=True)
 class LandscapeScene:
     """
-    Clouds above a piece of landscape, which catches their shadows.
+    Clouds above a landscape, which catches their shadows.
 
     The clouds dim the light on the ground, but light that the ground sends back up is still the same everywhere (`Lighting.ground_color`).
 
     Fields
     ---
     - `landscape_surface`:
-        See `generate_landscapes.make_land`.
+        See `generate_landscapes.generate_landscape_surface`.
     """
 
     marched_cloud_scene: MarchedCloudScene

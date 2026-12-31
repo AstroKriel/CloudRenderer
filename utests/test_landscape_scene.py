@@ -133,7 +133,7 @@ class TestLandscapeScene(unittest.TestCase):
             rtol=1e-2,
         )
 
-    def test_land_hides_clouds_behind_it(
+    def test_landscape_hides_clouds_behind_it(
         self,
     ) -> None:
         marched_cloud_scene = create_half_cloudy_scene(
@@ -218,7 +218,7 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
         numpy.testing.assert_array_equal(heights_m[0], heights_m[1])
         self.assertGreater(float(numpy.max(numpy.abs(heights_m[0] - heights_m[2]))), 10.0)
 
-    def test_land_moves_without_changing(
+    def test_landscape_moves_without_changing(
         self,
     ) -> None:
         """When the landscape has moved by some distance, each hill is that much further towards -x, and just as high."""

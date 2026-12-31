@@ -286,7 +286,7 @@ def _compute_reference_rates(
     landscape: Landscape,
     light_direction: Vector,
 ) -> tuple[float, float]:
-    """Average the heat and the vapour over a piece of landscape that is much larger than any region."""
+    """Average the heat and the vapour over a landscape that is much larger than any region."""
     positions = numpy.random.default_rng(0).uniform(
         -0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
         0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
@@ -316,7 +316,7 @@ def _compute_landscape_positions(
     sim_time_s: float,
 ) -> FloatArray:
     """
-    Compute which place on the landscape is below each column of cells along x.
+    Compute which place in the landscape is below each column of cells along x.
 
     In a rolling scene, a column that leaves the view goes on to the landscape that comes into view next. So it has all of the ghost zone to get used to that landscape before it can be seen.
     """
@@ -345,7 +345,7 @@ def generate_heat_from_landscape(
     """
     Generate the heat and the vapour that rise from the landscape below each cell; the rest of `drive` stays the same.
 
-    Averaged over a very large piece of landscape, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
+    Averaged over a very large landscape, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
     landscape_positions = _compute_landscape_positions(
         landscape_heating=landscape_heating,
