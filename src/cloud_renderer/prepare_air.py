@@ -242,7 +242,7 @@ def make_bubble_in_wind(
     seed: int = 0,
 ) -> FlowFields:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
-    flow_fields = start_bubbles.make_bubble_in_still_air(
+    flow_fields = start_bubbles.generate_bubble_in_still_air(
         cloud_conditions.bubble,
         atmosphere=atmosphere,
         seed=seed,

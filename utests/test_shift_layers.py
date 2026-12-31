@@ -40,7 +40,7 @@ def start_windy_bubble(
             num_cells=(20, 1, 24),
         ),
     )
-    flow_fields = start_bubbles.make_bubble_in_still_air(
+    flow_fields = start_bubbles.generate_bubble_in_still_air(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,

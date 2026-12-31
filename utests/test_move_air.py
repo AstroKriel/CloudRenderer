@@ -69,7 +69,7 @@ def grow_small_bubble(
             num_cells=(20, num_cells_y, 24),
         ),
     )
-    initial_flow_fields = start_bubbles.make_bubble_in_still_air(
+    initial_flow_fields = start_bubbles.generate_bubble_in_still_air(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
@@ -136,7 +136,7 @@ class TestMoveAir(unittest.TestCase):
                 num_cells=(8, 8, 24),
             ),
         )
-        flow_fields = start_bubbles.make_bubble_in_still_air(
+        flow_fields = start_bubbles.generate_bubble_in_still_air(
             start_bubbles.Bubble(
                 center_height_m=500.0,
                 radius_m=450.0,
