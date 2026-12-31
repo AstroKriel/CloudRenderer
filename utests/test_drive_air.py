@@ -65,13 +65,13 @@ class TestDriveAir(unittest.TestCase):
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
-        drive = dataclasses.replace(
+        forcing = dataclasses.replace(
             prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
             flow_fields,
-            drive=drive,
+            forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
@@ -87,8 +87,8 @@ class TestDriveAir(unittest.TestCase):
             0,
         ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
         added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
-        numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating_w_per_m2, rtol=1e-6)
-        numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(added_heat, 10.0 * forcing.ground_heating_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(theta_changes_k[:, :, 1:], 0.0, atol=1e-9)
 
     def test_pull_moves_layer_means_and_keeps_differences(
@@ -97,16 +97,16 @@ class TestDriveAir(unittest.TestCase):
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
-        drive = dataclasses.replace(
+        forcing = dataclasses.replace(
             prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
         pulled_state = drive_air.apply_drive(
             warm_state,
-            drive=drive,
+            forcing=forcing,
             atmosphere=atmosphere,
-            time_step_s=drive.recovery_time_s,
+            time_step_s=forcing.recovery_time_s,
         )
         excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
@@ -121,9 +121,9 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        forcing = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
-        for active_drive in (None, drive):
+        for active_forcing in (None, forcing):
             flow_fields = generate_uneven_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
@@ -131,7 +131,7 @@ class TestDriveAir(unittest.TestCase):
                     flow_fields,
                     atmosphere=atmosphere,
                     end_time_s=float(end_time_s),
-                    drive=active_drive,
+                    forcing=active_forcing,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
                     liquid_theta_k=flow_fields.liquid_theta_k,

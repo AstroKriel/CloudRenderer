@@ -27,7 +27,7 @@ from cloud_renderer import (
     shift_layers,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.drive_air import Drive
+from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 from cloud_renderer.grid_types import AirArray
 
@@ -341,9 +341,9 @@ def advance_until(
     *,
     atmosphere: Atmosphere,
     end_time_s: float,
-    drive: Drive | None = None,
+    forcing: Forcing | None = None,
 ) -> FlowFields:
-    """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
+    """Take as many steps as it takes to land on `end_time_s`; without a `forcing`, nothing feeds the air."""
     while flow_fields.sim_time_s < end_time_s:
         time_step_s = compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m)
         remaining_time_s = end_time_s - flow_fields.sim_time_s
@@ -355,10 +355,10 @@ def advance_until(
             atmosphere=atmosphere,
             time_step_s=time_step_s,
         )
-        if drive is not None:
+        if forcing is not None:
             flow_fields = drive_air.apply_drive(
                 flow_fields,
-                drive=drive,
+                forcing=forcing,
                 atmosphere=atmosphere,
                 time_step_s=time_step_s,
             )

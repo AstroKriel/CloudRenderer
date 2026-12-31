@@ -86,7 +86,7 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 
 def render_pictures_over_time() -> list[FloatArray]:
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
-    drive = prepare_air.create_drive(CLOUD_CONDITIONS, atmosphere=atmosphere)
+    forcing = prepare_air.create_drive(CLOUD_CONDITIONS, atmosphere=atmosphere)
     flow_fields = prepare_air.generate_uneven_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
@@ -96,8 +96,8 @@ def render_pictures_over_time() -> list[FloatArray]:
                 flow_fields,
                 atmosphere=atmosphere,
                 end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, frame_time_s),
-                drive=heat_ground.generate_heat_from_landscape(
-                    drive,
+                forcing=heat_ground.generate_heat_from_landscape(
+                    forcing,
                     landscape_heating=LANDSCAPE_HEATING,
                     domain=ROLLING_DOMAIN.air_domain,
                     sim_time_s=flow_fields.sim_time_s,

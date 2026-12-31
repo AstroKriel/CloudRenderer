@@ -24,7 +24,7 @@ from cloud_renderer import (
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
+from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
@@ -192,7 +192,7 @@ def generate_atmosphere(
 
 
 ##
-## === CONDITIONS TO WIND AND DRIVE
+## === CONDITIONS TO WIND AND FORCING
 ##
 
 
@@ -217,9 +217,9 @@ def create_drive(
     cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
-) -> Drive:
-    """Collect what keeps clouds coming, for `move_air.advance_until`."""
-    return Drive(
+) -> Forcing:
+    """Collect what heats, moistens, and relaxes the air, for `move_air.advance_until`."""
+    return Forcing(
         ground_heating_w_per_m2=cloud_conditions.ground_heating_w_per_m2,
         ground_evaporation_w_per_m2=cloud_conditions.ground_evaporation_w_per_m2,
         recovery_time_s=cloud_conditions.recovery_time_s,

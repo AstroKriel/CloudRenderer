@@ -26,11 +26,11 @@ from cloud_renderer.grid_types import AirArray
 
 
 @dataclass(frozen=True)
-class Drive:
+class Forcing:
     """
-    What keeps the air going: warmth and moisture from the ground, and a slow pull back to the weather it started with.
+    What acts on the air from outside: heat and moisture from the ground, and a slow relaxation back to the weather it started with.
 
-    Without the pull, the air would grow warmer and moister for as long as the ground feeds it. In nature, sinking air, heat lost to space, and fresh air from elsewhere prevent that. The pull stands in for all of them. It acts on the average of each layer, so it leaves the difference between a cloud and its surroundings alone.
+    Without the relaxation, the air would grow warmer and moister for as long as the ground feeds it. In nature, sinking air, heat lost to space, and fresh air from elsewhere prevent that. The relaxation stands in for all of them. It acts on the average of each layer, so it leaves the difference between a cloud and its surroundings alone.
 
     Fields
     ---
@@ -41,7 +41,7 @@ class Drive:
         How long the pull takes to undo most of a change (all but 1/e of it), in s.
 
     - `mean_wind_m_per_s`:
-        The average wind along x that the pull aims for in each layer of cells, in m/s.
+        The average wind along x that the relaxation aims for in each layer of cells, in m/s.
     """
 
     ground_heating_w_per_m2: FloatArray | float
@@ -70,7 +70,7 @@ class Drive:
 
 
 ##
-## === APPLYING THE DRIVE
+## === APPLYING THE FORCING
 ##
 
 
@@ -97,12 +97,12 @@ def _pull_layer_means(
 def apply_drive(
     flow_fields: FlowFields,
     *,
-    drive: Drive,
+    forcing: Forcing,
     atmosphere: Atmosphere,
     time_step_s: float,
 ) -> FlowFields:
     """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
-    fraction = -float(numpy.expm1(-time_step_s / drive.recovery_time_s))
+    fraction = -float(numpy.expm1(-time_step_s / forcing.recovery_time_s))
     liquid_theta_k = _pull_layer_means(
         values=flow_fields.liquid_theta_k,
         target_means=atmosphere.theta_k,
@@ -116,8 +116,8 @@ def apply_drive(
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
     heat_per_theta = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
-    liquid_theta_k[:, :, 0] += time_step_s * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
-    total_water_kg_per_kg[:, :, 0] += time_step_s * drive.ground_evaporation_w_per_m2 / (
+    liquid_theta_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
+    total_water_kg_per_kg[:, :, 0] += time_step_s * forcing.ground_evaporation_w_per_m2 / (
         layer_mass * condense_water.LATENT_HEAT_J_PER_KG
     )
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
@@ -125,7 +125,7 @@ def apply_drive(
         velocity_m_per_s=Velocity(
             x_faces=_pull_layer_means(
                 values=flow_fields.velocity_m_per_s.x_faces,
-                target_means=drive.mean_wind_m_per_s,
+                target_means=forcing.mean_wind_m_per_s,
                 fraction=fraction,
             ),
             y_faces=_pull_layer_means(

@@ -38,7 +38,7 @@ from cloud_renderer.change_weather import (
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
+from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 
@@ -208,13 +208,13 @@ def _create_drive(
     weather: Weather,
     simulation_settings: SimulationSettings,
     sim_time_s: float,
-) -> Drive:
+) -> Forcing:
     """Let the landscape of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
     if simulation_settings.landscape_heating is None:
-        return weather.drive
+        return weather.forcing
     else:
         return heat_ground.generate_heat_from_landscape(
-            weather.drive,
+            weather.forcing,
             landscape_heating=simulation_settings.landscape_heating,
             domain=simulation_settings.domain,
             sim_time_s=sim_time_s,
@@ -248,7 +248,7 @@ def _grow_forever(
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
-    drive = _create_drive(
+    forcing = _create_drive(
         weather=weather,
         simulation_settings=simulation_settings,
         sim_time_s=flow_fields.sim_time_s,
@@ -267,7 +267,7 @@ def _grow_forever(
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
         if has_moving_landscape or has_new_weather:
-            drive = _create_drive(
+            forcing = _create_drive(
                 weather=weather,
                 simulation_settings=simulation_settings,
                 sim_time_s=flow_fields.sim_time_s,
@@ -276,7 +276,7 @@ def _grow_forever(
             flow_fields,
             atmosphere=weather.atmosphere,
             end_time_s=flow_fields.sim_time_s + simulation_settings.played_frame_time_s,
-            drive=drive,
+            forcing=forcing,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_theta_k=flow_fields.liquid_theta_k,

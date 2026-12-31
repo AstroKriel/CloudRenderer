@@ -220,7 +220,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
-        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        forcing = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         rounded_state = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,
@@ -228,7 +228,7 @@ class TestMoveAir(unittest.TestCase):
         )
         driven_state = drive_air.apply_drive(
             rounded_state,
-            drive=drive,
+            forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=10.0,
         )

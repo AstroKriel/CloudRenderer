@@ -23,7 +23,7 @@ from hlidskjalf.vector_operators import Vector
 from cloud_renderer import generate_landscapes
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
+from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 
@@ -305,7 +305,7 @@ def _compute_reference_rates(
 
 
 ##
-## === RELATIVE RATES TO DRIVE
+## === RELATIVE RATES TO FORCING
 ##
 
 
@@ -336,16 +336,16 @@ def _compute_landscape_positions(
 
 
 def generate_heat_from_landscape(
-    drive: Drive,
+    forcing: Forcing,
     *,
     landscape_heating: LandscapeHeating,
     domain: Domain,
     sim_time_s: float = 0.0,
-) -> Drive:
+) -> Forcing:
     """
-    Generate the heat and the vapour that rise from the landscape below each cell; the rest of `drive` stays the same.
+    Generate the heat and the vapour that rise from the landscape below each cell; the rest of `forcing` stays the same.
 
-    Averaged over a very large landscape, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
+    Averaged over a very large landscape, they are what `forcing` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
     landscape_positions = _compute_landscape_positions(
         landscape_heating=landscape_heating,
@@ -373,9 +373,9 @@ def generate_heat_from_landscape(
     heating_factors = 1.0 + contrast * (relative_rates[0] / mean_heating - 1.0)
     evaporation_factors = 1.0 + contrast * (relative_rates[1] / mean_evaporation - 1.0)
     return dataclasses.replace(
-        drive,
-        ground_heating_w_per_m2=drive.ground_heating_w_per_m2 * heating_factors,
-        ground_evaporation_w_per_m2=drive.ground_evaporation_w_per_m2 * evaporation_factors,
+        forcing,
+        ground_heating_w_per_m2=forcing.ground_heating_w_per_m2 * heating_factors,
+        ground_evaporation_w_per_m2=forcing.ground_evaporation_w_per_m2 * evaporation_factors,
     )
 
 

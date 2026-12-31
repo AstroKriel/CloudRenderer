@@ -157,8 +157,8 @@ class TestBlendWeather(unittest.TestCase):
         )
         self.assertTrue(numpy.all(numpy.isfinite(blended_weather.atmosphere.total_water_kg_per_kg)))
         numpy.testing.assert_allclose(
-            blended_weather.drive.mean_wind_m_per_s,
-            0.5 * (dry_weather.drive.mean_wind_m_per_s + HUMILIS_WEATHER.drive.mean_wind_m_per_s),
+            blended_weather.forcing.mean_wind_m_per_s,
+            0.5 * (dry_weather.forcing.mean_wind_m_per_s + HUMILIS_WEATHER.forcing.mean_wind_m_per_s),
         )
 
 
