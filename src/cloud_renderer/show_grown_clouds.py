@@ -175,7 +175,7 @@ def generate_cloud(
     )
 
 
-def make_traced_scene(
+def create_traced_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
@@ -198,7 +198,7 @@ def make_marched_scene(
     cloud_appearance: CloudAppearance,
     box: Box | None = None,
 ) -> MarchedCloudScene:
-    """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `generate_cloud`."""
+    """Create a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `generate_cloud`."""
     return MarchedCloudScene(
         cloud=generate_cloud(
             cloud_water_kg_per_kg,
