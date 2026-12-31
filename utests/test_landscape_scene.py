@@ -45,7 +45,7 @@ OVERHEAD_LIGHT: Lighting = Lighting(
 )
 
 
-def make_half_cloudy_scene(
+def create_half_cloudy_scene(
     land_surface: Surface,
 ) -> LandscapeScene:
     """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
@@ -101,7 +101,7 @@ class TestLandscapeScene(unittest.TestCase):
                 radius=1500.0,
             ),
         )
-        scene = make_half_cloudy_scene(floor)
+        scene = create_half_cloudy_scene(floor)
         ## below the cloud, nothing is between the viewer and the ground
         sunny_color = look_down(
             scene,
@@ -136,7 +136,7 @@ class TestLandscapeScene(unittest.TestCase):
     def test_land_hides_clouds_behind_it(
         self,
     ) -> None:
-        marched_cloud_scene = make_half_cloudy_scene(
+        marched_cloud_scene = create_half_cloudy_scene(
             make_landscapes.generate_landscape_surface(Landscape(), box=BOX)
         ).marched_cloud_scene
         background_colors = numpy.array([[0.2, 0.3, 0.4]])
