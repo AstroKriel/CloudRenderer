@@ -220,7 +220,7 @@ def adjust_air_to_weather(
     """
     Change each layer of air as a whole, by as much as the weather changed. This stands in for air that blows in from elsewhere.
 
-    The relaxation alone would lag behind by its relaxation time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
+    The relaxation alone would lag behind by its relaxation time, and by different amounts for heat and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
     """
     old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
     number_type = flow_fields.liquid_potential_temperature_k.dtype

@@ -124,7 +124,7 @@ class TestBlendWeather(unittest.TestCase):
                     rtol=1e-6,
                 )
 
-    def test_humidity_stays_between_the_two(
+    def test_relative_humidity_stays_between_the_two(
         self,
     ) -> None:
         """Mixing the water instead of the humidity fails this: the air high up becomes cloudy on the way."""
@@ -144,7 +144,7 @@ class TestBlendWeather(unittest.TestCase):
         self.assertTrue(numpy.all(all_relative_humidities[1] < largest_relative_humidities + 0.005))
         self.assertTrue(numpy.all(all_relative_humidities[1] > smallest_relative_humidities - 0.005))
 
-    def test_high_layer_can_fade_in(
+    def test_cirrus_layer_can_fade_in(
         self,
     ) -> None:
         dry_weather = change_weather.generate_weather(

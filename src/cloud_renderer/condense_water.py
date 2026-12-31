@@ -188,7 +188,7 @@ def _compute_cell_buoyancy(
 
 
 ##
-## === CLOUD WATER AND LIFT
+## === CLOUD WATER AND BUOYANCY
 ##
 
 

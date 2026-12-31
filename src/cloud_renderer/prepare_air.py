@@ -23,7 +23,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.apply_forcing import Forcing
-from cloud_renderer.condition_types import CloudConditions, CirrusLayer
+from cloud_renderer.condition_types import CirrusLayer, CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
 
@@ -60,7 +60,7 @@ def _compute_stratosphere_potential_temperature(
     base_potential_temperature_k = mixed_potential_temperature_k + potential_temperature_gradient_k_per_m * (
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
-    ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
+    ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / potential temperature
     weight_k_per_m = generate_atmospheres.GRAVITY_M_PER_S2 / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     surface_exner = (cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA)**(
         generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
@@ -305,9 +305,9 @@ def generate_perturbed_air(
     seed: int = 0,
 ) -> FlowFields:
     """
-    Set the wind blowing, with no bubble; the mixed layer is only slightly uneven from cell to cell.
+    Set the wind blowing, with no bubble; the mixed layer only has small perturbations from cell to cell.
 
-    Heat from the ground needs some unevenness to grow from. Perfectly even air would warm evenly, and never rise. The cirrus layer starts with damper and drier patches, some of which are cloudy.
+    Air that is heated from the ground needs some perturbations to grow from. Perfectly even air would warm evenly, and never rise. The cirrus layer starts with damper and drier patches, some of which are cloudy.
     """
     num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)

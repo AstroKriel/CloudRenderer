@@ -16,7 +16,7 @@ import numpy
 ## local
 from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.cloud_types import Lighting
-from cloud_renderer.condition_types import CloudConditions, CirrusLayer
+from cloud_renderer.condition_types import CirrusLayer, CloudConditions
 from cloud_renderer.generate_bubbles import Bubble
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.generate_noise_clouds import CumulusShape

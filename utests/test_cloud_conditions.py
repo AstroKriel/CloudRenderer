@@ -101,7 +101,7 @@ class TestCloudConditions(unittest.TestCase):
             compute_cloud_top(condition_types.CUMULUS_HUMILIS) + 500.0,
         )
 
-    def test_high_layer_makes_ice_without_help_from_the_ground(
+    def test_cirrus_layer_makes_ice_without_help_from_the_ground(
         self,
     ) -> None:
         """At the start there is ice in the cirrus layer and nothing below it, and without the layer nothing at all."""
@@ -134,7 +134,7 @@ class TestCloudConditions(unittest.TestCase):
             ## it is patchy
             self.assertLess(float(numpy.mean(numpy.any(is_cloudy, axis=2))), 0.9)
 
-    def test_high_layer_leaves_the_wind_near_the_ground_alone(
+    def test_cirrus_layer_leaves_the_wind_near_the_ground_alone(
         self,
     ) -> None:
         atmosphere = prepare_air.generate_atmosphere(
@@ -148,7 +148,7 @@ class TestCloudConditions(unittest.TestCase):
         numpy.testing.assert_array_equal(forcing.average_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
         self.assertGreater(float(forcing.average_wind_m_per_s[-1]), 5.0)
 
-    def test_upside_down_high_layer_is_rejected(
+    def test_upside_down_cirrus_layer_is_rejected(
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
