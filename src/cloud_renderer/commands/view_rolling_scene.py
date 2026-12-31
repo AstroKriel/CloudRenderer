@@ -188,7 +188,7 @@ def view_rolling_scene(
             has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
-            show_rolling_scenes.make_rolling_scene(
+            show_rolling_scenes.create_rolling_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 rolling_domain=rolling_domain,
                 sim_time_s=0.0,
@@ -197,7 +197,7 @@ def view_rolling_scene(
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame: show_rolling_scenes.make_rolling_scene(
+            make_scene_fn=lambda _cloud_frame: show_rolling_scenes.create_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
                 rolling_domain=rolling_domain,
                 sim_time_s=_cloud_frame.sim_time_s,

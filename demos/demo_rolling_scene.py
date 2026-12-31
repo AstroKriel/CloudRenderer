@@ -109,7 +109,7 @@ def render_pictures_over_time() -> list[FloatArray]:
             atmosphere=atmosphere,
         )
         light = render_pictures.render_picture(
-            show_rolling_scenes.make_rolling_scene(
+            show_rolling_scenes.create_rolling_scene(
                 cloud_water_kg_per_kg.astype(numpy.float64),
                 rolling_domain=ROLLING_DOMAIN,
                 sim_time_s=flow_fields.sim_time_s,

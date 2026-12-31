@@ -167,7 +167,7 @@ class RollingSceneAppearance:
             )
 
 
-def make_rolling_scene(
+def create_rolling_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     rolling_domain: RollingDomain,
