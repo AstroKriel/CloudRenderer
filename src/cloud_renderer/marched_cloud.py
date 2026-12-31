@@ -193,7 +193,7 @@ def _compute_octave_phases(
     octave_factor = 1.0
     octave_weight = 1.0
     for octave_index in range(num_octaves):
-        octave_phases[octave_index] = octave_weight * compute_phases.compute_phase(
+        octave_phases[octave_index] = octave_weight * compute_phases.compute_phase_function(
             cos_light_angle,
             octave_factor * asymmetry,
         )

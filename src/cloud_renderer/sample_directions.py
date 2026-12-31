@@ -20,7 +20,7 @@ from hlidskjalf.vector_operators import Vector
 def _sample_cos_angle(
     asymmetry: float,
 ) -> float:
-    """Pick the cosine of a random turn, so that each angle comes up as often as `compute_phase` says."""
+    """Pick the cosine of a random turn, so that each angle comes up as often as `compute_phase_function` says."""
     random_number = numpy.random.random()
     scattering_is_even = abs(asymmetry) < 1e-3
     if scattering_is_even:

@@ -66,7 +66,7 @@ class TestMarchedCloudScene(unittest.TestCase):
             ray_directions=numpy.array([[1.0, 0.0, 0.0]]),
         )
         ## light is dimmed on the way in and again on the way out, so the integral of exp(-2 tau) remains
-        expected_color = 0.5 * (1.0 - math.exp(-4.0)) * compute_phases.compute_phase(-1.0, 0.3)
+        expected_color = 0.5 * (1.0 - math.exp(-4.0)) * compute_phases.compute_phase_function(-1.0, 0.3)
         numpy.testing.assert_allclose(ray_colors[0], expected_color, rtol=0.005)
 
     def test_clear_air_shows_background(
