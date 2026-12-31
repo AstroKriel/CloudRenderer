@@ -34,7 +34,7 @@ from saga import (
 
 ## local
 from cloud_renderer import (
-    make_noise_clouds,
+    generate_noise_clouds,
     marched_cloud,
     shine_light,
     traced_cloud,
@@ -144,8 +144,8 @@ def draw_frame(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    cloud = make_noise_clouds.generate_cumulus(
-        cumulus_shape=make_noise_clouds.CumulusShape(),
+    cloud = generate_noise_clouds.generate_cumulus(
+        cumulus_shape=generate_noise_clouds.CumulusShape(),
         cell_width_m=15.0,
         seed=3,
     )

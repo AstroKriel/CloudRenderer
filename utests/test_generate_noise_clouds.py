@@ -11,13 +11,13 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import make_noise_clouds, prepare_grids
+from cloud_renderer import generate_noise_clouds, prepare_grids
 
 ##
 ## === HELPERS
 ##
 
-CUMULUS_SHAPE: make_noise_clouds.CumulusShape = make_noise_clouds.CumulusShape()
+CUMULUS_SHAPE: generate_noise_clouds.CumulusShape = generate_noise_clouds.CumulusShape()
 
 ##
 ## === TEST SUITE
@@ -29,7 +29,7 @@ class TestNoiseClouds(unittest.TestCase):
     def test_base_is_flat_and_cloud_fits_in_box(
         self,
     ) -> None:
-        cloud = make_noise_clouds.generate_cumulus(
+        cloud = generate_noise_clouds.generate_cumulus(
             cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=60.0,
             seed=3,
@@ -45,17 +45,17 @@ class TestNoiseClouds(unittest.TestCase):
     def test_same_seed_makes_same_cloud(
         self,
     ) -> None:
-        cloud = make_noise_clouds.generate_cumulus(
+        cloud = generate_noise_clouds.generate_cumulus(
             cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=3,
         )
-        same_cloud = make_noise_clouds.generate_cumulus(
+        same_cloud = generate_noise_clouds.generate_cumulus(
             cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=3,
         )
-        other_cloud = make_noise_clouds.generate_cumulus(
+        other_cloud = generate_noise_clouds.generate_cumulus(
             cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=100.0,
             seed=4,
@@ -71,7 +71,7 @@ class TestNoiseClouds(unittest.TestCase):
     def test_jumps_never_cross_cloud(
         self,
     ) -> None:
-        cloud = make_noise_clouds.generate_cumulus(
+        cloud = generate_noise_clouds.generate_cumulus(
             cumulus_shape=CUMULUS_SHAPE,
             cell_width_m=60.0,
             seed=3,
