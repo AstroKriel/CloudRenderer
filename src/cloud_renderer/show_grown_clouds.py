@@ -191,7 +191,7 @@ def make_scene(
     )
 
 
-def make_quick_scene(
+def make_marched_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,

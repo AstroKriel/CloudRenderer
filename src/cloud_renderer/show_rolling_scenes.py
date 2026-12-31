@@ -188,7 +188,7 @@ def make_rolling_scene(
     )
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     return LandscapeScene(
-        marched_cloud_scene=show_grown_clouds.make_quick_scene(
+        marched_cloud_scene=show_grown_clouds.make_marched_scene(
             rolling_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=rolling_scene_appearance.cloud_appearance,
