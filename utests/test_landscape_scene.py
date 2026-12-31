@@ -19,12 +19,12 @@ from hlidskjalf.scenes.surfaces.surface_types import Surface
 ## local
 from cloud_renderer import (
     compute_phases,
-    make_landscapes,
+    generate_landscapes,
     prepare_grids,
 )
 from cloud_renderer.cloud_types import Cloud, Lighting
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.landscape_scene import AMBIENT_BRIGHTNESS, LandscapeScene
-from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.marched_cloud import MarchedCloudScene
 
 ##
@@ -137,7 +137,7 @@ class TestLandscapeScene(unittest.TestCase):
         self,
     ) -> None:
         marched_cloud_scene = create_half_cloudy_scene(
-            make_landscapes.generate_landscape_surface(Landscape(), box=BOX)
+            generate_landscapes.generate_landscape_surface(Landscape(), box=BOX)
         ).marched_cloud_scene
         background_colors = numpy.array([[0.2, 0.3, 0.4]])
         colors = marched_cloud_scene.draw_in_front(
@@ -191,7 +191,7 @@ class TestMakeLand(unittest.TestCase):
         self,
     ) -> None:
         """Between two points, the distance to the land cannot change by more than how far apart they are."""
-        land_surface = make_landscapes.generate_landscape_surface(Landscape(hill_width_m=600.0), box=BOX)
+        land_surface = generate_landscapes.generate_landscape_surface(Landscape(hill_width_m=600.0), box=BOX)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
         shifts = random_generator.normal(
@@ -209,8 +209,8 @@ class TestMakeLand(unittest.TestCase):
         self,
     ) -> None:
         heights_m = [
-            make_landscapes.generate_landscape_surface(Landscape(seed=_seed),
-                                                       box=BOX).signed_distance_params[0]
+            generate_landscapes.generate_landscape_surface(Landscape(seed=_seed),
+                                                           box=BOX).signed_distance_params[0]
             for _seed in (1, 1, 2)
         ]
         numpy.testing.assert_array_equal(heights_m[0], heights_m[1])
@@ -223,7 +223,7 @@ class TestMakeLand(unittest.TestCase):
         landscape = Landscape(hill_width_m=600.0)
         heights_m: list[list[float]] = []
         for passed_distance_m, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
-            land_surface = make_landscapes.generate_landscape_surface(
+            land_surface = generate_landscapes.generate_landscape_surface(
                 landscape,
                 box=BOX,
                 passed_distance_m=passed_distance_m,
@@ -231,7 +231,7 @@ class TestMakeLand(unittest.TestCase):
             samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
             heights_m.append(
                 [
-                    make_landscapes.interpolate_height(
+                    generate_landscapes.interpolate_height(
                         _x + shift_x, 40.0, samples, first_x, first_y, spacing_m
                     ) for _x in numpy.linspace(-600.0, 900.0, 50)
                 ],
@@ -245,7 +245,7 @@ class TestMakeLand(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "`hill_width_m`"):
             Landscape(hill_width_m=0.0)
         with self.assertRaisesRegex(ValueError, "`box` must be centred"):
-            make_landscapes.generate_landscape_surface(
+            generate_landscapes.generate_landscape_surface(
                 Landscape(),
                 box=Box(
                     lower_corner=(0.0, 0.0, 0.0),

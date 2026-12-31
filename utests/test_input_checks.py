@@ -17,8 +17,8 @@ import numpy
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.drive_air import Drive
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.heat_ground import GroundType, LandHeating
-from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.make_noise_clouds import CumulusShape
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance

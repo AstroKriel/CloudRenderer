@@ -15,10 +15,10 @@ from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import make_landscapes, show_grown_clouds
+from cloud_renderer import generate_landscapes, show_grown_clouds
 from cloud_renderer.generate_atmospheres import Atmosphere
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.landscape_scene import LandscapeScene
-from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 
@@ -194,7 +194,7 @@ def create_rolling_scene(
             cloud_appearance=rolling_scene_appearance.cloud_appearance,
             box=rolling_view.box,
         ),
-        land_surface=make_landscapes.generate_landscape_surface(
+        land_surface=generate_landscapes.generate_landscape_surface(
             rolling_scene_appearance.landscape,
             box=Box(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),

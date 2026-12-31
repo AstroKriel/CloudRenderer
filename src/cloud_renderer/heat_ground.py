@@ -20,11 +20,11 @@ from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer import make_landscapes
+from cloud_renderer import generate_landscapes
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
@@ -114,7 +114,7 @@ ROCK: GroundType = GroundType(
     relative_energy=0.8,
     bowen_ratio=3.0,
 )
-## in the order of `make_landscapes.GroundShares`
+## in the order of `generate_landscapes.GroundShares`
 GROUND_TYPES: tuple[GroundType, ...] = (WATER, GRASS, BROADLEAF, CONIFER, ROCK)
 
 
@@ -179,21 +179,21 @@ def _compute_point_rates(
     relative_evaporations: tuple[float, ...],
 ) -> tuple[float, float]:
     """Compute how much heat and how much vapour one point gives off."""
-    height = make_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
+    height = generate_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
     if height <= 0.0:
         return relative_heatings[0], relative_evaporations[0]
     else:
-        step = make_landscapes.SLOPE_DISTANCE_M
+        step = generate_landscapes.SLOPE_DISTANCE_M
         slope_x = (
-            make_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height
+            generate_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height
         ) / step
         slope_y = (
-            make_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
+            generate_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
         ) / step
-        ground_fractions = make_landscapes.compute_ground_fractions(
+        ground_fractions = generate_landscapes.compute_ground_fractions(
             height,
             numpy.sqrt(slope_x**2 + slope_y**2),
-            make_landscapes.compute_forest_value(x, y, forest_width_m, seed),
+            generate_landscapes.compute_forest_value(x, y, forest_width_m, seed),
             forest_edge,
             hill_height_m,
         )
@@ -273,7 +273,7 @@ def _compute_relative_rates(
         landscape.hill_height_m,
         landscape.forest_width_m,
         landscape.seed,
-        make_landscapes.find_forest_edge(landscape),
+        generate_landscapes.find_forest_edge(landscape),
         light_direction,
         tuple(_ground_type.relative_heating for _ground_type in GROUND_TYPES),
         tuple(_ground_type.relative_evaporation for _ground_type in GROUND_TYPES),

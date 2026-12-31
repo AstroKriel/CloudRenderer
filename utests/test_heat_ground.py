@@ -15,11 +15,11 @@ import numpy
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import heat_ground, make_landscapes
+from cloud_renderer import generate_landscapes, heat_ground
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
@@ -95,7 +95,7 @@ class TestHeatFromLand(unittest.TestCase):
         """Cells that are all lake in the drawn land get the least heat, and cells that are all land get more."""
         landscape = Landscape()
         heating_w_per_m2, _ = heat_evenly_lit_ground(landscape)
-        land_surface = make_landscapes.generate_landscape_surface(landscape, box=BOX)
+        land_surface = generate_landscapes.generate_landscape_surface(landscape, box=BOX)
         samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
         x_values, y_values = (
             100.0 * (numpy.arange(_num_cells) + 0.5) - 50.0 * _num_cells
@@ -104,7 +104,7 @@ class TestHeatFromLand(unittest.TestCase):
         heights_m = numpy.array(
             [
                 [
-                    make_landscapes.interpolate_height(_x, _y, samples, first_x, first_y, spacing_m)
+                    generate_landscapes.interpolate_height(_x, _y, samples, first_x, first_y, spacing_m)
                     for _y in y_values
                 ]
                 for _x in x_values
@@ -124,7 +124,7 @@ class TestHeatFromLand(unittest.TestCase):
     ) -> None:
         """Low forest is broadleaf, so it evaporates more than grass does; on high ground it is needleleaf, and warms the air more."""
         all_ground_fractions = [
-            make_landscapes.compute_ground_fractions(_height, 0.0, _forest_value, 0.0, 300.0)
+            generate_landscapes.compute_ground_fractions(_height, 0.0, _forest_value, 0.0, 300.0)
             for _height, _forest_value in ((50.0, -1.0), (50.0, 1.0), (200.0, 1.0), (-1.0, 1.0))
         ]
         self.assertEqual(

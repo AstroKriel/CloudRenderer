@@ -78,7 +78,7 @@ class LandscapeScene:
     Fields
     ---
     - `land`:
-        See `make_landscapes.make_land`.
+        See `generate_landscapes.make_land`.
     """
 
     marched_cloud_scene: MarchedCloudScene
