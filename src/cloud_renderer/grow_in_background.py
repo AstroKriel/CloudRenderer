@@ -147,7 +147,7 @@ class CloudFrame:
         How long the computer took to grow the air since the frame before, in s, without any waiting.
     """
 
-    time_s: float
+    sim_time_s: float
     cloud_water_kg_per_kg: FloatArray
     atmosphere: Atmosphere
     cloud_conditions: CloudConditions
@@ -171,7 +171,7 @@ def _take_weather_requests(
     *,
     weather_requests: "Queue[WeatherRequest]",
     changing_weather: ChangingWeather,
-    time_s: float,
+    sim_time_s: float,
 ) -> None:
     while True:
         try:
@@ -179,9 +179,9 @@ def _take_weather_requests(
         except queue.Empty:
             return
         if weather_request.cloud_conditions is None:
-            changing_weather.request_random_weather(time_s=time_s)
+            changing_weather.request_random_weather(sim_time_s=sim_time_s)
         else:
-            changing_weather.request_conditions(weather_request.cloud_conditions, time_s=time_s)
+            changing_weather.request_conditions(weather_request.cloud_conditions, sim_time_s=sim_time_s)
 
 
 def _make_changing_weather(
@@ -197,7 +197,7 @@ def _make_changing_weather(
     )
     if has_random_weather:
         changing_weather.request_random_weather(
-            time_s=0.0,
+            sim_time_s=0.0,
             starts_now=False,
         )
     return changing_weather
@@ -207,7 +207,7 @@ def _make_drive(
     *,
     weather: Weather,
     simulation_settings: SimulationSettings,
-    time_s: float,
+    sim_time_s: float,
 ) -> Drive:
     """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
     if simulation_settings.land_heating is None:
@@ -217,7 +217,7 @@ def _make_drive(
             weather.drive,
             land_heating=simulation_settings.land_heating,
             domain=simulation_settings.domain,
-            time_s=time_s,
+            sim_time_s=sim_time_s,
         )
 
 
@@ -251,7 +251,7 @@ def _grow_forever(
     drive = _make_drive(
         weather=weather,
         simulation_settings=simulation_settings,
-        time_s=flow_fields.time_s,
+        sim_time_s=flow_fields.sim_time_s,
     )
     has_started = False
     layer_is_low = weather.atmosphere.heights_m < 0.5 * cloud_conditions.tropopause_height_m
@@ -261,7 +261,7 @@ def _grow_forever(
         _take_weather_requests(
             weather_requests=weather_requests,
             changing_weather=changing_weather,
-            time_s=flow_fields.time_s,
+            sim_time_s=flow_fields.sim_time_s,
         )
         flow_fields = changing_weather.advance(flow_fields)
         has_new_weather = changing_weather.weather is not weather
@@ -270,12 +270,12 @@ def _grow_forever(
             drive = _make_drive(
                 weather=weather,
                 simulation_settings=simulation_settings,
-                time_s=flow_fields.time_s,
+                sim_time_s=flow_fields.sim_time_s,
             )
         flow_fields = move_air.advance_until(
             flow_fields,
             atmosphere=weather.atmosphere,
-            end_time_s=flow_fields.time_s + simulation_settings.played_frame_time_s,
+            end_time_s=flow_fields.sim_time_s + simulation_settings.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -296,7 +296,7 @@ def _grow_forever(
         ready_s = max(ready_s, time.perf_counter())
         cloud_frames.put(
             CloudFrame(
-                time_s=flow_fields.time_s,
+                sim_time_s=flow_fields.sim_time_s,
                 ## pictures are drawn with 64-bit numbers
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=weather.atmosphere,

@@ -115,7 +115,7 @@ class TestGravityWaves:
             ),
             liquid_theta_k=numpy.broadcast_to(atmosphere.theta_k, shape).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         times = [0.0]
         wave_sizes = [1.0]
@@ -125,7 +125,7 @@ class TestGravityWaves:
                 atmosphere=atmosphere,
                 end_time_s=float(end_time_s),
             )
-            times.append(flow_fields.time_s)
+            times.append(flow_fields.sim_time_s)
             overlap = float(
                 numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
             )

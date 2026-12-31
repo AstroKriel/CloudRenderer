@@ -280,16 +280,16 @@ class ChangingWeather:
         self,
         *,
         cloud_conditions: CloudConditions,
-        time_s: float,
+        sim_time_s: float,
     ) -> None:
         self.cloud_conditions = cloud_conditions
         self._start_weather = self.weather
         self._end_weather = make_weather(cloud_conditions, domain=self.domain)
-        self._steady_from_s = time_s + self.weather_changes.change_time_s
+        self._steady_from_s = sim_time_s + self.weather_changes.change_time_s
 
     def _start_random_change(
         self,
-        time_s: float,
+        sim_time_s: float,
     ) -> None:
         other_condition_options = [
             _condition_option for _condition_option in self.weather_changes.condition_options
@@ -298,33 +298,33 @@ class ChangingWeather:
         option_index = int(self._random_generator.integers(len(other_condition_options)))
         self._start_change(
             cloud_conditions=other_condition_options[option_index],
-            time_s=time_s,
+            sim_time_s=sim_time_s,
         )
 
     def request_conditions(
         self,
         cloud_conditions: CloudConditions,
         *,
-        time_s: float,
+        sim_time_s: float,
     ) -> None:
-        """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
+        """Start moving to some conditions at `sim_time_s`, from wherever the weather is by then, and stay there."""
         self.has_random_weather = False
         if cloud_conditions != self.cloud_conditions:
             self._start_change(
                 cloud_conditions=cloud_conditions,
-                time_s=time_s,
+                sim_time_s=sim_time_s,
             )
 
     def request_random_weather(
         self,
         *,
-        time_s: float,
+        sim_time_s: float,
         starts_now: bool = True,
     ) -> None:
-        """Keep changing at random; the first change starts at `time_s`, or after the usual steady time if not `starts_now`."""
+        """Keep changing at random; the first change starts at `sim_time_s`, or after the usual steady time if not `starts_now`."""
         self.has_random_weather = True
         if starts_now:
-            self._start_random_change(time_s)
+            self._start_random_change(sim_time_s)
 
     def advance(
         self,
@@ -332,13 +332,13 @@ class ChangingWeather:
     ) -> FlowFields:
         """Bring the weather to the time of `flow_fields`, and return the air changed along with it."""
         steady_until_s = self._steady_from_s + self.weather_changes.steady_time_s
-        if self.has_random_weather and not self.is_changing and flow_fields.time_s >= steady_until_s:
-            self._start_random_change(flow_fields.time_s)
+        if self.has_random_weather and not self.is_changing and flow_fields.sim_time_s >= steady_until_s:
+            self._start_random_change(flow_fields.sim_time_s)
         if not self.is_changing:
             return flow_fields
         else:
             remaining_fraction = (
-                self._steady_from_s - flow_fields.time_s
+                self._steady_from_s - flow_fields.sim_time_s
             ) / self.weather_changes.change_time_s
             old_weather = self.weather
             self.weather = blend_weather(

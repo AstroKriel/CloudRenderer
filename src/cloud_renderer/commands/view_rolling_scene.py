@@ -191,7 +191,7 @@ def view_rolling_scene(
             show_rolling_scenes.make_rolling_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 rolling_domain=rolling_domain,
-                time_s=0.0,
+                sim_time_s=0.0,
                 atmosphere=atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
@@ -200,7 +200,7 @@ def view_rolling_scene(
             make_scene_fn=lambda _cloud_frame: show_rolling_scenes.make_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
                 rolling_domain=rolling_domain,
-                time_s=_cloud_frame.time_s,
+                sim_time_s=_cloud_frame.sim_time_s,
                 atmosphere=_cloud_frame.atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),

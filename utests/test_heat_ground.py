@@ -191,7 +191,7 @@ class TestHeatFromLand(unittest.TestCase):
                 rolling_domain=rolling_domain,
             ),
             domain=rolling_domain.air_domain,
-            time_s=num_passed_cells * 100.0 / rolling_domain.speed_m_per_s,
+            sim_time_s=num_passed_cells * 100.0 / rolling_domain.speed_m_per_s,
         )
         ## the same land, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32

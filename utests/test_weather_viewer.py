@@ -52,7 +52,7 @@ def make_frame(
     is_changing: bool,
 ) -> CloudFrame:
     return CloudFrame(
-        time_s=0.0,
+        sim_time_s=0.0,
         cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
         atmosphere=prepare_air.make_atmosphere(
             condition_types.SMALL_PUFFS,

@@ -65,7 +65,7 @@ class TestBackgroundSimulation(unittest.TestCase):
                                   simulation_settings=simulation_settings) as background_simulation:
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
-            numpy.diff([_cloud_frame.time_s for _cloud_frame in cloud_frames]), 120.0
+            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]), 120.0
         )
         self.assertEqual(cloud_frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears

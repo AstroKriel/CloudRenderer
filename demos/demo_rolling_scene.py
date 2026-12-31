@@ -91,16 +91,16 @@ def render_pictures_over_time() -> list[FloatArray]:
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
         frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index
-        while flow_fields.time_s < frame_time_s:
+        while flow_fields.sim_time_s < frame_time_s:
             flow_fields = move_air.advance_until(
                 flow_fields,
                 atmosphere=atmosphere,
-                end_time_s=min(flow_fields.time_s + FRAME_TIME_S, frame_time_s),
+                end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, frame_time_s),
                 drive=heat_ground.make_uneven_drive(
                     drive,
                     land_heating=LAND_HEATING,
                     domain=ROLLING_DOMAIN.air_domain,
-                    time_s=flow_fields.time_s,
+                    sim_time_s=flow_fields.sim_time_s,
                 ),
             )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -112,7 +112,7 @@ def render_pictures_over_time() -> list[FloatArray]:
             show_rolling_scenes.make_rolling_scene(
                 cloud_water_kg_per_kg.astype(numpy.float64),
                 rolling_domain=ROLLING_DOMAIN,
-                time_s=flow_fields.time_s,
+                sim_time_s=flow_fields.sim_time_s,
                 atmosphere=atmosphere,
                 rolling_scene_appearance=ROLLING_SCENE_APPEARANCE,
             ),

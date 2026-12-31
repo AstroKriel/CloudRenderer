@@ -36,7 +36,7 @@ def time_growth(
     for frame_index in range(3):
         growth_times.add_frame(
             CloudFrame(
-                time_s=10.0 * frame_index,
+                sim_time_s=10.0 * frame_index,
                 cloud_water_kg_per_kg=numpy.zeros(DOMAIN.num_cells),
                 atmosphere=prepare_air.make_atmosphere(condition_types.MEDIUM_PUFFS, domain=DOMAIN),
                 cloud_conditions=condition_types.MEDIUM_PUFFS,

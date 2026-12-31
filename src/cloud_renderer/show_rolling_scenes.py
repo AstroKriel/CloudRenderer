@@ -62,9 +62,9 @@ def extract_view(
     cloud_water_kg_per_kg: FloatArray,
     *,
     rolling_domain: RollingDomain,
-    time_s: float,
+    sim_time_s: float,
 ) -> RollingView:
-    """Cut out the part of the ring that is in view at `time_s`."""
+    """Cut out the part of the ring that is in view at `sim_time_s`."""
     if cloud_water_kg_per_kg.shape != rolling_domain.air_domain.num_cells:
         raise ValueError(
             f"`cloud_water_kg_per_kg` must cover the whole ring, with shape {rolling_domain.air_domain.num_cells}; got"
@@ -73,7 +73,7 @@ def extract_view(
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     cell_width_m = rolling_domain.view_domain.cell_widths_m[0]
     num_view_cells = rolling_domain.view_domain.num_cells[0] + 1
-    num_passed_cells, cell_fraction = divmod(rolling_domain.speed_m_per_s * time_s / cell_width_m, 1.0)
+    num_passed_cells, cell_fraction = divmod(rolling_domain.speed_m_per_s * sim_time_s / cell_width_m, 1.0)
     cell_indices = (int(num_passed_cells) + numpy.arange(num_view_cells)) % cloud_water_kg_per_kg.shape[0]
     lower_x_m = -0.5 * extent_x_m - cell_fraction * cell_width_m
     return RollingView(
@@ -171,16 +171,16 @@ def make_rolling_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     rolling_domain: RollingDomain,
-    time_s: float,
+    sim_time_s: float,
     atmosphere: Atmosphere,
     rolling_scene_appearance: RollingSceneAppearance,
 ) -> LandscapeScene:
-    """Show the part of the ring that is in view at `time_s`, above the land that has come into view by then."""
+    """Show the part of the ring that is in view at `sim_time_s`, above the land that has come into view by then."""
     rolling_view = fade_view(
         extract_view(
             cloud_water_kg_per_kg,
             rolling_domain=rolling_domain,
-            time_s=time_s,
+            sim_time_s=sim_time_s,
         ),
         rolling_domain=rolling_domain,
         end_fade_width_m=rolling_scene_appearance.end_fade_width_m,
@@ -200,7 +200,7 @@ def make_rolling_scene(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),
                 upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
             ),
-            passed_distance_m=rolling_domain.speed_m_per_s * time_s,
+            passed_distance_m=rolling_domain.speed_m_per_s * sim_time_s,
         ),
     )
 

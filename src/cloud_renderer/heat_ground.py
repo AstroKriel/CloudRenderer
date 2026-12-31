@@ -313,7 +313,7 @@ def _compute_land_positions(
     *,
     land_heating: LandHeating,
     domain: Domain,
-    time_s: float,
+    sim_time_s: float,
 ) -> FloatArray:
     """
     Compute which place on the land is below each column of cells along x.
@@ -328,7 +328,7 @@ def _compute_land_positions(
     else:
         if domain != rolling_domain.air_domain:
             raise ValueError("`domain` must be the `air_domain` of the rolling domain that the land is in.")
-        passed_distance_m = rolling_domain.speed_m_per_s * time_s
+        passed_distance_m = rolling_domain.speed_m_per_s * sim_time_s
         num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
         return positions + num_rounds * domain.extents_m[0] - 0.5 * rolling_domain.view_domain.extents_m[0]
 
@@ -338,7 +338,7 @@ def make_uneven_drive(
     *,
     land_heating: LandHeating,
     domain: Domain,
-    time_s: float = 0.0,
+    sim_time_s: float = 0.0,
 ) -> Drive:
     """
     Spread the heat and the vapour of `drive` unevenly, as the land below each cell asks for.
@@ -348,7 +348,7 @@ def make_uneven_drive(
     land_positions = _compute_land_positions(
         land_heating=land_heating,
         domain=domain,
-        time_s=time_s,
+        sim_time_s=sim_time_s,
     )
     num_cells_x, num_cells_y, _ = domain.num_cells
     cell_width_x_m, cell_width_y_m, _ = domain.cell_widths_m

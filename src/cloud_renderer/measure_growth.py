@@ -28,7 +28,7 @@ MIN_PACE_FRACTION: float = 0.95
 @dataclass(frozen=True)
 class _TimedFrame:
     arrival_s: float
-    cloud_time_s: float
+    sim_time_s: float
     growing_time_s: float
 
 
@@ -51,7 +51,7 @@ class GrowthTimes:
         self._recent_frames.append(
             _TimedFrame(
                 arrival_s=arrival_s,
-                cloud_time_s=cloud_frame.time_s,
+                sim_time_s=cloud_frame.sim_time_s,
                 growing_time_s=cloud_frame.growing_time_s,
             ),
         )
@@ -76,8 +76,8 @@ class GrowthTimes:
             return None
         first_timed_frame = self._recent_frames[0]
         last_timed_frame = self._recent_frames[-1]
-        return (last_timed_frame.cloud_time_s -
-                first_timed_frame.cloud_time_s) / (last_timed_frame.arrival_s - first_timed_frame.arrival_s)
+        return (last_timed_frame.sim_time_s -
+                first_timed_frame.sim_time_s) / (last_timed_frame.arrival_s - first_timed_frame.arrival_s)
 
     def describe(
         self,

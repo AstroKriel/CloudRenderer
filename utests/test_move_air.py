@@ -181,7 +181,7 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=atmosphere.theta_k + warm_wave,
             total_water_kg_per_kg=numpy.zeros(num_cells),
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         top_speeds: list[float] = []
         for _ in range(4):
@@ -202,7 +202,7 @@ class TestMoveAir(unittest.TestCase):
         for num_cells_y in [1, 20]:
             atmosphere, initial_flow_fields, final_flow_fields = grow_small_bubble(num_cells_y)
             densities_kg_per_m3 = atmosphere.densities_kg_per_m3
-            self.assertEqual(final_flow_fields.time_s, 300.0)
+            self.assertEqual(final_flow_fields.sim_time_s, 300.0)
             self.assertGreater(float(numpy.max(final_flow_fields.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
                 numpy.sum(densities_kg_per_m3 * final_flow_fields.total_water_kg_per_kg) /
@@ -265,7 +265,7 @@ class TestMoveAir(unittest.TestCase):
             ),
             liquid_theta_k=still_faces,
             total_water_kg_per_kg=still_faces,
-            time_s=0.0,
+            sim_time_s=0.0,
         )
         time_step_s = move_air.compute_time_step(flow_fields, cell_widths_m=(100.0, 1.0, 50.0))
         self.assertAlmostEqual(time_step_s, move_air.COURANT_NUMBER * 50.0 / 8.0)

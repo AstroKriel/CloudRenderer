@@ -263,7 +263,7 @@ def make_bubble_in_wind(
         ),
         liquid_theta_k=flow_fields.liquid_theta_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
-        time_s=flow_fields.time_s,
+        sim_time_s=flow_fields.sim_time_s,
     ).convert_to(AIR_NUMBER_TYPE)
 
 
@@ -331,7 +331,7 @@ def make_uneven_air(
         ),
         liquid_theta_k=atmosphere.theta_k + theta_changes_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        time_s=0.0,
+        sim_time_s=0.0,
     ).convert_to(AIR_NUMBER_TYPE)
 
 

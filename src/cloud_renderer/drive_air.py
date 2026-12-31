@@ -137,7 +137,7 @@ def apply_drive(
         ),
         liquid_theta_k=liquid_theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        time_s=flow_fields.time_s,
+        sim_time_s=flow_fields.sim_time_s,
     )
 
 

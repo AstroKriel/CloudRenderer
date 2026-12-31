@@ -212,7 +212,7 @@ def _take_euler_step(
             rates=scalar_rates[1] + falling_rates[1] + raining_rates[1],
             time_step_s=time_step_s,
         ),
-        time_s=flow_fields.time_s + time_step_s,
+        sim_time_s=flow_fields.sim_time_s + time_step_s,
     )
 
 
@@ -329,7 +329,7 @@ def advance_air(
                 shifted_initial_flow_fields.total_water_kg_per_kg,
                 second_step_flow_fields.total_water_kg_per_kg,
             ),
-            time_s=flow_fields.time_s + time_step_s,
+            sim_time_s=flow_fields.sim_time_s + time_step_s,
         ),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
@@ -344,9 +344,9 @@ def advance_until(
     drive: Drive | None = None,
 ) -> FlowFields:
     """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
-    while flow_fields.time_s < end_time_s:
+    while flow_fields.sim_time_s < end_time_s:
         time_step_s = compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m)
-        remaining_time_s = end_time_s - flow_fields.time_s
+        remaining_time_s = end_time_s - flow_fields.sim_time_s
         is_last_step = remaining_time_s <= time_step_s * (1.0 + 1e-9)
         if is_last_step:
             time_step_s = remaining_time_s
@@ -364,7 +364,7 @@ def advance_until(
             )
         if is_last_step:
             ## land exactly, whatever rounding did
-            return dataclasses.replace(flow_fields, time_s=end_time_s)
+            return dataclasses.replace(flow_fields, sim_time_s=end_time_s)
     return flow_fields
 
 

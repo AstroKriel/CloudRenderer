@@ -44,14 +44,14 @@ def make_numbered_ring() -> FloatArray:
 
 
 def fade_even_water(
-    time_s: float,
+    sim_time_s: float,
 ) -> show_rolling_scenes.RollingView:
     """Fade a ring that holds as much water everywhere as a cloud can."""
     return show_rolling_scenes.fade_view(
         show_rolling_scenes.extract_view(
             numpy.full(ROLLING_DOMAIN.air_domain.num_cells, show_rolling_scenes.MAX_CLOUD_WATER_KG_PER_KG),
             rolling_domain=ROLLING_DOMAIN,
-            time_s=time_s,
+            sim_time_s=sim_time_s,
         ),
         rolling_domain=ROLLING_DOMAIN,
         end_fade_width_m=600.0,
@@ -118,15 +118,15 @@ class TestTakeView(unittest.TestCase):
     ) -> None:
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
         ring = make_numbered_ring()
-        for time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
+        for sim_time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
             rolling_view = show_rolling_scenes.extract_view(
                 ring,
                 rolling_domain=ROLLING_DOMAIN,
-                time_s=time_s,
+                sim_time_s=sim_time_s,
             )
             place_in_view = int(numpy.flatnonzero(rolling_view.cloud_water_kg_per_kg[:, 0, 0] == 12.0)[0])
             lower_x_m = rolling_view.box.lower_corner[0] + 100.0 * place_in_view
-            self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * time_s)
+            self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * sim_time_s)
             self.assertAlmostEqual(
                 rolling_view.box.upper_corner[0] - rolling_view.box.lower_corner[0], 2100.0
             )
@@ -139,8 +139,8 @@ class TestTakeView(unittest.TestCase):
             show_rolling_scenes.extract_view(
                 ring,
                 rolling_domain=ROLLING_DOMAIN,
-                time_s=_time_s,
-            ) for _time_s in (30.0, 530.0)
+                sim_time_s=_sim_time_s,
+            ) for _sim_time_s in (30.0, 530.0)
         ]
         numpy.testing.assert_array_equal(views[0].cloud_water_kg_per_kg, views[1].cloud_water_kg_per_kg)
 
@@ -151,7 +151,7 @@ class TestTakeView(unittest.TestCase):
             show_rolling_scenes.extract_view(
                 numpy.zeros(VIEW_DOMAIN.num_cells),
                 rolling_domain=ROLLING_DOMAIN,
-                time_s=0.0,
+                sim_time_s=0.0,
             )
 
 
@@ -160,8 +160,8 @@ class TestFadeView(unittest.TestCase):
     def test_outside_is_clear_and_middle_stays(
         self,
     ) -> None:
-        for time_s in (0.0, 7.0, 19.0):
-            cloud_water_kg_per_kg = fade_even_water(time_s).cloud_water_kg_per_kg
+        for sim_time_s in (0.0, 7.0, 19.0):
+            cloud_water_kg_per_kg = fade_even_water(sim_time_s).cloud_water_kg_per_kg
             for side_water in (cloud_water_kg_per_kg[0], cloud_water_kg_per_kg[-1],
                                cloud_water_kg_per_kg[:, 0], cloud_water_kg_per_kg[:, -1]):
                 numpy.testing.assert_array_equal(side_water, 0.0)
@@ -174,8 +174,8 @@ class TestFadeView(unittest.TestCase):
     ) -> None:
         """Just before and just after the view starts at the next cell, each place has almost the same water."""
         profiles: list[FloatArray] = []
-        for time_s in (19.99, 20.01):
-            rolling_view = fade_even_water(time_s)
+        for sim_time_s in (19.99, 20.01):
+            rolling_view = fade_even_water(sim_time_s)
             centers = rolling_view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
             profiles.append(
                 numpy.interp(
@@ -194,7 +194,7 @@ class TestFadeView(unittest.TestCase):
                 show_rolling_scenes.extract_view(
                     make_numbered_ring(),
                     rolling_domain=ROLLING_DOMAIN,
-                    time_s=0.0,
+                    sim_time_s=0.0,
                 ),
                 rolling_domain=ROLLING_DOMAIN,
                 end_fade_width_m=600.0,
