@@ -49,7 +49,7 @@ MAX_TIME_STEP_S: float = 10.0
     parallel=True,
     error_model="numpy",
 )
-def _add_lift(
+def _add_buoyancy(
     z_rates: AirArray,
     buoyancy: AirArray,
 ) -> None:
@@ -112,7 +112,7 @@ def _compute_velocity_rates(
         cell_widths_m=cell_widths_m,
         density_profile=face_centered_density_profile,
     )
-    _add_lift(z_rates, buoyancy=buoyancy)
+    _add_buoyancy(z_rates, buoyancy=buoyancy)
     return Velocity(
         x_faces=x_rates,
         y_faces=y_rates,
