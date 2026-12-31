@@ -55,7 +55,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Drive, GOOD_DRIVE, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
     (Drive, GOOD_DRIVE, "mean_wind_m_per_s", (numpy.array([math.nan]), )),
     (GroundType, {
-        "energy_share": 1.0
+        "relative_energy": 1.0
     }, "bowen_ratio", (-1.0, )),
     (LandHeating, {
         "landscape": Landscape()

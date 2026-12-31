@@ -128,8 +128,8 @@ class TestHeatFromLand(unittest.TestCase):
             for _height, _forest_value in ((50.0, -1.0), (50.0, 1.0), (200.0, 1.0), (-1.0, 1.0))
         ]
         self.assertEqual([_shares.index(1.0) for _shares in shares], [1, 2, 3, 0])
-        self.assertGreater(heat_ground.BROADLEAF.evaporation_share, heat_ground.GRASS.evaporation_share)
-        self.assertGreater(heat_ground.CONIFER.heating_share, 1.5 * heat_ground.GRASS.heating_share)
+        self.assertGreater(heat_ground.BROADLEAF.relative_evaporation, heat_ground.GRASS.relative_evaporation)
+        self.assertGreater(heat_ground.CONIFER.relative_heating, 1.5 * heat_ground.GRASS.relative_heating)
 
     def test_slopes_towards_the_light_get_more(
         self,

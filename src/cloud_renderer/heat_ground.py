@@ -51,21 +51,21 @@ class GroundType:
 
     Fields
     ---
-    - `energy_share`:
+    - `relative_energy`:
         How much goes into the air at all, as heat and as vapour together, relative to grass. The rest is reflected, glows back to the sky, or is stored in the ground.
 
     - `bowen_ratio`:
         The heat that goes into the air divided by the energy that goes into evaporating water.
     """
 
-    energy_share: float
+    relative_energy: float
     bowen_ratio: float
 
     def __post_init__(
         self,
     ) -> None:
         for param_name in (
-                "energy_share",
+                "relative_energy",
                 "bowen_ratio",
         ):
             validate_types.ensure_finite_scalar(
@@ -76,16 +76,16 @@ class GroundType:
             )
 
     @property
-    def heating_share(
+    def relative_heating(
         self,
     ) -> float:
-        return self.energy_share * self.bowen_ratio / (1.0 + self.bowen_ratio)
+        return self.relative_energy * self.bowen_ratio / (1.0 + self.bowen_ratio)
 
     @property
-    def evaporation_share(
+    def relative_evaporation(
         self,
     ) -> float:
-        return self.energy_share / (1.0 + self.bowen_ratio)
+        return self.relative_energy / (1.0 + self.bowen_ratio)
 
 
 ## the Bowen ratios of plants are averages or typical values by day in summer, from the 27 sites of
@@ -95,23 +95,23 @@ class GroundType:
 ## The energy shares are rough guesses: forest is darker than grass, rock is brighter and hotter, and a lake stores most
 ## of the energy
 WATER: GroundType = GroundType(
-    energy_share=0.3,
+    relative_energy=0.3,
     bowen_ratio=0.15,
 )
 GRASS: GroundType = GroundType(
-    energy_share=1.0,
+    relative_energy=1.0,
     bowen_ratio=0.5,
 )
 BROADLEAF: GroundType = GroundType(
-    energy_share=1.1,
+    relative_energy=1.1,
     bowen_ratio=0.42,
 )
 CONIFER: GroundType = GroundType(
-    energy_share=1.15,
+    relative_energy=1.15,
     bowen_ratio=1.07,
 )
 ROCK: GroundType = GroundType(
-    energy_share=0.8,
+    relative_energy=0.8,
     bowen_ratio=3.0,
 )
 ## in the order of `make_landscapes.GroundShares`
@@ -161,12 +161,12 @@ class LandHeating:
 
 
 ##
-## === LAND TO SHARES
+## === LAND TO RELATIVE RATES
 ##
 
 
 @numba.njit(error_model="numpy")
-def _compute_point_shares(
+def _compute_point_rates(
     x: float,
     y: float,
     hill_width_m: float,
@@ -175,13 +175,13 @@ def _compute_point_shares(
     seed: int,
     forest_edge: float,
     light_direction: Vector,
-    heating_shares: tuple[float, ...],
-    evaporation_shares: tuple[float, ...],
+    relative_heatings: tuple[float, ...],
+    relative_evaporations: tuple[float, ...],
 ) -> tuple[float, float]:
     """Compute how much heat and how much vapour one point gives off."""
     height = make_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
     if height <= 0.0:
-        return heating_shares[0], evaporation_shares[0]
+        return relative_heatings[0], relative_evaporations[0]
     else:
         step = make_landscapes.SLOPE_DISTANCE_M
         slope_x = (
@@ -203,9 +203,9 @@ def _compute_point_shares(
         sunlight = 1.0 + DIRECT_LIGHT_FRACTION * (direct_light - 1.0)
         heating = 0.0
         evaporation = 0.0
-        for type_index in range(len(heating_shares)):
-            heating += ground_shares[type_index] * heating_shares[type_index]
-            evaporation += ground_shares[type_index] * evaporation_shares[type_index]
+        for type_index in range(len(relative_heatings)):
+            heating += ground_shares[type_index] * relative_heatings[type_index]
+            evaporation += ground_shares[type_index] * relative_evaporations[type_index]
         return sunlight * heating, sunlight * evaporation
 
 
@@ -213,7 +213,7 @@ def _compute_point_shares(
     parallel=True,
     error_model="numpy",
 )
-def _average_shares(
+def _average_rates(
     x_values: NDArray[numpy.float64],
     y_values: NDArray[numpy.float64],
     cell_width_x_m: float,
@@ -225,8 +225,8 @@ def _average_shares(
     seed: int,
     forest_edge: float,
     light_direction: Vector,
-    heating_shares: tuple[float, ...],
-    evaporation_shares: tuple[float, ...],
+    relative_heatings: tuple[float, ...],
+    relative_evaporations: tuple[float, ...],
 ) -> NDArray[numpy.float64]:
     """Average over the points of each cell; shape (2, num_cells), with heat first and vapour second."""
     averages = numpy.empty((2, x_values.shape[0]))
@@ -234,7 +234,7 @@ def _average_shares(
         summed_heating, summed_evaporation = 0.0, 0.0
         for point_x in range(num_points_per_cell):
             for point_y in range(num_points_per_cell):
-                heating, evaporation = _compute_point_shares(
+                heating, evaporation = _compute_point_rates(
                     x_values[cell_index] + cell_width_x_m * ((point_x + 0.5) / num_points_per_cell - 0.5),
                     y_values[cell_index] + cell_width_y_m * ((point_y + 0.5) / num_points_per_cell - 0.5),
                     hill_width_m,
@@ -243,8 +243,8 @@ def _average_shares(
                     seed,
                     forest_edge,
                     light_direction,
-                    heating_shares,
-                    evaporation_shares,
+                    relative_heatings,
+                    relative_evaporations,
                 )
                 summed_heating += heating
                 summed_evaporation += evaporation
@@ -253,7 +253,7 @@ def _average_shares(
     return averages
 
 
-def _compute_shares(
+def _compute_relative_rates(
     *,
     x_values: FloatArray,
     y_values: FloatArray,
@@ -263,7 +263,7 @@ def _compute_shares(
     landscape: Landscape,
     light_direction: Vector,
 ) -> FloatArray:
-    return _average_shares(
+    return _average_rates(
         x_values,
         y_values,
         cell_width_x_m,
@@ -275,13 +275,13 @@ def _compute_shares(
         landscape.seed,
         make_landscapes.find_forest_edge(landscape),
         light_direction,
-        tuple(_ground_type.heating_share for _ground_type in GROUND_TYPES),
-        tuple(_ground_type.evaporation_share for _ground_type in GROUND_TYPES),
+        tuple(_ground_type.relative_heating for _ground_type in GROUND_TYPES),
+        tuple(_ground_type.relative_evaporation for _ground_type in GROUND_TYPES),
     )
 
 
 @functools.lru_cache(maxsize=16)
-def _compute_reference_shares(
+def _compute_reference_rates(
     *,
     landscape: Landscape,
     light_direction: Vector,
@@ -292,7 +292,7 @@ def _compute_reference_shares(
         0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
         size=(2, NUM_REFERENCE_POINTS),
     )
-    shares = _compute_shares(
+    relative_rates = _compute_relative_rates(
         x_values=positions[0],
         y_values=positions[1],
         cell_width_x_m=0.0,
@@ -301,11 +301,11 @@ def _compute_reference_shares(
         landscape=landscape,
         light_direction=light_direction,
     )
-    return float(numpy.mean(shares[0])), float(numpy.mean(shares[1]))
+    return float(numpy.mean(relative_rates[0])), float(numpy.mean(relative_rates[1]))
 
 
 ##
-## === SHARES TO DRIVE
+## === RELATIVE RATES TO DRIVE
 ##
 
 
@@ -354,7 +354,7 @@ def heat_from_land(
     cell_width_x_m, cell_width_y_m, _ = domain.cell_widths_m
     y_centers = cell_width_y_m * (numpy.arange(num_cells_y, dtype=numpy.float64) +
                                   0.5) - 0.5 * domain.extents_m[1]
-    shares = _compute_shares(
+    relative_rates = _compute_relative_rates(
         x_values=numpy.repeat(land_positions, num_cells_y),
         y_values=numpy.tile(y_centers, num_cells_x),
         cell_width_x_m=cell_width_x_m,
@@ -363,13 +363,13 @@ def heat_from_land(
         landscape=land_heating.landscape,
         light_direction=land_heating.light_direction,
     ).reshape(2, num_cells_x, num_cells_y)
-    mean_heating, mean_evaporation = _compute_reference_shares(
+    mean_heating, mean_evaporation = _compute_reference_rates(
         landscape=land_heating.landscape,
         light_direction=land_heating.light_direction,
     )
     contrast = land_heating.contrast
-    heating_factors = 1.0 + contrast * (shares[0] / mean_heating - 1.0)
-    evaporation_factors = 1.0 + contrast * (shares[1] / mean_evaporation - 1.0)
+    heating_factors = 1.0 + contrast * (relative_rates[0] / mean_heating - 1.0)
+    evaporation_factors = 1.0 + contrast * (relative_rates[1] / mean_evaporation - 1.0)
     return dataclasses.replace(
         drive,
         ground_heating_w_per_m2=drive.ground_heating_w_per_m2 * heating_factors,
