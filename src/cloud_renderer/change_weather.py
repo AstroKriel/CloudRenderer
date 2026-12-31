@@ -6,6 +6,7 @@
 
 ## stdlib
 import dataclasses
+
 from dataclasses import dataclass
 
 ## third-party

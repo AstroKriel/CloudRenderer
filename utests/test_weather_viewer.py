@@ -6,6 +6,7 @@
 
 ## stdlib
 import unittest
+
 from unittest import mock
 
 ## third-party

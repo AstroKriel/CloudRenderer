@@ -7,11 +7,13 @@
 ## stdlib
 import dataclasses
 import functools
+
 from dataclasses import dataclass
 
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal

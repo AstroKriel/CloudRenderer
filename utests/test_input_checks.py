@@ -7,6 +7,7 @@
 ## stdlib
 import math
 import unittest
+
 from collections.abc import Callable
 from typing import Any
 

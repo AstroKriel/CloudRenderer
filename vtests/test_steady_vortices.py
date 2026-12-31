@@ -6,6 +6,7 @@
 
 ## stdlib
 import dataclasses
+
 from pathlib import Path
 
 ## third-party

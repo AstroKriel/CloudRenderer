@@ -7,6 +7,7 @@
 ## stdlib
 import dataclasses
 import math
+
 from pathlib import Path
 
 ## third-party

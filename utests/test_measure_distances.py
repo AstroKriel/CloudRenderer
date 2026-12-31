@@ -9,6 +9,7 @@ import unittest
 
 ## third-party
 import numpy
+
 from scipy import ndimage as scipy_ndimage
 
 ## local

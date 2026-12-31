@@ -6,6 +6,7 @@
 
 ## stdlib
 import time
+
 from collections.abc import Callable
 from typing import TypeAlias
 

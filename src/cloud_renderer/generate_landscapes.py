@@ -7,12 +7,14 @@
 ## stdlib
 import functools
 import math
+
 from dataclasses import dataclass
 from typing import NamedTuple
 
 ## third-party
 import numba
 import numpy
+
 from numpy.typing import NDArray
 
 ## personal

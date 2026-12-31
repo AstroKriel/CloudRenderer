@@ -9,6 +9,7 @@ import math
 
 ## third-party
 import numpy
+
 from scipy import ndimage as scipy_ndimage
 
 ## personal
