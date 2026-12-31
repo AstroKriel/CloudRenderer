@@ -143,7 +143,7 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(4, 4, 128),
             ),
         )
-        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         numpy.testing.assert_array_equal(drive.mean_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
         self.assertGreater(float(drive.mean_wind_m_per_s[-1]), 5.0)
 

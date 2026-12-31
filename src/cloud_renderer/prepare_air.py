@@ -213,7 +213,7 @@ def _compute_mean_wind(
         )
 
 
-def make_drive(
+def create_drive(
     cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,

@@ -66,7 +66,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
@@ -98,7 +98,7 @@ class TestDriveAir(unittest.TestCase):
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
@@ -121,7 +121,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
             flow_fields = generate_uneven_air(atmosphere)
@@ -152,7 +152,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "recovery_time_s"):
-            prepare_air.make_drive(
+            prepare_air.create_drive(
                 dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
                 atmosphere=generate_atmosphere(),
             )
