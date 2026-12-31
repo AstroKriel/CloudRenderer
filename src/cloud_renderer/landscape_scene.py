@@ -77,12 +77,12 @@ class LandscapeScene:
 
     Fields
     ---
-    - `land`:
+    - `landscape_surface`:
         See `generate_landscapes.make_land`.
     """
 
     marched_cloud_scene: MarchedCloudScene
-    land_surface: Surface
+    landscape_surface: Surface
 
     def _compute_light_transmittances(
         self,
@@ -109,7 +109,7 @@ class LandscapeScene:
         lighting = self.marched_cloud_scene.lighting
         light_red, light_green, light_blue = lighting.light_color
         return SurfaceScene(
-            surfaces=[self.land_surface],
+            surfaces=[self.landscape_surface],
             light_sources=[
                 _create_light_source(
                     azimuth=lighting.light_azimuth_rad + 0.5 * math.pi,  # measured from -y there, and from +x here
@@ -126,7 +126,7 @@ class LandscapeScene:
             ],
             lighting=light_types.Lighting(
                 ambient_brightness=AMBIENT_BRIGHTNESS,
-                occlusion_distance=OCCLUSION_FRACTION * self.land_surface.bounding_ball.radius,
+                occlusion_distance=OCCLUSION_FRACTION * self.landscape_surface.bounding_ball.radius,
                 max_reflections=0,
             ),
             light_transmittance_fn=self._compute_light_transmittances,

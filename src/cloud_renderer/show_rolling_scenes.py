@@ -194,7 +194,7 @@ def create_rolling_scene(
             cloud_appearance=rolling_scene_appearance.cloud_appearance,
             box=rolling_view.box,
         ),
-        land_surface=generate_landscapes.generate_landscape_surface(
+        landscape_surface=generate_landscapes.generate_landscape_surface(
             rolling_scene_appearance.landscape,
             box=Box(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),

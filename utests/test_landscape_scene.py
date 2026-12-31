@@ -46,7 +46,7 @@ OVERHEAD_LIGHT: Lighting = Lighting(
 
 
 def create_half_cloudy_scene(
-    land_surface: Surface,
+    landscape_surface: Surface,
 ) -> LandscapeScene:
     """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
     extinctions_per_m = numpy.zeros((20, 20, 20))
@@ -59,7 +59,7 @@ def create_half_cloudy_scene(
             ),
             lighting=OVERHEAD_LIGHT,
         ),
-        land_surface=land_surface,
+        landscape_surface=landscape_surface,
     )
 
 
@@ -191,7 +191,9 @@ class TestMakeLand(unittest.TestCase):
         self,
     ) -> None:
         """Between two points, the distance to the land cannot change by more than how far apart they are."""
-        land_surface = generate_landscapes.generate_landscape_surface(Landscape(hill_width_m=600.0), box=BOX)
+        landscape_surface = generate_landscapes.generate_landscape_surface(
+            Landscape(hill_width_m=600.0), box=BOX
+        )
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
         shifts = random_generator.normal(
@@ -200,7 +202,7 @@ class TestMakeLand(unittest.TestCase):
         )
         for point, shift in zip(points, shifts, strict=True):
             distances = [
-                land_surface.signed_distance_fn(*_point, *land_surface.signed_distance_params)
+                landscape_surface.signed_distance_fn(*_point, *landscape_surface.signed_distance_params)
                 for _point in (point, point + shift)
             ]
             self.assertLessEqual(abs(distances[1] - distances[0]), 1.0001 * math.hypot(*shift))
@@ -223,12 +225,12 @@ class TestMakeLand(unittest.TestCase):
         landscape = Landscape(hill_width_m=600.0)
         heights_m: list[list[float]] = []
         for passed_distance_m, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
-            land_surface = generate_landscapes.generate_landscape_surface(
+            landscape_surface = generate_landscapes.generate_landscape_surface(
                 landscape,
                 box=BOX,
                 passed_distance_m=passed_distance_m,
             )
-            samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
+            samples, first_x, first_y, spacing_m = landscape_surface.signed_distance_params[:4]
             heights_m.append(
                 [
                     generate_landscapes.interpolate_height(
