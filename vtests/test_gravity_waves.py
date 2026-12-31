@@ -174,9 +174,9 @@ class TestGravityWaves:
         self,
         density_height_m: float,
     ) -> float:
-        mean_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
+        average_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
         stability = math.sqrt(
-            generate_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta
+            generate_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / average_theta
         )
         ## the wave is one box wide and half a wave tall
         wavenumber_x = 2.0 * math.pi / self.box_width
