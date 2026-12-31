@@ -59,8 +59,8 @@ class CloudAppearance:
         self,
     ) -> None:
         for param_name in (
-                "droplet_radius_m",
-                "crystal_radius_m",
+            "droplet_radius_m",
+            "crystal_radius_m",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),

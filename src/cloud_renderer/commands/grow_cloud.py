@@ -90,8 +90,8 @@ def grow_cloud(
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
     for distortion in check_regions.describe_distortions(
-            condition_types.CLOUD_TYPES[cloud_type],
-            domain=DOMAIN,
+        condition_types.CLOUD_TYPES[cloud_type],
+        domain=DOMAIN,
     ):
         manage_log.log_outcome(
             distortion,

@@ -72,9 +72,9 @@ class TestRollingScene(unittest.TestCase):
         self.assertEqual(ROLLING_DOMAIN.air_domain.num_cells, (25, 8, 3))
         self.assertEqual(ROLLING_DOMAIN.air_domain.extents_m, (2500.0, 800.0, 300.0))
         for cell_width_m, air_cell_width in zip(
-                VIEW_DOMAIN.cell_widths_m,
-                ROLLING_DOMAIN.air_domain.cell_widths_m,
-                strict=True,
+            VIEW_DOMAIN.cell_widths_m,
+            ROLLING_DOMAIN.air_domain.cell_widths_m,
+            strict=True,
         ):
             self.assertAlmostEqual(cell_width_m, air_cell_width)
         self.assertEqual(ROLLING_DOMAIN.ghost_time_s, 100.0)
@@ -89,8 +89,8 @@ class TestRollingScene(unittest.TestCase):
             (500.0, math.inf, "speed_m_per_s"),
         ):
             with self.subTest(
-                    ghost_length_m=ghost_length_m,
-                    speed_m_per_s=speed_m_per_s,
+                ghost_length_m=ghost_length_m,
+                speed_m_per_s=speed_m_per_s,
             ), self.assertRaisesRegex(ValueError, message):
                 RollingDomain(
                     view_domain=VIEW_DOMAIN,
@@ -169,10 +169,10 @@ class TestFadeView(unittest.TestCase):
         for sim_time_s in (0.0, 7.0, 19.0):
             cloud_water_kg_per_kg = fade_even_water(sim_time_s).cloud_water_kg_per_kg
             for side_water in (
-                    cloud_water_kg_per_kg[0],
-                    cloud_water_kg_per_kg[-1],
-                    cloud_water_kg_per_kg[:, 0],
-                    cloud_water_kg_per_kg[:, -1],
+                cloud_water_kg_per_kg[0],
+                cloud_water_kg_per_kg[-1],
+                cloud_water_kg_per_kg[:, 0],
+                cloud_water_kg_per_kg[:, -1],
             ):
                 numpy.testing.assert_array_equal(side_water, 0.0)
             numpy.testing.assert_array_equal(

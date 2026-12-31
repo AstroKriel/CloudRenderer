@@ -37,9 +37,7 @@ class GrowthTimes:
     """How quickly the most recent frames of growing clouds arrived, next to what `simulation_settings` ask for."""
 
     simulation_settings: SimulationSettings
-    _recent_frames: deque[_TimedFrame] = field(
-        default_factory=lambda: deque(maxlen=MAX_RECENT_FRAMES),
-    )
+    _recent_frames: deque[_TimedFrame] = field(default_factory=lambda: deque(maxlen=MAX_RECENT_FRAMES))
 
     def add_frame(
         self,

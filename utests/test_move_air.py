@@ -235,11 +235,11 @@ class TestMoveAir(unittest.TestCase):
         )
         for flow_fields in [rounded_flow_fields, forced_flow_fields]:
             for values in [
-                    flow_fields.velocity_m_per_s.x_faces,
-                    flow_fields.velocity_m_per_s.y_faces,
-                    flow_fields.velocity_m_per_s.z_faces,
-                    flow_fields.liquid_potential_temperature_k,
-                    flow_fields.total_water_kg_per_kg,
+                flow_fields.velocity_m_per_s.x_faces,
+                flow_fields.velocity_m_per_s.y_faces,
+                flow_fields.velocity_m_per_s.z_faces,
+                flow_fields.liquid_potential_temperature_k,
+                flow_fields.total_water_kg_per_kg,
             ]:
                 self.assertEqual(values.dtype, numpy.float32)
         ## the air rises at 4 m/s

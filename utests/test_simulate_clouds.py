@@ -22,8 +22,8 @@ from cloud_renderer import (
 from cloud_renderer.change_weather import WeatherPattern
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.simulate_clouds import (
-    CloudSimulation,
     CloudFrame,
+    CloudSimulation,
     SimulationSettings,
 )
 
@@ -66,8 +66,8 @@ class TestCloudSimulation(unittest.TestCase):
             playback_multiple=2.0,
         )
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=simulation_settings,
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=simulation_settings,
         ) as cloud_simulation:
             cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
@@ -94,8 +94,8 @@ class TestCloudSimulation(unittest.TestCase):
             weather_pattern=WeatherPattern(change_time_s=120.0),
         )
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=simulation_settings,
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=simulation_settings,
         ) as cloud_simulation:
             first_frame = wait_for_frame(cloud_simulation)
             cloud_simulation.request_conditions(condition_types.CUMULUS_CONGESTUS)
@@ -138,12 +138,12 @@ class TestCloudSimulation(unittest.TestCase):
             surface_water_kg_per_kg=0.03,
         )
         with CloudSimulation(
-                cloud_conditions,
-                simulation_settings=SimulationSettings(),
+            cloud_conditions,
+            simulation_settings=SimulationSettings(),
         ) as cloud_simulation:
             with self.assertRaisesRegex(
-                    RuntimeError,
-                    r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
+                RuntimeError,
+                r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
             ):
                 wait_for_frame(cloud_simulation)
 
@@ -151,8 +151,8 @@ class TestCloudSimulation(unittest.TestCase):
         self,
     ) -> None:
         with CloudSimulation(
-                condition_types.CUMULUS_MEDIOCRIS,
-                simulation_settings=SimulationSettings(),
+            condition_types.CUMULUS_MEDIOCRIS,
+            simulation_settings=SimulationSettings(),
         ) as cloud_simulation:
             for process in multiprocessing.active_children():
                 process.kill()

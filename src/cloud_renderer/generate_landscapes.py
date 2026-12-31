@@ -242,12 +242,7 @@ def find_forest_edge(
     forest_values = [
         compute_forest_value(_x, _y, landscape.forest_width_m, landscape.seed) for _x, _y in positions
     ]
-    return float(
-        numpy.quantile(
-            forest_values,
-            1.0 - landscape.forest_fraction,
-        ),
-    )
+    return float(numpy.quantile(forest_values, 1.0 - landscape.forest_fraction))
 
 
 @numba.njit(error_model="numpy")
@@ -415,26 +410,8 @@ def _compute_height_factor(
 
     Straight down is not the shortest way to a slope. The steepest one decides, so that no ray can jump through a hill.
     """
-    steepest_x = float(
-        numpy.max(
-            numpy.abs(
-                numpy.diff(
-                    heights_m,
-                    axis=0,
-                ),
-            ),
-        ),
-    ) / spacing_m
-    steepest_y = float(
-        numpy.max(
-            numpy.abs(
-                numpy.diff(
-                    heights_m,
-                    axis=1,
-                ),
-            ),
-        ),
-    ) / spacing_m
+    steepest_x = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=0)))) / spacing_m
+    steepest_y = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=1)))) / spacing_m
     return 1.0 / math.sqrt(1.0 + steepest_x**2 + steepest_y**2)
 
 

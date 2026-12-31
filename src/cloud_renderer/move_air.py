@@ -250,17 +250,12 @@ def compute_time_step(
         flow_fields.velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     ).max_speeds
-    max_speed_apart = float(
-        numpy.max(
-            numpy.abs(numpy.diff(layer_winds_m_per_s)),
-            initial=0.0,
-        ),
-    )
+    max_speed_apart = float(numpy.max(numpy.abs(numpy.diff(layer_winds_m_per_s)), initial=0.0))
     time_step_s = MAX_TIME_STEP_S
     for max_speed, cell_width_m in zip(
         (max(max_speed_x, max_speed_apart), max_speed_y, max_speed_z),
-            cell_widths_m,
-            strict=True,
+        cell_widths_m,
+        strict=True,
     ):
         step_is_too_long = max_speed * time_step_s > COURANT_NUMBER * cell_width_m
         if step_is_too_long:

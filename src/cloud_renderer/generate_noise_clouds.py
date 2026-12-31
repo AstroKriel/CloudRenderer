@@ -61,9 +61,9 @@ class CumulusShape:
         self,
     ) -> None:
         for param_name in (
-                "base_height_m",
-                "max_extinction_per_m",
-                "raggedness",
+            "base_height_m",
+            "max_extinction_per_m",
+            "raggedness",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -72,8 +72,8 @@ class CumulusShape:
                 allow_zero=True,
             )
         for param_name in (
-                "thickness_m",
-                "radius_m",
+            "thickness_m",
+            "radius_m",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),

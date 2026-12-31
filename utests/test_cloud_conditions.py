@@ -136,17 +136,7 @@ class TestCloudConditions(unittest.TestCase):
             self.assertFalse(bool(numpy.any(is_cloudy[:, :, ~is_layer])))
             self.assertEqual(bool(numpy.any(is_cloudy)), has_ice)
             ## it is patchy
-            self.assertLess(
-                float(
-                    numpy.mean(
-                        numpy.any(
-                            is_cloudy,
-                            axis=2,
-                        ),
-                    ),
-                ),
-                0.9,
-            )
+            self.assertLess(float(numpy.mean(numpy.any(is_cloudy, axis=2))), 0.9)
 
     def test_cirrus_layer_leaves_the_wind_near_the_ground_alone(
         self,
@@ -254,8 +244,8 @@ class TestCloudConditions(unittest.TestCase):
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
             with self.subTest(
-                    extents_m=extents_m,
-                    num_cells=num_cells,
+                extents_m=extents_m,
+                num_cells=num_cells,
             ):
                 distortions = check_regions.describe_distortions(
                     condition_types.CUMULUS_MEDIOCRIS,

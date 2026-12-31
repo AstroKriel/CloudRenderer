@@ -75,12 +75,7 @@ def list_random_choices(
     )
     choices = [changing_weather.cloud_conditions]
     for minute in range(150):
-        flow_fields = changing_weather.advance(
-            dataclasses.replace(
-                flow_fields,
-                sim_time_s=60.0 * minute,
-            ),
-        )
+        flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=60.0 * minute))
         if changing_weather.cloud_conditions != choices[-1]:
             choices.append(changing_weather.cloud_conditions)
     return choices
@@ -97,8 +92,8 @@ class TestWeatherPattern(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(
-                ValueError,
-                "`condition_options` must hold at least two different conditions; got 1",
+            ValueError,
+            "`condition_options` must hold at least two different conditions; got 1",
         ):
             WeatherPattern(
                 condition_options=(condition_types.CUMULUS_MEDIOCRIS, condition_types.CUMULUS_MEDIOCRIS),
@@ -123,10 +118,10 @@ class TestBlendWeather(unittest.TestCase):
                 end_fraction=end_fraction,
             )
             for name in (
-                    "potential_temperature_k",
-                    "total_water_kg_per_kg",
-                    "pressure_pa",
-                    "densities_kg_per_m3",
+                "potential_temperature_k",
+                "total_water_kg_per_kg",
+                "pressure_pa",
+                "densities_kg_per_m3",
             ):
                 numpy.testing.assert_allclose(
                     getattr(blended_weather.atmosphere, name),
@@ -194,12 +189,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
-            flow_fields = changing_weather.advance(
-                dataclasses.replace(
-                    flow_fields,
-                    sim_time_s=sim_time_s,
-                ),
-            )
+            flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
             self.assertEqual(changing_weather.is_changing, sim_time_s < 600.0)
         end_atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
         numpy.testing.assert_allclose(
@@ -228,12 +218,7 @@ class TestChangingWeather(unittest.TestCase):
             atmosphere=changing_weather.weather.atmosphere,
         )
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
-        flow_fields = changing_weather.advance(
-            dataclasses.replace(
-                flow_fields,
-                sim_time_s=300.0,
-            ),
-        )
+        flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=300.0))
         potential_temperature_k = changing_weather.weather.atmosphere.potential_temperature_k
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=300.0)
         changing_weather.advance(flow_fields)
@@ -249,15 +234,7 @@ class TestChangingWeather(unittest.TestCase):
         ## a change every 30 minutes, after 20 minutes at the start
         self.assertEqual(len(choices), 6)
         self.assertEqual(choices, list_random_choices(WEATHER_PATTERN))
-        self.assertNotEqual(
-            choices,
-            list_random_choices(
-                dataclasses.replace(
-                    WEATHER_PATTERN,
-                    seed=4,
-                ),
-            ),
-        )
+        self.assertNotEqual(choices, list_random_choices(dataclasses.replace(WEATHER_PATTERN, seed=4)))
 
     def test_request_stops_random_changes(
         self,
@@ -275,12 +252,7 @@ class TestChangingWeather(unittest.TestCase):
             atmosphere=changing_weather.weather.atmosphere,
         )
         for sim_time_s in (600.0, 6000.0, 60_000.0):
-            flow_fields = changing_weather.advance(
-                dataclasses.replace(
-                    flow_fields,
-                    sim_time_s=sim_time_s,
-                ),
-            )
+            flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
             self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
             self.assertFalse(changing_weather.is_changing)
 

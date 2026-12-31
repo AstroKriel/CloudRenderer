@@ -67,8 +67,8 @@ class GroundType:
         self,
     ) -> None:
         for param_name in (
-                "relative_energy",
-                "bowen_ratio",
+            "relative_energy",
+            "bowen_ratio",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),

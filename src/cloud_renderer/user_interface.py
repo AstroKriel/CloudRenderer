@@ -22,8 +22,8 @@ from huginn import (
 from cloud_renderer import condition_types
 from cloud_renderer.commands import (
     grow_cloud,
-    view_rolling_scene,
     view_cloud,
+    view_rolling_scene,
     view_scene,
 )
 from cloud_renderer.domain_types import Domain

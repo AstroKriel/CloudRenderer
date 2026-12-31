@@ -36,10 +36,10 @@ class TestRoundOffSides(unittest.TestCase):
             edge_width_m=400.0,
         )
         for side_water in (
-                rounded_water[0],
-                rounded_water[-1],
-                rounded_water[:, 0],
-                rounded_water[:, -1],
+            rounded_water[0],
+            rounded_water[-1],
+            rounded_water[:, 0],
+            rounded_water[:, -1],
         ):
             numpy.testing.assert_array_equal(side_water, 0.0)
         numpy.testing.assert_array_equal(rounded_water[4:-4, 2:-2], 1e-3)

@@ -155,19 +155,19 @@ class TestGravityWaves:
             figsize=(6.4, 8.0),
         )
         for panel, density_height_m, frequency, histories_of_height in zip(
-                panels,
-                self.density_heights_m,
-                frequencies,
-                histories,
-                strict=True,
+            panels,
+            self.density_heights_m,
+            frequencies,
+            histories,
+            strict=True,
         ):
             exact_times = numpy.array(histories_of_height[0][0])
             panel.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
             for marker, num_cells_z, (times, wave_sizes) in zip(
-                    "ox+",
-                    self.cell_counts_z,
-                    histories_of_height,
-                    strict=True,
+                "ox+",
+                self.cell_counts_z,
+                histories_of_height,
+                strict=True,
             ):
                 panel.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
             panel.set_title(f"density falls by a factor e over {density_height_m:.0f} m")
@@ -215,10 +215,10 @@ class TestGravityWaves:
         )
         failed: list[str] = []
         for density_height_m, frequency, histories_of_height in zip(
-                self.density_heights_m,
-                frequencies,
-                histories,
-                strict=True,
+            self.density_heights_m,
+            frequencies,
+            histories,
+            strict=True,
         ):
             for num_cells_z, (times, wave_sizes) in zip(self.cell_counts_z, histories_of_height, strict=True):
                 measured_frequency = measure_frequency(

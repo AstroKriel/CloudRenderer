@@ -92,11 +92,11 @@ class TestInputChecks(unittest.TestCase):
         for make_fn, good_params, param_name, values in BAD_VALUES:
             for value in values:
                 with self.subTest(
-                        param_name=param_name,
-                        value=value,
+                    param_name=param_name,
+                    value=value,
                 ), self.assertRaisesRegex(
-                        ValueError,
-                        f"`{param_name}",
+                    ValueError,
+                    f"`{param_name}",
                 ):
                     make_fn(**{**good_params, param_name: value})
 

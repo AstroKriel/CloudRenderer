@@ -99,7 +99,8 @@ def fade_view(
     """
     side_weights: list[FloatArray] = []
     for axis_index, (param_name, fade_width_m) in enumerate(
-        (("end_fade_width_m", end_fade_width_m), ("side_fade_width_m", side_fade_width_m)), ):
+        (("end_fade_width_m", end_fade_width_m), ("side_fade_width_m", side_fade_width_m)),
+    ):
         extent = rolling_domain.view_domain.extents_m[axis_index]
         cell_width_m = rolling_domain.view_domain.cell_widths_m[axis_index]
         validate_types.ensure_in_bounds(
@@ -156,8 +157,8 @@ class RollingSceneAppearance:
         self,
     ) -> None:
         for param_name in (
-                "end_fade_width_m",
-                "side_fade_width_m",
+            "end_fade_width_m",
+            "side_fade_width_m",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),

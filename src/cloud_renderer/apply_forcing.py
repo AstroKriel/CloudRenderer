@@ -59,17 +59,12 @@ class Forcing:
             allow_zero=False,
         )
         for param_name in (
-                "ground_heating_w_per_m2",
-                "ground_evaporation_w_per_m2",
-                "average_wind_m_per_s",
+            "ground_heating_w_per_m2",
+            "ground_evaporation_w_per_m2",
+            "average_wind_m_per_s",
         ):
             validate_arrays.ensure_finite_array(
-                array=numpy.asarray(
-                    getattr(
-                        self,
-                        param_name,
-                    ),
-                ),
+                array=numpy.asarray(getattr(self, param_name)),
                 param_name=param_name,
             )
 

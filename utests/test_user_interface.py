@@ -34,9 +34,9 @@ def run_tool(
     output = io.StringIO()
     manage_log.set_log_file_path(log_file_path=None)
     with (
-            contextlib.redirect_stdout(output),
-            contextlib.redirect_stderr(output),
-            contextlib.suppress(SystemExit),
+        contextlib.redirect_stdout(output),
+        contextlib.redirect_stderr(output),
+        contextlib.suppress(SystemExit),
     ):
         manage_cli.run_cli(
             command_line_tool=user_interface.COMMAND_LINE_TOOL,
@@ -93,16 +93,16 @@ class TestUserInterface(unittest.TestCase):
         self,
     ) -> None:
         with (
-                tempfile.TemporaryDirectory() as temporary_dir,
-                contextlib.chdir(temporary_dir),
-                mock.patch.multiple(
-                    grow_cloud,
-                    DOMAIN=Domain(
-                        extents_m=(1600.0, 1600.0, 3200.0),
-                        num_cells=(8, 8, 16),
-                    ),
-                    NUM_MINUTES=2,
+            tempfile.TemporaryDirectory() as temporary_dir,
+            contextlib.chdir(temporary_dir),
+            mock.patch.multiple(
+                grow_cloud,
+                DOMAIN=Domain(
+                    extents_m=(1600.0, 1600.0, 3200.0),
+                    num_cells=(8, 8, 16),
                 ),
+                NUM_MINUTES=2,
+            ),
         ):
             run_tool("--dry-run", "grow-cloud", "--cloud-type", "cumulus_mediocris")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])

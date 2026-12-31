@@ -148,10 +148,7 @@ class TestLandscapeScene(unittest.TestCase):
         self,
     ) -> None:
         marched_cloud_scene = create_half_cloudy_scene(
-            generate_landscapes.generate_landscape_surface(
-                Landscape(),
-                box=BOX,
-            ),
+            generate_landscapes.generate_landscape_surface(Landscape(), box=BOX),
         ).marched_cloud_scene
         background_colors = numpy.array([[0.2, 0.3, 0.4]])
         colors = marched_cloud_scene.draw_in_front(
