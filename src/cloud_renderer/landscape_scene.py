@@ -102,7 +102,7 @@ class LandscapeScene:
         )
 
     @cached_property
-    def land_scene(
+    def surface_scene(
         self,
     ) -> SurfaceScene:
         """The land by itself, under the shadows of the clouds."""
@@ -140,7 +140,7 @@ class LandscapeScene:
         ray_directions: FloatArray,
     ) -> FloatArray:
         """Compute the light that arrives along each ray; shape (num_rays, 3)."""
-        traced_rays = self.land_scene.trace_rays(
+        traced_rays = self.surface_scene.trace_rays(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
         )
