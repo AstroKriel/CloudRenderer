@@ -121,7 +121,7 @@ def fade_view(
             ),
         )
     return RollingView(
-        cloud_water_kg_per_kg=show_grown_clouds.wear_down_sides(
+        cloud_water_kg_per_kg=show_grown_clouds.erode_cloud_sides(
             rolling_view.cloud_water_kg_per_kg,
             side_weights_x=side_weights[0],
             side_weights_y=side_weights[1],
