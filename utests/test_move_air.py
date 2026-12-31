@@ -221,18 +221,18 @@ class TestMoveAir(unittest.TestCase):
     ) -> None:
         atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
         forcing = prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
-        rounded_state = move_air.advance_until(
+        rounded_flow_fields = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,
             end_time_s=300.0,
         )
         forced_flow_fields = apply_forcing.apply_forcing(
-            rounded_state,
+            rounded_flow_fields,
             forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
-        for flow_fields in [rounded_state, forced_flow_fields]:
+        for flow_fields in [rounded_flow_fields, forced_flow_fields]:
             for values in [
                     flow_fields.velocity_m_per_s.x_faces,
                     flow_fields.velocity_m_per_s.y_faces,
@@ -243,12 +243,12 @@ class TestMoveAir(unittest.TestCase):
                 self.assertEqual(values.dtype, numpy.float32)
         ## the air rises at 4 m/s
         numpy.testing.assert_allclose(
-            rounded_state.velocity_m_per_s.z_faces,
+            rounded_flow_fields.velocity_m_per_s.z_faces,
             precise_flow_fields.velocity_m_per_s.z_faces,
             atol=5e-3,
         )
         numpy.testing.assert_allclose(
-            rounded_state.liquid_theta_k,
+            rounded_flow_fields.liquid_theta_k,
             precise_flow_fields.liquid_theta_k,
             atol=1e-3,
         )

@@ -120,7 +120,7 @@ class TestWindyAir(unittest.TestCase):
         self,
     ) -> None:
         """At 20 m/s, air crosses 1 cell in a step of 5 s; the cloud grows as in still air, 60 cells further on."""
-        end_states: list[FlowFields] = []
+        final_flow_fields: list[FlowFields] = []
         for wind_m_per_s in [0.0, 20.0]:
             atmosphere, flow_fields = start_windy_bubble(wind_m_per_s)
             for _ in range(60):
@@ -129,17 +129,17 @@ class TestWindyAir(unittest.TestCase):
                     atmosphere=atmosphere,
                     time_step_s=5.0,
                 )
-            end_states.append(flow_fields)
-        still_state, windy_state = end_states
-        self.assertGreater(float(numpy.max(still_state.velocity_m_per_s.z_faces)), 1.0)
+            final_flow_fields.append(flow_fields)
+        still_flow_fields, windy_flow_fields = final_flow_fields
+        self.assertGreater(float(numpy.max(still_flow_fields.velocity_m_per_s.z_faces)), 1.0)
         numpy.testing.assert_allclose(
-            windy_state.velocity_m_per_s.z_faces,
-            still_state.velocity_m_per_s.z_faces,
+            windy_flow_fields.velocity_m_per_s.z_faces,
+            still_flow_fields.velocity_m_per_s.z_faces,
             atol=1e-9,
         )
         numpy.testing.assert_allclose(
-            windy_state.total_water_kg_per_kg,
-            still_state.total_water_kg_per_kg,
+            windy_flow_fields.total_water_kg_per_kg,
+            still_flow_fields.total_water_kg_per_kg,
             atol=1e-12,
         )
 
