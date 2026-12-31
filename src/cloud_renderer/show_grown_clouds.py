@@ -175,7 +175,7 @@ def make_cloud(
     )
 
 
-def make_scene(
+def make_traced_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
