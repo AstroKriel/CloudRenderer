@@ -45,10 +45,12 @@ CLOUD_TYPE_LOOKS: dict[str, str] = {
 
 def _describe_cloud_types() -> str:
     """List every type of cloud, with what it looks like in plain words."""
-    type_texts = [
-        f"{_cloud_type} ({CLOUD_TYPE_LOOKS[_cloud_type]})" if _cloud_type in CLOUD_TYPE_LOOKS else _cloud_type
-        for _cloud_type in condition_types.CLOUD_TYPES
-    ]
+    type_texts: list[str] = []
+    for cloud_type in condition_types.CLOUD_TYPES:
+        if cloud_type in CLOUD_TYPE_LOOKS:
+            type_texts.append(f"{cloud_type} ({CLOUD_TYPE_LOOKS[cloud_type]})")
+        else:
+            type_texts.append(cloud_type)
     return ", ".join(type_texts)
 
 
