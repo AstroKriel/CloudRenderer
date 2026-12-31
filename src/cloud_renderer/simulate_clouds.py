@@ -240,9 +240,9 @@ def _grow_forever(
     )
     weather = changing_weather.weather
     if simulation_settings.landscape_heating is None:
-        has_moving_land = False
+        has_moving_landscape = False
     else:
-        has_moving_land = simulation_settings.landscape_heating.rolling_domain is not None
+        has_moving_landscape = simulation_settings.landscape_heating.rolling_domain is not None
     flow_fields = prepare_air.generate_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
@@ -266,7 +266,7 @@ def _grow_forever(
         flow_fields = changing_weather.advance(flow_fields)
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
-        if has_moving_land or has_new_weather:
+        if has_moving_landscape or has_new_weather:
             drive = _create_drive(
                 weather=weather,
                 simulation_settings=simulation_settings,
