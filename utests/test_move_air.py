@@ -17,8 +17,8 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import (
     advect_fields,
+    apply_forcing,
     condition_types,
-    drive_air,
     generate_atmospheres,
     generate_bubbles,
     move_air,
@@ -226,7 +226,7 @@ class TestMoveAir(unittest.TestCase):
             atmosphere=atmosphere,
             end_time_s=300.0,
         )
-        forced_flow_fields = drive_air.apply_forcing(
+        forced_flow_fields = apply_forcing.apply_forcing(
             rounded_state,
             forcing=forcing,
             atmosphere=atmosphere,

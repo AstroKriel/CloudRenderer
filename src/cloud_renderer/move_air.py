@@ -17,9 +17,9 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import (
     advect_fields,
+    apply_forcing,
     combine_grids,
     condense_water,
-    drive_air,
     drop_ice,
     drop_rain,
     generate_atmospheres,
@@ -27,7 +27,7 @@ from cloud_renderer import (
     shift_layers,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.drive_air import Forcing
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 from cloud_renderer.grid_types import AirArray
 
@@ -356,7 +356,7 @@ def advance_until(
             time_step_s=time_step_s,
         )
         if forcing is not None:
-            flow_fields = drive_air.apply_forcing(
+            flow_fields = apply_forcing.apply_forcing(
                 flow_fields,
                 forcing=forcing,
                 atmosphere=atmosphere,

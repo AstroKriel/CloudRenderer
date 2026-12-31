@@ -22,9 +22,9 @@ from cloud_renderer import (
     remove_divergence,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##

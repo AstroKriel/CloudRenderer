@@ -31,6 +31,7 @@ from cloud_renderer import (
     prepare_air,
     show_grown_clouds,
 )
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.change_weather import (
     ChangingWeather,
     Weather,
@@ -38,7 +39,6 @@ from cloud_renderer.change_weather import (
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 

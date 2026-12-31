@@ -13,9 +13,9 @@ import numpy
 
 ## local
 from cloud_renderer import (
+    apply_forcing,
     condense_water,
     condition_types,
-    drive_air,
     generate_atmospheres,
     move_air,
     prepare_air,
@@ -57,7 +57,7 @@ def generate_uneven_air(
 ##
 
 
-class TestDriveAir(unittest.TestCase):
+class TestApplyForcing(unittest.TestCase):
 
     def test_ground_adds_the_power_it_is_given(
         self,
@@ -69,7 +69,7 @@ class TestDriveAir(unittest.TestCase):
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
-        heated_state = drive_air.apply_forcing(
+        heated_state = apply_forcing.apply_forcing(
             flow_fields,
             forcing=forcing,
             atmosphere=atmosphere,
@@ -102,7 +102,7 @@ class TestDriveAir(unittest.TestCase):
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
-        pulled_state = drive_air.apply_forcing(
+        pulled_state = apply_forcing.apply_forcing(
             warm_state,
             forcing=forcing,
             atmosphere=atmosphere,

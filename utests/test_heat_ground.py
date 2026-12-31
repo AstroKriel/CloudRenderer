@@ -16,8 +16,8 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import generate_landscapes, heat_ground
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain

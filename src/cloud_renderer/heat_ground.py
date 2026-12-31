@@ -21,9 +21,9 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import generate_landscapes
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Forcing
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 
