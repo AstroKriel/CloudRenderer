@@ -15,7 +15,7 @@ from cloud_renderer.commands import view_rolling_scene, view_scene
 ##
 
 
-class TestMakeSimulationSettings(unittest.TestCase):
+class TestCreateSimulationSettings(unittest.TestCase):
 
     def test_scene_without_changes_keeps_the_settings(
         self,
