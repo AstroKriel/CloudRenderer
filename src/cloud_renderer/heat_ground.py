@@ -365,12 +365,12 @@ def generate_heat_from_landscape(
         landscape=landscape_heating.landscape,
         light_direction=landscape_heating.light_direction,
     ).reshape(2, num_cells_x, num_cells_y)
-    mean_heating, mean_evaporation = _compute_reference_rates(
+    average_heating, mean_evaporation = _compute_reference_rates(
         landscape=landscape_heating.landscape,
         light_direction=landscape_heating.light_direction,
     )
     contrast = landscape_heating.contrast
-    heating_factors = 1.0 + contrast * (relative_rates[0] / mean_heating - 1.0)
+    heating_factors = 1.0 + contrast * (relative_rates[0] / average_heating - 1.0)
     evaporation_factors = 1.0 + contrast * (relative_rates[1] / mean_evaporation - 1.0)
     return dataclasses.replace(
         forcing,
