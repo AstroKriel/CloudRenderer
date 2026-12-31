@@ -15,7 +15,7 @@ import numpy
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import compute_phases
+from cloud_renderer import compute_phase_functions
 from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.traced_cloud import TracedCloudScene
 
@@ -81,7 +81,8 @@ class TestTracedCloudScene(unittest.TestCase):
         )
         ray_colors = trace_one_ray(scene, num_paths=200_000)
         ## light is dimmed on the way in and again on the way out, so the integral of exp(-2 tau) remains
-        expected_color = 0.5 * (1.0 - math.exp(-4.0)) * compute_phases.compute_phase_function(-1.0, 0.3)
+        expected_color = 0.5 * (1.0 -
+                                math.exp(-4.0)) * compute_phase_functions.compute_phase_function(-1.0, 0.3)
         self.assertAlmostEqual(float(numpy.mean(ray_colors)) / expected_color, 1.0, delta=0.01)
 
     def test_cloud_vanishes_in_uniform_light(

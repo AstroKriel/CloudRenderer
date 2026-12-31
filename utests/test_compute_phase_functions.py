@@ -15,7 +15,7 @@ import numpy
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import compute_phases, sample_directions
+from cloud_renderer import compute_phase_functions, sample_directions
 
 ##
 ## === HELPERS
@@ -50,7 +50,7 @@ class TestPhases(unittest.TestCase):
         cos_angles, weights = numpy.polynomial.legendre.leggauss(200)
         for asymmetry in [-0.5, 0.0, 0.85]:
             phases = numpy.array(
-                [compute_phases.compute_phase_function(_cos, asymmetry) for _cos in cos_angles]
+                [compute_phase_functions.compute_phase_function(_cos, asymmetry) for _cos in cos_angles]
             )
             self.assertAlmostEqual(2.0 * numpy.pi * float(numpy.sum(weights * phases)), 1.0)
             average_cos_angle = 2.0 * numpy.pi * float(numpy.sum(weights * phases * cos_angles))

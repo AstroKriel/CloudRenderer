@@ -21,7 +21,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    compute_phases,
+    compute_phase_functions,
     prepare_grids,
     sample_directions,
     shine_light,
@@ -187,8 +187,9 @@ def _trace_path(
             direction[2] * light_params.light_z
         )
         light_depth = prepare_grids.interpolate_at_point(light_depths, point, cloud_grids)
-        collected_light += numpy.exp(-light_depth
-                                     ) * compute_phases.compute_phase_function(cos_light_angle, asymmetry)
+        collected_light += numpy.exp(-light_depth) * compute_phase_functions.compute_phase_function(
+            cos_light_angle, asymmetry
+        )
         direction = sample_directions.sample_scattered_direction(direction, asymmetry)
     light_row = shine_light.LIGHT_ROW
     return (

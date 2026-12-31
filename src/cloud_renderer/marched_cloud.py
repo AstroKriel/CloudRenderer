@@ -21,7 +21,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    compute_phases,
+    compute_phase_functions,
     prepare_grids,
     shine_light,
 )
@@ -193,7 +193,7 @@ def _compute_octave_phases(
     octave_factor = 1.0
     octave_weight = 1.0
     for octave_index in range(num_octaves):
-        octave_phases[octave_index] = octave_weight * compute_phases.compute_phase_function(
+        octave_phases[octave_index] = octave_weight * compute_phase_functions.compute_phase_function(
             cos_light_angle,
             octave_factor * asymmetry,
         )
@@ -368,10 +368,10 @@ def _march_rays(
             if has_skylight:
                 ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
                 half_opacity = 0.5 * transmittance * step_opacity
-                scattered_skylight += half_opacity * compute_phases.compute_diffuse_fraction(
+                scattered_skylight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
                     sky_depth, asymmetry
                 )
-                scattered_groundlight += half_opacity * compute_phases.compute_diffuse_fraction(
+                scattered_groundlight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
                     ground_depth, asymmetry
                 )
             transmittance *= 1.0 - step_opacity

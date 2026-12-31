@@ -18,7 +18,7 @@ from hlidskjalf.scenes.surfaces.surface_types import Surface
 
 ## local
 from cloud_renderer import (
-    compute_phases,
+    compute_phase_functions,
     generate_landscapes,
     prepare_grids,
 )
@@ -113,7 +113,9 @@ class TestLandscapeScene(unittest.TestCase):
             x=-500.0,
             z=300.0,
         )
-        light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.marched_cloud_scene.asymmetry)
+        light_fraction = compute_phase_functions.compute_diffuse_fraction(
+            4.0, scene.marched_cloud_scene.asymmetry
+        )
         numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         ## from above, the cloud dims the ground, and adds the light that it scatters upwards itself
