@@ -203,7 +203,7 @@ def _is_next_to_cloud(
     parallel=True,
     error_model="numpy",
 )
-def compute_depths_towards(
+def compute_optical_depths(
     direction: Vector,
     cloud_grids: CloudGrids,
 ) -> NDArray[numpy.float64]:

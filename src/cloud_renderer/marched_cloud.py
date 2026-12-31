@@ -102,19 +102,19 @@ class MarchedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
+        return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
 
     @cached_property
     def sky_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.cloud_grids)
+        return prepare_grids.compute_optical_depths((0.0, 0.0, 1.0), self.cloud_grids)
 
     @cached_property
     def ground_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.cloud_grids)
+        return prepare_grids.compute_optical_depths((0.0, 0.0, -1.0), self.cloud_grids)
 
     @cached_property
     def grid_values(

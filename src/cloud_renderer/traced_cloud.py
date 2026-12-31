@@ -85,7 +85,7 @@ class TracedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
+        return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
 
     def compute_ray_colors(
         self,
