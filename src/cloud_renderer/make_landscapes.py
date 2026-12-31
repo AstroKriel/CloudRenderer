@@ -396,14 +396,14 @@ def _compute_height_factor(
 ##
 
 
-def make_land(
+def generate_landscape_surface(
     landscape: Landscape,
     *,
     box: Box,
     passed_distance_m: float = 0.0,
 ) -> Surface:
     """
-    Make the block of land that fits below `box`, with the water at height 0.
+    Generate the block of land that fits below `box`, with the water at height 0.
 
     The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance_m`, in m, they have moved that much further towards -x.
     """

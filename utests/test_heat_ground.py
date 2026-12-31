@@ -95,7 +95,7 @@ class TestHeatFromLand(unittest.TestCase):
         """Cells that are all lake in the drawn land get the least heat, and cells that are all land get more."""
         landscape = Landscape()
         heating_w_per_m2, _ = heat_evenly_lit_ground(landscape)
-        land_surface = make_landscapes.make_land(landscape, box=BOX)
+        land_surface = make_landscapes.generate_landscape_surface(landscape, box=BOX)
         samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
         x_values, y_values = (
             100.0 * (numpy.arange(_num_cells) + 0.5) - 50.0 * _num_cells
