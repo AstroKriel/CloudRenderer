@@ -41,7 +41,7 @@ def compute_rates(
     atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, cloud_index] = cloud_water_kg_per_kg
-    potential_temperature_rates, water_rates = drop_ice.compute_falling_rates(
+    potential_temperature_rates, water_rates = drop_ice.compute_ice_falling_rates(
         liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
                                                                           numpy.newaxis, :].copy(),
         cloud_water_kg_per_kg=cloud_water,

@@ -39,7 +39,7 @@ def compute_fall_speed(
     parallel=True,
     error_model="numpy",
 )
-def _compute_column_fall_rates(
+def _compute_column_ice_falling_rates(
     liquid_potential_temperature_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
@@ -75,7 +75,7 @@ def _compute_column_fall_rates(
     return potential_temperature_rates, water_rates
 
 
-def compute_falling_rates(
+def compute_ice_falling_rates(
     *,
     liquid_potential_temperature_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
@@ -87,7 +87,7 @@ def compute_falling_rates(
 
     Droplets are so small that they float along with the air. Ice crystals are larger, and leave streaks below a cloud, until they reach air that is dry enough to evaporate them.
     """
-    return _compute_column_fall_rates(
+    return _compute_column_ice_falling_rates(
         liquid_potential_temperature_k,
         cloud_water_kg_per_kg,
         atmosphere.exner.astype(liquid_potential_temperature_k.dtype),

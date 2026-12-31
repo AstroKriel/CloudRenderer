@@ -171,7 +171,7 @@ def _take_euler_step(
             density_profile=density_profile,
         ) for _values in (flow_fields.liquid_potential_temperature_k, flow_fields.total_water_kg_per_kg)
     ]
-    falling_rates = drop_ice.compute_falling_rates(
+    ice_falling_rates = drop_ice.compute_ice_falling_rates(
         liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
@@ -204,12 +204,12 @@ def _take_euler_step(
         ),
         liquid_potential_temperature_k=combine_grids.apply_rates(
             flow_fields.liquid_potential_temperature_k,
-            rates=scalar_rates[0] + falling_rates[0] + raining_rates[0],
+            rates=scalar_rates[0] + ice_falling_rates[0] + raining_rates[0],
             time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
             flow_fields.total_water_kg_per_kg,
-            rates=scalar_rates[1] + falling_rates[1] + raining_rates[1],
+            rates=scalar_rates[1] + ice_falling_rates[1] + raining_rates[1],
             time_step_s=time_step_s,
         ),
         sim_time_s=flow_fields.sim_time_s + time_step_s,
