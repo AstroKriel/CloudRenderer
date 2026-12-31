@@ -47,7 +47,7 @@ def _compute_column_fall_rates(
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
     num_cells_x, num_cells_y, num_cells_z = cloud_water_kg_per_kg.shape
-    theta_rates = numpy.empty_like(liquid_potential_temperature_k)
+    potential_temperature_rates = numpy.empty_like(liquid_potential_temperature_k)
     water_rates = numpy.empty_like(cloud_water_kg_per_kg)
     heating_per_ice_k = condense_water.HEATING_PER_WATER_K + condense_water.HEATING_PER_FROZEN_WATER_K
     for index_x in numba.prange(num_cells_x):
@@ -69,9 +69,10 @@ def _compute_column_fall_rates(
                               flux_below) / (density_profile.cells_kg_per_m3[index_z] * cell_width_z_m)
                 water_rates[index_x, index_y, index_z] = water_rate
                 ## ice arrives without warming the air, so if it all evaporated, the air would be colder than before
-                theta_rates[index_x, index_y, index_z] = -heating_per_ice_k * water_rate / exner[index_z]
+                potential_temperature_rates[index_x, index_y,
+                                            index_z] = -heating_per_ice_k * water_rate / exner[index_z]
                 flux_above = flux_below
-    return theta_rates, water_rates
+    return potential_temperature_rates, water_rates
 
 
 def compute_falling_rates(

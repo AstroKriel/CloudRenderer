@@ -41,7 +41,7 @@ def compute_rates(
     atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, CLOUD_LAYERS] = cloud_water_kg_per_kg
-    theta_rates, water_rates = drop_rain.compute_raining_rates(
+    potential_temperature_rates, water_rates = drop_rain.compute_raining_rates(
         liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
                                                                           numpy.newaxis, :].copy(),
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :] + cloud_water,
@@ -49,7 +49,7 @@ def compute_rates(
         atmosphere=atmosphere,
         density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
     )
-    return atmosphere, theta_rates[0, 0], water_rates[0, 0]
+    return atmosphere, potential_temperature_rates[0, 0], water_rates[0, 0]
 
 
 ##
@@ -62,14 +62,16 @@ class TestDropRain(unittest.TestCase):
     def test_thin_cloud_does_not_rain(
         self,
     ) -> None:
-        _, theta_rates, water_rates = compute_rates(0.9 * drop_rain.MIN_RAINING_WATER_KG_PER_KG)
+        _, potential_temperature_rates, water_rates = compute_rates(
+            0.9 * drop_rain.MIN_RAINING_WATER_KG_PER_KG
+        )
         numpy.testing.assert_array_equal(water_rates, 0.0)
-        numpy.testing.assert_array_equal(theta_rates, 0.0)
+        numpy.testing.assert_array_equal(potential_temperature_rates, 0.0)
 
     def test_thick_cloud_rains_and_rain_partly_evaporates(
         self,
     ) -> None:
-        atmosphere, theta_rates, water_rates = compute_rates(3e-3)
+        atmosphere, potential_temperature_rates, water_rates = compute_rates(3e-3)
         ## the top of the cloud has no rain from above to sweep it up
         self.assertAlmostEqual(float(water_rates[CLOUD_LAYERS][-1]), -2e-6)
         ## further down, falling rain sweeps up more and more
@@ -82,7 +84,7 @@ class TestDropRain(unittest.TestCase):
         self.assertGreater(float(numpy.sum(layer_rates)), float(numpy.sum(layer_rates[CLOUD_LAYERS])))
         ## it is too warm for ice here, so every kg carries the heat of evaporation
         numpy.testing.assert_allclose(
-            theta_rates * atmosphere.exner,
+            potential_temperature_rates * atmosphere.exner,
             -condense_water.HEATING_PER_WATER_K * water_rates,
         )
 
