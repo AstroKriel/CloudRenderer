@@ -31,14 +31,14 @@ from cloud_renderer.grid_types import AirArray
     error_model="numpy",
     cache=True,  # safe here, see `combine_grids.py`
 )
-def _push_air(
+def _subtract_potential_gradient(
     x_faces: AirArray,
     y_faces: AirArray,
     z_faces: AirArray,
     potential: AirArray,
     cell_widths_m: Vector,
 ) -> tuple[AirArray, AirArray, AirArray]:
-    """Subtract the slope of the potential from the flow through each face."""
+    """Subtract the gradient of the potential from the flow through each face."""
     num_cells_x, num_cells_y, num_cells_z = potential.shape
     new_x_faces = numpy.empty_like(x_faces)
     new_y_faces = numpy.empty_like(y_faces)
@@ -199,7 +199,7 @@ def remove_divergence(
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    x_faces, y_faces, z_faces = _push_air(
+    x_faces, y_faces, z_faces = _subtract_potential_gradient(
         x_faces=velocity_m_per_s.x_faces,
         y_faces=velocity_m_per_s.y_faces,
         z_faces=velocity_m_per_s.z_faces,
