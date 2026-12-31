@@ -30,7 +30,7 @@ from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
 from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.show_belts import BeltAppearance
+from cloud_renderer.show_belts import RollingSceneAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.weather_viewer import WeatherViewer
 
@@ -44,9 +44,9 @@ BELT: Belt = Belt(
         num_cells=(96, 48, 128),
     ),
 )
-APPEARANCE: BeltAppearance = BeltAppearance(
+ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
-    clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
+    cloud_appearance=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     domain=BELT.air_domain,
@@ -55,8 +55,8 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     playback_multiple=1.0,
     ## the land that is drawn, in the light that it is drawn in
     land_heating=LandHeating(
-        landscape=APPEARANCE.landscape,
-        light_direction=APPEARANCE.clouds.lighting.light_direction,
+        landscape=ROLLING_SCENE_APPEARANCE.landscape,
+        light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
         belt=BELT,
     ),
 )
@@ -114,15 +114,15 @@ def make_simulation_settings(
     )
 
 
-def make_appearance(
+def make_rolling_scene_appearance(
     belt: Belt,
-) -> BeltAppearance:
-    """Let clouds fade over a shorter distance than `APPEARANCE` says if `belt` is too short or narrow for it."""
+) -> RollingSceneAppearance:
+    """Let clouds fade over a shorter distance than `ROLLING_SCENE_APPEARANCE` says if `belt` is too short or narrow for it."""
     extent_x_m, extent_y_m, _ = belt.view_domain.extents_m
     return dataclasses.replace(
-        APPEARANCE,
-        end_width_m=min(APPEARANCE.end_width_m, MAX_FADE_FRACTION * extent_x_m),
-        edge_width_m=min(APPEARANCE.edge_width_m, MAX_FADE_FRACTION * extent_y_m),
+        ROLLING_SCENE_APPEARANCE,
+        end_width_m=min(ROLLING_SCENE_APPEARANCE.end_width_m, MAX_FADE_FRACTION * extent_x_m),
+        edge_width_m=min(ROLLING_SCENE_APPEARANCE.edge_width_m, MAX_FADE_FRACTION * extent_y_m),
     )
 
 
@@ -159,7 +159,7 @@ def view_belt(
         belt,
         playback_multiple=playback_multiple,
     )
-    appearance = make_appearance(belt)
+    rolling_scene_appearance = make_rolling_scene_appearance(belt)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
@@ -193,7 +193,7 @@ def view_belt(
                 belt=belt,
                 time_s=0.0,
                 atmosphere=atmosphere,
-                appearance=appearance,
+                rolling_scene_appearance=rolling_scene_appearance,
             ),
             background_simulation=background_simulation,
             simulation_settings=simulation_settings,
@@ -202,7 +202,7 @@ def view_belt(
                 belt=belt,
                 time_s=_cloud_frame.time_s,
                 atmosphere=_cloud_frame.atmosphere,
-                appearance=appearance,
+                rolling_scene_appearance=rolling_scene_appearance,
             ),
             orbital_camera=make_orbital_camera(belt),
             show_camera_info=SHOW_CAMERA_INFO,

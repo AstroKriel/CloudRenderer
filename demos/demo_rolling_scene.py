@@ -34,7 +34,7 @@ from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.show_belts import BeltAppearance
+from cloud_renderer.show_belts import RollingSceneAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
 
 ##
@@ -51,14 +51,14 @@ BELT: Belt = Belt(
         num_cells=(128, 64, 128),
     ),
 )
-APPEARANCE: BeltAppearance = BeltAppearance(
+ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
-    clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
+    cloud_appearance=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 ## the land that is drawn also warms the air, in the light that it is drawn in
 LAND_HEATING: LandHeating = LandHeating(
-    landscape=APPEARANCE.landscape,
-    light_direction=APPEARANCE.clouds.lighting.light_direction,
+    landscape=ROLLING_SCENE_APPEARANCE.landscape,
+    light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
     belt=BELT,
 )
 ## the ground needs about an hour to make the first clouds
@@ -114,7 +114,7 @@ def render_pictures_over_time() -> list[FloatArray]:
                 belt=BELT,
                 time_s=flow_fields.time_s,
                 atmosphere=atmosphere,
-                appearance=APPEARANCE,
+                rolling_scene_appearance=ROLLING_SCENE_APPEARANCE,
             ),
             orbital_camera=ORBITAL_CAMERA,
             num_passes=NUM_PASSES,

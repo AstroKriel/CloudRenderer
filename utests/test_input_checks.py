@@ -20,7 +20,7 @@ from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import GroundType, LandHeating
 from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.make_noise_clouds import CumulusShape
-from cloud_renderer.show_belts import BeltAppearance
+from cloud_renderer.show_belts import RollingSceneAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.start_bubbles import Bubble
 
@@ -65,7 +65,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Lighting, {}, "light_elevation_rad", (90.0, )),
     (Lighting, {}, "light_color", ((1.0, 1.0), (1.0, -1.0, 1.0))),
     (CloudAppearance, {}, "droplet_radius_m", (0.0, math.inf)),
-    (BeltAppearance, {}, "end_width_m", (0.0, )),
+    (RollingSceneAppearance, {}, "end_width_m", (0.0, )),
 )
 
 ##

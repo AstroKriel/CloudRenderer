@@ -49,7 +49,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
         self.assertEqual(
             view_belt.make_simulation_settings(belt, playback_multiple=None), view_belt.SIMULATION_SETTINGS
         )
-        self.assertEqual(view_belt.make_appearance(belt), view_belt.APPEARANCE)
+        self.assertEqual(view_belt.make_rolling_scene_appearance(belt), view_belt.ROLLING_SCENE_APPEARANCE)
 
     def test_belt_warms_the_air_with_the_land_of_the_new_size(
         self,
@@ -65,7 +65,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
         assert simulation_settings.land_heating is not None
         self.assertEqual(simulation_settings.land_heating.belt, belt)
         self.assertEqual(simulation_settings.playback_multiple, 2.0)
-        self.assertEqual(view_belt.make_appearance(belt).end_width_m, 1200.0)
+        self.assertEqual(view_belt.make_rolling_scene_appearance(belt).end_width_m, 1200.0)
 
 
 ##

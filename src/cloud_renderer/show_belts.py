@@ -137,7 +137,7 @@ def fade_view(
 
 
 @dataclass(frozen=True)
-class BeltAppearance:
+class RollingSceneAppearance:
     """
     What changes the picture of a belt but not the air, so that trying other values needs no new simulation.
 
@@ -147,7 +147,7 @@ class BeltAppearance:
         In m; see `fade_view`. The ends are wider, because clouds move through them.
     """
 
-    clouds: CloudAppearance = CloudAppearance()
+    cloud_appearance: CloudAppearance = CloudAppearance()
     landscape: Landscape = Landscape()
     end_width_m: float = 1800.0
     edge_width_m: float = 600.0
@@ -173,7 +173,7 @@ def make_belt_scene(
     belt: Belt,
     time_s: float,
     atmosphere: Atmosphere,
-    appearance: BeltAppearance,
+    rolling_scene_appearance: RollingSceneAppearance,
 ) -> LandscapeScene:
     """Show the part of the ring that is in view at `time_s`, above the land that has come into view by then."""
     belt_view = fade_view(
@@ -183,19 +183,19 @@ def make_belt_scene(
             time_s=time_s,
         ),
         belt=belt,
-        end_width_m=appearance.end_width_m,
-        edge_width_m=appearance.edge_width_m,
+        end_width_m=rolling_scene_appearance.end_width_m,
+        edge_width_m=rolling_scene_appearance.edge_width_m,
     )
     extent_x_m, extent_y_m, extent_z_m = belt.view_domain.extents_m
     return LandscapeScene(
         clouds=show_grown_clouds.make_quick_scene(
             belt_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            appearance=appearance.clouds,
+            appearance=rolling_scene_appearance.cloud_appearance,
             box=belt_view.box,
         ),
         land=make_landscapes.make_land(
-            appearance.landscape,
+            rolling_scene_appearance.landscape,
             box=Box(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),
                 upper_corner=(0.5 * extent_x_m, 0.5 * extent_y_m, extent_z_m),
