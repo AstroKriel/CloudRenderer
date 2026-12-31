@@ -31,14 +31,14 @@ from cloud_renderer.grid_types import AirArray
     error_model="numpy",
     cache=True,  # safe here, see `combine_grids.py`
 )
-def _push_air(
+def _subtract_potential_gradient(
     x_faces: AirArray,
     y_faces: AirArray,
     z_faces: AirArray,
     potential: AirArray,
     cell_widths_m: Vector,
 ) -> tuple[AirArray, AirArray, AirArray]:
-    """Subtract the slope of the potential from the flow through each face."""
+    """Subtract the gradient of the potential from the flow through each face."""
     num_cells_x, num_cells_y, num_cells_z = potential.shape
     new_x_faces = numpy.empty_like(x_faces)
     new_y_faces = numpy.empty_like(y_faces)
@@ -100,7 +100,7 @@ def _solve_columns(
         partial_solution = numpy.empty(num_cells_z, dtype=numpy.complex128)
         for index_y in range(num_waves_y):
             wave_factor = factors_x[index_x] + factors_y[index_y]
-            is_mean = index_x == 0 and index_y == 0
+            is_average = index_x == 0 and index_y == 0
             factor_above = 0.0
             value_below = 0.0j
             for index_z in range(num_cells_z):
@@ -108,7 +108,7 @@ def _solve_columns(
                 pivot = wave_factor * cell_densities[index_z
                                                      ] - link_below - link_above - link_below * factor_above
                 source = cell_densities[index_z] * source_waves[index_x, index_y, index_z]
-                if is_mean and index_z == num_cells_z - 1:
+                if is_average and index_z == num_cells_z - 1:
                     ## only the differences of the pressure matter, so one value is free to choose
                     pivot = 1.0
                     source = 0.0j
@@ -141,7 +141,7 @@ def _solve_poisson(
     density_profile: DensityProfile,
 ) -> AirArray:
     """
-    Find the pressure whose push makes the air lose `source`, up to a constant.
+    Find the potential whose gradient has the divergence `source`, up to a constant.
 
     Horizontally, waves turn this into a multiplication, because the second difference of a wave is the same wave times a number. Vertically, the density changes, which mixes waves, so the layers are solved one after the other.
     """
@@ -199,7 +199,7 @@ def remove_divergence(
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )
-    x_faces, y_faces, z_faces = _push_air(
+    x_faces, y_faces, z_faces = _subtract_potential_gradient(
         x_faces=velocity_m_per_s.x_faces,
         y_faces=velocity_m_per_s.y_faces,
         z_faces=velocity_m_per_s.z_faces,

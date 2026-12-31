@@ -13,9 +13,9 @@ import numpy
 
 ## local
 from cloud_renderer import (
+    apply_forcing,
     condense_water,
     condition_types,
-    drive_air,
     generate_atmospheres,
     move_air,
     prepare_air,
@@ -57,21 +57,21 @@ def generate_uneven_air(
 ##
 
 
-class TestDriveAir(unittest.TestCase):
+class TestApplyForcing(unittest.TestCase):
 
     def test_ground_adds_the_power_it_is_given(
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
-        ## a recovery this slow leaves only the ground
-        drive = dataclasses.replace(
-            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
-            recovery_time_s=1e15,
+        ## a relaxation this slow leaves only the ground
+        forcing = dataclasses.replace(
+            prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+            relaxation_time_s=1e15,
         )
-        heated_state = drive_air.apply_drive(
+        heated_flow_fields = apply_forcing.apply_forcing(
             flow_fields,
-            drive=drive,
+            forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
@@ -79,41 +79,41 @@ class TestDriveAir(unittest.TestCase):
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        theta_changes_k = heated_state.liquid_theta_k - flow_fields.liquid_theta_k
-        water_changes = heated_state.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
+        theta_changes_k = heated_flow_fields.liquid_theta_k - flow_fields.liquid_theta_k
+        water_changes = heated_flow_fields.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
         added_heat = theta_changes_k[
             :,
             :,
             0,
         ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
         added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
-        numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating_w_per_m2, rtol=1e-6)
-        numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(added_heat, 10.0 * forcing.ground_heating_w_per_m2, rtol=1e-6)
+        numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(theta_changes_k[:, :, 1:], 0.0, atol=1e-9)
 
-    def test_pull_moves_layer_means_and_keeps_differences(
+    def test_relaxation_moves_layer_averages_and_keeps_differences(
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
-        warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
-        drive = dataclasses.replace(
-            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+        warm_flow_fields = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
+        forcing = dataclasses.replace(
+            prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
-        pulled_state = drive_air.apply_drive(
-            warm_state,
-            drive=drive,
+        relaxed_flow_fields = apply_forcing.apply_forcing(
+            warm_flow_fields,
+            forcing=forcing,
             atmosphere=atmosphere,
-            time_step_s=drive.recovery_time_s,
+            time_step_s=forcing.relaxation_time_s,
         )
-        excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
-        excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_before = numpy.mean(warm_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_after = numpy.mean(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
-            numpy.ptp(pulled_state.liquid_theta_k, axis=(0, 1)),
-            numpy.ptp(warm_state.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(warm_flow_fields.liquid_theta_k, axis=(0, 1)),
             atol=1e-9,
         )
 
@@ -121,9 +121,9 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        forcing = prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
-        for active_drive in (None, drive):
+        for active_forcing in (None, forcing):
             flow_fields = generate_uneven_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
@@ -131,7 +131,7 @@ class TestDriveAir(unittest.TestCase):
                     flow_fields,
                     atmosphere=atmosphere,
                     end_time_s=float(end_time_s),
-                    drive=active_drive,
+                    forcing=active_forcing,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
                     liquid_theta_k=flow_fields.liquid_theta_k,
@@ -148,12 +148,12 @@ class TestDriveAir(unittest.TestCase):
         self.assertEqual(cloudy_times[0], 0)
         self.assertGreaterEqual(cloudy_times[1], 4)
 
-    def test_recovery_time_must_be_positive(
+    def test_relaxation_time_must_be_positive(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "recovery_time_s"):
-            prepare_air.create_drive(
-                dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
+        with self.assertRaisesRegex(ValueError, "relaxation_time_s"):
+            prepare_air.create_forcing(
+                dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, relaxation_time_s=0.0),
                 atmosphere=generate_atmosphere(),
             )
 

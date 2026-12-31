@@ -121,7 +121,7 @@ class LandscapeScene:
                 _create_light_source(
                     azimuth=0.0,
                     elevation=0.5 * math.pi,
-                    light=shine_light.compute_mean_sky_color(shine_light.create_light_params(lighting)),
+                    light=shine_light.compute_average_sky_color(shine_light.create_light_params(lighting)),
                 ),
             ],
             lighting=light_types.Lighting(

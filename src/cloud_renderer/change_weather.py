@@ -23,9 +23,9 @@ from cloud_renderer import (
     prepare_air,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
@@ -83,7 +83,7 @@ class WeatherPattern:
 @dataclass(frozen=True)
 class Weather:
     """
-    What the air is pulled towards at one time.
+    What acts on the air at one time, and what it relaxes towards.
 
     Fields
     ---
@@ -92,7 +92,7 @@ class Weather:
     """
 
     atmosphere: Atmosphere
-    drive: Drive
+    forcing: Forcing
     surface_pressure_pa: float
 
 
@@ -112,7 +112,7 @@ def generate_weather(
     )
     return Weather(
         atmosphere=atmosphere,
-        drive=prepare_air.create_drive(cloud_conditions, atmosphere=atmosphere),
+        forcing=prepare_air.create_forcing(cloud_conditions, atmosphere=atmosphere),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
     )
 
@@ -142,7 +142,7 @@ def _blend_atmospheres(
     start_fraction = 1.0 - end_fraction
     theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
     ## the water changes the pressure by so little that this mix is close enough for the humidity
-    mixed_atmosphere = generate_atmospheres.balance_atmosphere(
+    mixed_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
         end_fraction * end_atmosphere.total_water_kg_per_kg,
@@ -154,7 +154,7 @@ def _blend_atmospheres(
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
     humidities = start_fraction * start_humidities + end_fraction * end_humidities
-    return generate_atmospheres.balance_atmosphere(
+    return generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,
@@ -181,7 +181,7 @@ def blend_weather(
         return end_weather
     else:
         start_fraction = 1.0 - end_fraction
-        start_drive, end_drive = start_weather.drive, end_weather.drive
+        start_forcing, end_forcing = start_weather.forcing, end_weather.forcing
         surface_pressure_pa = (
             start_fraction * start_weather.surface_pressure_pa + end_fraction * end_weather.surface_pressure_pa
         )
@@ -192,15 +192,15 @@ def blend_weather(
                 end_fraction=end_fraction,
                 surface_pressure_pa=surface_pressure_pa,
             ),
-            drive=Drive(
-                ground_heating_w_per_m2=start_fraction * start_drive.ground_heating_w_per_m2 +
-                end_fraction * end_drive.ground_heating_w_per_m2,
-                ground_evaporation_w_per_m2=start_fraction * start_drive.ground_evaporation_w_per_m2 +
-                end_fraction * end_drive.ground_evaporation_w_per_m2,
-                recovery_time_s=start_fraction * start_drive.recovery_time_s +
-                end_fraction * end_drive.recovery_time_s,
-                mean_wind_m_per_s=start_fraction * start_drive.mean_wind_m_per_s +
-                end_fraction * end_drive.mean_wind_m_per_s,
+            forcing=Forcing(
+                ground_heating_w_per_m2=start_fraction * start_forcing.ground_heating_w_per_m2 +
+                end_fraction * end_forcing.ground_heating_w_per_m2,
+                ground_evaporation_w_per_m2=start_fraction * start_forcing.ground_evaporation_w_per_m2 +
+                end_fraction * end_forcing.ground_evaporation_w_per_m2,
+                relaxation_time_s=start_fraction * start_forcing.relaxation_time_s +
+                end_fraction * end_forcing.relaxation_time_s,
+                average_wind_m_per_s=start_fraction * start_forcing.average_wind_m_per_s +
+                end_fraction * end_forcing.average_wind_m_per_s,
             ),
             surface_pressure_pa=surface_pressure_pa,
         )
@@ -220,7 +220,7 @@ def adjust_air_to_weather(
     """
     Change each layer of air as a whole, by as much as the weather changed. This stands in for air that blows in from elsewhere.
 
-    The pull of the drive alone would lag behind by its recovery time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
+    The relaxation alone would lag behind by its relaxation time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
     """
     old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
     number_type = flow_fields.liquid_theta_k.dtype
@@ -231,7 +231,7 @@ def adjust_air_to_weather(
         where=old_atmosphere.total_water_kg_per_kg > 0.0,
     )
     theta_shifts_k = new_atmosphere.theta_k - old_atmosphere.theta_k
-    wind_shifts_m_per_s = new_weather.drive.mean_wind_m_per_s - old_weather.drive.mean_wind_m_per_s
+    wind_shifts_m_per_s = new_weather.forcing.average_wind_m_per_s - old_weather.forcing.average_wind_m_per_s
     return dataclasses.replace(
         flow_fields,
         velocity_m_per_s=Velocity(
@@ -248,7 +248,7 @@ class ChangingWeather:
     """
     Weather that changes when asked to, or at random; it starts out steady.
 
-    Before each stretch of time, call `advance`, and grow the air with the `atmosphere` and the `drive` of `weather`.
+    Before each stretch of time, call `advance`, and grow the air with the `atmosphere` and the `forcing` of `weather`.
     """
 
     def __init__(

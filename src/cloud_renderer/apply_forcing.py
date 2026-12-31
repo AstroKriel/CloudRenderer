@@ -26,42 +26,42 @@ from cloud_renderer.grid_types import AirArray
 
 
 @dataclass(frozen=True)
-class Drive:
+class Forcing:
     """
-    What keeps the air going: warmth and moisture from the ground, and a slow pull back to the weather it started with.
+    What acts on the air from outside: heat and moisture from the ground, and a slow relaxation back to the weather it started with.
 
-    Without the pull, the air would grow warmer and moister for as long as the ground feeds it. In nature, sinking air, heat lost to space, and fresh air from elsewhere prevent that. The pull stands in for all of them. It acts on the average of each layer, so it leaves the difference between a cloud and its surroundings alone.
+    Without the relaxation, the air would grow warmer and moister for as long as the ground feeds it. In nature, sinking air, heat lost to space, and fresh air from elsewhere prevent that. The relaxation stands in for all of them. It acts on the average of each layer, so it leaves the difference between a cloud and its surroundings alone.
 
     Fields
     ---
     - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`:
         The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2. Either the same everywhere, or one value for each column of cells, with shape (num_cells_x, num_cells_y); see `heat_ground`.
 
-    - `recovery_time_s`:
-        How long the pull takes to undo most of a change (all but 1/e of it), in s.
+    - `relaxation_time_s`:
+        How long the relaxation takes to undo most of a change (all but 1/e of it), in s.
 
-    - `mean_wind_m_per_s`:
-        The average wind along x that the pull aims for in each layer of cells, in m/s.
+    - `average_wind_m_per_s`:
+        The average wind along x that the relaxation aims for in each layer of cells, in m/s.
     """
 
     ground_heating_w_per_m2: FloatArray | float
     ground_evaporation_w_per_m2: FloatArray | float
-    recovery_time_s: float
-    mean_wind_m_per_s: FloatArray
+    relaxation_time_s: float
+    average_wind_m_per_s: FloatArray
 
     def __post_init__(
         self,
     ) -> None:
         validate_types.ensure_finite_scalar(
-            param=self.recovery_time_s,
-            param_name="recovery_time_s",
+            param=self.relaxation_time_s,
+            param_name="relaxation_time_s",
             require_positive=True,
             allow_zero=False,
         )
         for param_name in (
                 "ground_heating_w_per_m2",
                 "ground_evaporation_w_per_m2",
-                "mean_wind_m_per_s",
+                "average_wind_m_per_s",
         ):
             validate_arrays.ensure_finite_array(
                 array=numpy.asarray(getattr(self, param_name)),
@@ -70,67 +70,67 @@ class Drive:
 
 
 ##
-## === APPLYING THE DRIVE
+## === APPLYING THE FORCING
 ##
 
 
-def _pull_layer_means(
+def _relax_layer_averages(
     *,
     values: AirArray,
-    target_means: FloatArray | float,
+    target_averages: FloatArray | float,
     fraction: float,
 ) -> AirArray:
-    """Shift each layer as a whole, so that its mean moves by `fraction` of the way to the target."""
+    """Shift each layer as a whole, so that its average moves by `fraction` of the way to the target."""
     ## add up with 64-bit numbers, because rounding errors pile up in the sum over a whole layer
-    layer_means = numpy.mean(
+    layer_averages = numpy.mean(
         values,
         axis=(0, 1),
         dtype=numpy.float64,
     )
     shifts = numpy.asarray(
-        fraction * (target_means - layer_means),
+        fraction * (target_averages - layer_averages),
         dtype=values.dtype,
     )
     return values + shifts
 
 
-def apply_drive(
+def apply_forcing(
     flow_fields: FlowFields,
     *,
-    drive: Drive,
+    forcing: Forcing,
     atmosphere: Atmosphere,
     time_step_s: float,
 ) -> FlowFields:
-    """Heat, moisten, and pull back the air for one step; `atmosphere` is the weather that it is pulled back to."""
-    fraction = -float(numpy.expm1(-time_step_s / drive.recovery_time_s))
-    liquid_theta_k = _pull_layer_means(
+    """Heat, moisten, and relax the air for one step; `atmosphere` is the weather that it relaxes towards."""
+    fraction = -float(numpy.expm1(-time_step_s / forcing.relaxation_time_s))
+    liquid_theta_k = _relax_layer_averages(
         values=flow_fields.liquid_theta_k,
-        target_means=atmosphere.theta_k,
+        target_averages=atmosphere.theta_k,
         fraction=fraction,
     )
-    total_water_kg_per_kg = _pull_layer_means(
+    total_water_kg_per_kg = _relax_layer_averages(
         values=flow_fields.total_water_kg_per_kg,
-        target_means=atmosphere.total_water_kg_per_kg,
+        target_averages=atmosphere.total_water_kg_per_kg,
         fraction=fraction,
     )
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
     heat_per_theta = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
-    liquid_theta_k[:, :, 0] += time_step_s * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
-    total_water_kg_per_kg[:, :, 0] += time_step_s * drive.ground_evaporation_w_per_m2 / (
+    liquid_theta_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
+    total_water_kg_per_kg[:, :, 0] += time_step_s * forcing.ground_evaporation_w_per_m2 / (
         layer_mass * condense_water.LATENT_HEAT_J_PER_KG
     )
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
     return FlowFields(
         velocity_m_per_s=Velocity(
-            x_faces=_pull_layer_means(
+            x_faces=_relax_layer_averages(
                 values=flow_fields.velocity_m_per_s.x_faces,
-                target_means=drive.mean_wind_m_per_s,
+                target_averages=forcing.average_wind_m_per_s,
                 fraction=fraction,
             ),
-            y_faces=_pull_layer_means(
+            y_faces=_relax_layer_averages(
                 values=flow_fields.velocity_m_per_s.y_faces,
-                target_means=0.0,
+                target_averages=0.0,
                 fraction=fraction,
             ),
             z_faces=flow_fields.velocity_m_per_s.z_faces,

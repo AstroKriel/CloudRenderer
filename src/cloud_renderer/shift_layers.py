@@ -33,15 +33,15 @@ def compute_layer_winds(
 ) -> AirArray:
     """Compute the average wind along x that moves each layer of cells as a whole, in m/s; 0 where it is too weak to matter."""
     ## add up with 64-bit numbers, because rounding errors pile up in the sum over a whole layer
-    mean_winds_m_per_s = numpy.mean(
+    average_winds_m_per_s = numpy.mean(
         velocity_m_per_s.x_faces,
         axis=(0, 1),
         dtype=numpy.float64,
     )
     return numpy.where(
-        numpy.abs(mean_winds_m_per_s) < MIN_LAYER_WIND_M_PER_S,
+        numpy.abs(average_winds_m_per_s) < MIN_LAYER_WIND_M_PER_S,
         0.0,
-        mean_winds_m_per_s,
+        average_winds_m_per_s,
     )
 
 

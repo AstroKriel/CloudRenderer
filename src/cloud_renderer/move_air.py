@@ -17,9 +17,9 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import (
     advect_fields,
+    apply_forcing,
     combine_grids,
     condense_water,
-    drive_air,
     drop_ice,
     drop_rain,
     generate_atmospheres,
@@ -27,7 +27,7 @@ from cloud_renderer import (
     shift_layers,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.drive_air import Drive
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 from cloud_renderer.grid_types import AirArray
 
@@ -136,7 +136,7 @@ def _take_euler_step(
     """
     Move the air on by one step, as if its rates of change stayed the same throughout.
 
-    This leaves out what the wind of each layer advects, and the push that removes the divergence.
+    This leaves out what the wind of each layer advects, and the pressure that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     velocity_m_per_s = flow_fields.velocity_m_per_s
@@ -341,9 +341,9 @@ def advance_until(
     *,
     atmosphere: Atmosphere,
     end_time_s: float,
-    drive: Drive | None = None,
+    forcing: Forcing | None = None,
 ) -> FlowFields:
-    """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
+    """Take as many steps as it takes to land on `end_time_s`; without a `forcing`, nothing feeds the air."""
     while flow_fields.sim_time_s < end_time_s:
         time_step_s = compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m)
         remaining_time_s = end_time_s - flow_fields.sim_time_s
@@ -355,10 +355,10 @@ def advance_until(
             atmosphere=atmosphere,
             time_step_s=time_step_s,
         )
-        if drive is not None:
-            flow_fields = drive_air.apply_drive(
+        if forcing is not None:
+            flow_fields = apply_forcing.apply_forcing(
                 flow_fields,
-                drive=drive,
+                forcing=forcing,
                 atmosphere=atmosphere,
                 time_step_s=time_step_s,
             )

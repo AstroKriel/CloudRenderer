@@ -22,9 +22,9 @@ from cloud_renderer import (
     remove_divergence,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
@@ -156,7 +156,7 @@ def generate_atmosphere(
         heights_m=heights_m,
     )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
-    dry_atmosphere = generate_atmospheres.balance_atmosphere(
+    dry_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=numpy.zeros_like(theta_k),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
@@ -183,7 +183,7 @@ def generate_atmosphere(
             "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_layer_depth_m`,"
             " or raise `surface_theta_k`.",
         )
-    return generate_atmospheres.balance_atmosphere(
+    return generate_atmospheres.compute_hydrostatic_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
@@ -192,11 +192,11 @@ def generate_atmosphere(
 
 
 ##
-## === CONDITIONS TO WIND AND DRIVE
+## === CONDITIONS TO WIND AND FORCING
 ##
 
 
-def _compute_mean_wind(
+def _compute_average_wind(
     *,
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
@@ -213,17 +213,17 @@ def _compute_mean_wind(
         )
 
 
-def create_drive(
+def create_forcing(
     cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,
-) -> Drive:
-    """Collect what keeps clouds coming, for `move_air.advance_until`."""
-    return Drive(
+) -> Forcing:
+    """Collect what heats, moistens, and relaxes the air, for `move_air.advance_until`."""
+    return Forcing(
         ground_heating_w_per_m2=cloud_conditions.ground_heating_w_per_m2,
         ground_evaporation_w_per_m2=cloud_conditions.ground_evaporation_w_per_m2,
-        recovery_time_s=cloud_conditions.recovery_time_s,
-        mean_wind_m_per_s=_compute_mean_wind(
+        relaxation_time_s=cloud_conditions.relaxation_time_s,
+        average_wind_m_per_s=_compute_average_wind(
             cloud_conditions=cloud_conditions,
             heights_m=atmosphere.heights_m,
         ),
@@ -247,7 +247,7 @@ def generate_bubble_in_wind(
         atmosphere=atmosphere,
         seed=seed,
     )
-    wind_m_per_s = _compute_mean_wind(
+    wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )
@@ -319,7 +319,7 @@ def generate_uneven_air(
         total_water_kg_per_kg *= numpy.maximum(
             1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
         )
-    wind_m_per_s = _compute_mean_wind(
+    wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )

@@ -51,8 +51,8 @@ class TestPhases(unittest.TestCase):
         for asymmetry in [-0.5, 0.0, 0.85]:
             phases = numpy.array([compute_phases.compute_phase(_cos, asymmetry) for _cos in cos_angles])
             self.assertAlmostEqual(2.0 * numpy.pi * float(numpy.sum(weights * phases)), 1.0)
-            mean_cos_angle = 2.0 * numpy.pi * float(numpy.sum(weights * phases * cos_angles))
-            self.assertAlmostEqual(mean_cos_angle, asymmetry)
+            average_cos_angle = 2.0 * numpy.pi * float(numpy.sum(weights * phases * cos_angles))
+            self.assertAlmostEqual(average_cos_angle, asymmetry)
 
     def test_random_turns_follow_the_phase(
         self,
@@ -62,7 +62,7 @@ class TestPhases(unittest.TestCase):
             directions = sample_many_directions(asymmetry, num_samples)
             numpy.testing.assert_allclose(numpy.linalg.norm(directions, axis=1), 1.0)
             cos_angles = directions @ numpy.array([0.6, 0.0, -0.8])
-            ## the sideways parts cancel, so the mean direction is the old one, shortened
+            ## the sideways parts cancel, so the average direction is the old one, shortened
             numpy.testing.assert_allclose(
                 numpy.mean(directions, axis=0),
                 asymmetry * numpy.array([0.6, 0.0, -0.8]),

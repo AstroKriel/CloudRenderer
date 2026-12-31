@@ -14,9 +14,9 @@ from typing import Any
 import numpy
 
 ## local
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.condition_types import CloudConditions, HighLayer
-from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_bubbles import Bubble
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.generate_noise_clouds import CumulusShape
@@ -34,11 +34,11 @@ GOOD_BUBBLE: dict[str, float] = {
     "extra_theta_k": 0.8,
     "extra_water_kg_per_kg": 1.2e-3,
 }
-GOOD_DRIVE: dict[str, Any] = {
+GOOD_FORCING: dict[str, Any] = {
     "ground_heating_w_per_m2": 120.0,
     "ground_evaporation_w_per_m2": 350.0,
-    "recovery_time_s": 3600.0,
-    "mean_wind_m_per_s": numpy.zeros(4),
+    "relaxation_time_s": 3600.0,
+    "average_wind_m_per_s": numpy.zeros(4),
 }
 ## what to make, the other values it needs, the input to get wrong, and wrong values for it
 BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object, ...]], ...] = (
@@ -46,14 +46,14 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (CloudConditions, {}, "surface_water_kg_per_kg", (-1e-3, 1.0)),
     (CloudConditions, {}, "theta_gradient_k_per_m", (0.0, math.inf)),
     (CloudConditions, {}, "humidity", (-0.1, 1.0)),
-    (CloudConditions, {}, "recovery_time_s", (0.0, )),
+    (CloudConditions, {}, "relaxation_time_s", (0.0, )),
     (CloudConditions, {}, "wind_shear_per_s", (math.nan, )),
     (HighLayer, {}, "humidity", (-0.1, 1.6)),
     (HighLayer, {}, "humidity_unevenness", (-0.1, )),
     (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
     (Bubble, GOOD_BUBBLE, "unevenness", (-0.1, )),
-    (Drive, GOOD_DRIVE, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
-    (Drive, GOOD_DRIVE, "mean_wind_m_per_s", (numpy.array([math.nan]), )),
+    (Forcing, GOOD_FORCING, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
+    (Forcing, GOOD_FORCING, "average_wind_m_per_s", (numpy.array([math.nan]), )),
     (GroundType, {
         "relative_energy": 1.0
     }, "bowen_ratio", (-1.0, )),

@@ -16,8 +16,8 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import generate_landscapes, heat_ground
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.drive_air import Drive
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
@@ -26,11 +26,11 @@ from cloud_renderer.rolling_domain_types import RollingDomain
 ## === HELPERS
 ##
 
-EVEN_DRIVE: Drive = Drive(
+EVEN_FORCING: Forcing = Forcing(
     ground_heating_w_per_m2=120.0,
     ground_evaporation_w_per_m2=350.0,
-    recovery_time_s=3600.0,
-    mean_wind_m_per_s=numpy.zeros(32),
+    relaxation_time_s=3600.0,
+    average_wind_m_per_s=numpy.zeros(32),
 )
 DOMAIN: Domain = Domain(
     extents_m=(6400.0, 3200.0, 3200.0),
@@ -47,8 +47,8 @@ OVERHEAD: tuple[float, float, float] = (0.0, 0.0, 1.0)
 def heat_evenly_lit_ground(
     landscape: Landscape,
 ) -> tuple[FloatArray, FloatArray]:
-    drive = heat_ground.generate_heat_from_landscape(
-        EVEN_DRIVE,
+    forcing = heat_ground.generate_heat_from_landscape(
+        EVEN_FORCING,
         landscape_heating=LandscapeHeating(
             landscape=landscape,
             light_direction=OVERHEAD,
@@ -57,8 +57,8 @@ def heat_evenly_lit_ground(
         domain=DOMAIN,
     )
     return (
-        numpy.asarray(drive.ground_heating_w_per_m2),
-        numpy.asarray(drive.ground_evaporation_w_per_m2),
+        numpy.asarray(forcing.ground_heating_w_per_m2),
+        numpy.asarray(forcing.ground_evaporation_w_per_m2),
     )
 
 
@@ -72,8 +72,8 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
     def test_large_region_keeps_its_average(
         self,
     ) -> None:
-        drive = heat_ground.generate_heat_from_landscape(
-            EVEN_DRIVE,
+        forcing = heat_ground.generate_heat_from_landscape(
+            EVEN_FORCING,
             landscape_heating=LandscapeHeating(
                 landscape=Landscape(
                     hill_width_m=800.0,
@@ -86,8 +86,10 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
                 num_cells=(400, 400, 32),
             ),
         )
-        self.assertAlmostEqual(float(numpy.mean(drive.ground_heating_w_per_m2)) / 120.0, 1.0, delta=0.03)
-        self.assertAlmostEqual(float(numpy.mean(drive.ground_evaporation_w_per_m2)) / 350.0, 1.0, delta=0.03)
+        self.assertAlmostEqual(float(numpy.mean(forcing.ground_heating_w_per_m2)) / 120.0, 1.0, delta=0.03)
+        self.assertAlmostEqual(
+            float(numpy.mean(forcing.ground_evaporation_w_per_m2)) / 350.0, 1.0, delta=0.03
+        )
 
     def test_heating_follows_the_landscape_that_is_drawn(
         self,
@@ -142,7 +144,7 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
         changes_w_per_m2 = [
             numpy.asarray(
                 heat_ground.generate_heat_from_landscape(
-                    EVEN_DRIVE,
+                    EVEN_FORCING,
                     landscape_heating=LandscapeHeating(
                         landscape=landscape,
                         light_direction=(_sign * math.sqrt(0.5), 0.0, math.sqrt(0.5)),
@@ -159,16 +161,16 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
     def test_no_contrast_is_even(
         self,
     ) -> None:
-        drive = heat_ground.generate_heat_from_landscape(
-            EVEN_DRIVE,
+        forcing = heat_ground.generate_heat_from_landscape(
+            EVEN_FORCING,
             landscape_heating=LandscapeHeating(
                 landscape=Landscape(),
                 contrast=0.0,
             ),
             domain=DOMAIN,
         )
-        numpy.testing.assert_allclose(drive.ground_heating_w_per_m2, 120.0)
-        numpy.testing.assert_allclose(drive.ground_evaporation_w_per_m2, 350.0)
+        numpy.testing.assert_allclose(forcing.ground_heating_w_per_m2, 120.0)
+        numpy.testing.assert_allclose(forcing.ground_evaporation_w_per_m2, 350.0)
 
     def test_rolling_scene_heats_with_the_landscape_in_view(
         self,
@@ -184,8 +186,8 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
         )
         landscape = Landscape(hill_width_m=900.0)
         num_passed_cells = 77
-        drive = heat_ground.generate_heat_from_landscape(
-            EVEN_DRIVE,
+        forcing = heat_ground.generate_heat_from_landscape(
+            EVEN_FORCING,
             landscape_heating=LandscapeHeating(
                 landscape=landscape,
                 rolling_domain=rolling_domain,
@@ -195,8 +197,8 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
         )
         ## the same landscape, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32
-        long_drive = heat_ground.generate_heat_from_landscape(
-            EVEN_DRIVE,
+        long_forcing = heat_ground.generate_heat_from_landscape(
+            EVEN_FORCING,
             landscape_heating=LandscapeHeating(landscape=landscape),
             domain=Domain(
                 extents_m=(100.0 * num_long_cells, 1600.0, 3200.0),
@@ -205,8 +207,8 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
         )
         ring_indices = (num_passed_cells + numpy.arange(32)) % 48
         numpy.testing.assert_allclose(
-            numpy.asarray(drive.ground_heating_w_per_m2)[ring_indices],
-            numpy.asarray(long_drive.ground_heating_w_per_m2)[-32:],
+            numpy.asarray(forcing.ground_heating_w_per_m2)[ring_indices],
+            numpy.asarray(long_forcing.ground_heating_w_per_m2)[-32:],
         )
 
     def test_impossible_heating_is_rejected(
@@ -226,7 +228,7 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
             Landscape(forest_fraction=1.2)
         with self.assertRaisesRegex(ValueError, "`air_domain`"):
             heat_ground.generate_heat_from_landscape(
-                EVEN_DRIVE,
+                EVEN_FORCING,
                 landscape_heating=LandscapeHeating(
                     landscape=Landscape(),
                     rolling_domain=RollingDomain(view_domain=DOMAIN),

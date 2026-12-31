@@ -80,11 +80,11 @@ def compute_side_weights(
     *,
     edge_width_m: float,
 ) -> FloatArray:
-    """Compute how much cells wear down: 1 at a distance of 0 from the outermost cell or beyond it, falling smoothly to 0 at `edge_width_m`."""
+    """Compute how much cells erode: 1 at a distance of 0 from the outermost cell or beyond it, falling smoothly to 0 at `edge_width_m`."""
     return numpy.clip(1.0 - side_distances_m / edge_width_m, 0.0, 1.0)**2
 
 
-def wear_down_sides(
+def erode_cloud_sides(
     cloud_water_kg_per_kg: FloatArray,
     *,
     side_weights_x: FloatArray,
@@ -94,7 +94,7 @@ def wear_down_sides(
     """
     Take away up to `removed_water_kg_per_kg` from each cell; the weights say which part of it, for each cell along x and y.
 
-    Taking away the same amount from every cell at some distance wears a cloud down from its thin edges, as if it were evaporating.
+    Taking away the same amount from every cell at some distance erodes a cloud from its thin edges, as if it were evaporating.
     """
     weights = numpy.maximum(
         side_weights_x[:, numpy.newaxis],
@@ -130,7 +130,7 @@ def round_off_sides(
             edge_width_m=edge_width_m,
         ) for _num_cells, _cell_width_m in zip(domain.num_cells[:2], domain.cell_widths_m[:2], strict=True)
     ]
-    return wear_down_sides(
+    return erode_cloud_sides(
         cloud_water_kg_per_kg,
         side_weights_x=side_weights[0],
         side_weights_y=side_weights[1],

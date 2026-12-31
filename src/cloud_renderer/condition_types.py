@@ -113,8 +113,8 @@ class CloudConditions:
     - `surface_pressure_pa`:
         In Pa.
 
-    - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`, `recovery_time_s`:
-        What keeps clouds coming, once `create_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
+    - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`, `relaxation_time_s`:
+        What heats, moistens, and relaxes the air, in W/m^2, W/m^2, and s; see `Forcing`.
 
     - `bubble`:
         The warm air that sets off a single cloud.
@@ -131,7 +131,7 @@ class CloudConditions:
     surface_pressure_pa: float = 101_500.0
     ground_heating_w_per_m2: float = 120.0
     ground_evaporation_w_per_m2: float = 350.0
-    recovery_time_s: float = 3600.0
+    relaxation_time_s: float = 3600.0
     bubble: Bubble = Bubble(
         center_height_m=450.0,
         radius_m=550.0,
@@ -149,7 +149,7 @@ class CloudConditions:
                 "theta_gradient_k_per_m",
                 "tropopause_height_m",
                 "surface_pressure_pa",
-                "recovery_time_s",
+                "relaxation_time_s",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
