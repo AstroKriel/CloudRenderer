@@ -110,7 +110,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     ) -> None:
         simulation_settings = SimulationSettings(playback_multiple=4.0)
         self.assertEqual(simulation_settings.played_frame_time_s, 4.0 * simulation_settings.frame_time_s)
-        self.assertEqual(simulation_settings.frame_wait_s, SimulationSettings().frame_wait_s)
+        self.assertEqual(simulation_settings.frame_duration_s, SimulationSettings().frame_duration_s)
 
     def test_standing_still_is_rejected(
         self,

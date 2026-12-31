@@ -120,7 +120,7 @@ class SimulationSettings:
         return self.playback_multiple * self.real_time_multiple
 
     @property
-    def frame_wait_s(
+    def frame_duration_s(
         self,
     ) -> float:
         """How long a frame should stay in view, for the viewer, in s; the multiple changes how far frames are apart, not this."""
@@ -289,7 +289,7 @@ def _grow_forever(
         if not has_started:
             continue
         growing_time_s = time.perf_counter() - start_s
-        ready_s += simulation_settings.frame_wait_s
+        ready_s += simulation_settings.frame_duration_s
         wait_time_s = max(ready_s - time.perf_counter(), 0.0)
         time.sleep(wait_time_s)
         ## when running late, do not rush the next frames to catch up
