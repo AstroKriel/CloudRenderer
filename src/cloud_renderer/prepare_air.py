@@ -235,7 +235,7 @@ def make_drive(
 ##
 
 
-def make_bubble_in_wind(
+def generate_bubble_in_wind(
     cloud_conditions: CloudConditions,
     *,
     atmosphere: Atmosphere,

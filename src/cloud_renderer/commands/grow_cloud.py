@@ -48,7 +48,7 @@ def grow_and_save_cloud(
         cloud_conditions,
         domain=DOMAIN,
     )
-    flow_fields = prepare_air.make_bubble_in_wind(
+    flow_fields = prepare_air.generate_bubble_in_wind(
         cloud_conditions,
         atmosphere=atmosphere,
     )
