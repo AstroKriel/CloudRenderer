@@ -23,7 +23,7 @@ from cloud_renderer.domain_types import Domain
 ## for the estimate of the tallest clouds: how much warmer than the mixed layer they start, and which part of them is
 ## replaced by the air around them per metre. Few clouds mix as little as this; the clouds of every type stayed below
 ## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
-LIFT_THETA_K: float = 0.5
+EXCESS_POTENTIAL_TEMPERATURE_K: float = 0.5
 MIXING_PER_M: float = 1.0e-4
 PARCEL_STEP_M: float = 100.0
 MIN_CLOUD_ROOM_M: float = 2000.0
@@ -62,7 +62,7 @@ def estimate_cloud_top(
     )
     potential_temperature_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    layer_potential_temperature_k = cloud_conditions.surface_potential_temperature_k + LIFT_THETA_K
+    layer_potential_temperature_k = cloud_conditions.surface_potential_temperature_k + EXCESS_POTENTIAL_TEMPERATURE_K
     layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
     for index_z, mixing_fraction in enumerate(mixing_fractions):
         layer_potential_temperature_k += mixing_fraction * (
