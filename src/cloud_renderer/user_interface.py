@@ -144,7 +144,7 @@ def _create_cell_width_arg(
     )
 
 
-def _make_playback_multiple_arg(
+def _create_playback_multiple_arg(
     *,
     simulation_settings: SimulationSettings,
 ) -> cmd_args.NamedArgument:
@@ -180,7 +180,7 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                             description="how wide the region is, in m, along both sides",
                         ),
                         _create_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
-                        _make_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
+                        _create_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
                         _SHOW_PERFORMANCE_ARG,
                     ],
                 ),
@@ -197,7 +197,7 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                             description="how long the region in view is, in m; it is half as wide as that",
                         ),
                         _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
-                        _make_playback_multiple_arg(
+                        _create_playback_multiple_arg(
                             simulation_settings=view_rolling_scene.SIMULATION_SETTINGS
                         ),
                         _SHOW_PERFORMANCE_ARG,
