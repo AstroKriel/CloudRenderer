@@ -94,10 +94,7 @@ class TestInputChecks(unittest.TestCase):
                 with self.subTest(
                     param_name=param_name,
                     value=value,
-                ), self.assertRaisesRegex(
-                    ValueError,
-                    f"`{param_name}",
-                ):
+                ), self.assertRaisesRegex(ValueError, f"`{param_name}"):
                     make_fn(**{**good_params, param_name: value})
 
     def test_wrong_types_are_rejected(

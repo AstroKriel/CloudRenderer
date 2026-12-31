@@ -44,14 +44,8 @@ def grow_and_save_cloud(
     output_dir: Path,
 ) -> None:
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
-    atmosphere = prepare_air.generate_atmosphere(
-        cloud_conditions,
-        domain=DOMAIN,
-    )
-    flow_fields = prepare_air.generate_bubble_in_wind(
-        cloud_conditions,
-        atmosphere=atmosphere,
-    )
+    atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
+    flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
     output_dir.mkdir(exist_ok=True)
     for minute in range(1, NUM_MINUTES + 1):
         flow_fields = move_air.advance_until(
@@ -93,10 +87,7 @@ def grow_cloud(
         condition_types.CLOUD_TYPES[cloud_type],
         domain=DOMAIN,
     ):
-        manage_log.log_outcome(
-            distortion,
-            status=manage_log.OutcomeStatus.WARNING,
-        )
+        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
     manage_shell.run_fn(
         fn=grow_and_save_cloud,
         fn_kwargs={

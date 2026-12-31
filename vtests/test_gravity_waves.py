@@ -105,10 +105,8 @@ class TestGravityWaves:
             stream_values,
             axis=1,
         )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / density_profile.cells_kg_per_m3
-        z_faces = -numpy.diff(
-            stream_values,
-            axis=0,
-        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / density_profile.faces_kg_per_m3
+        z_faces = -numpy.diff(stream_values, axis=0)[:, numpy.newaxis, :] / domain.cell_widths_m[
+            0] / density_profile.faces_kg_per_m3
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
         flow_fields = FlowFields(
@@ -163,12 +161,10 @@ class TestGravityWaves:
         ):
             exact_times = numpy.array(histories_of_height[0][0])
             panel.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
-            for marker, num_cells_z, (times, wave_sizes) in zip(
-                "ox+",
-                self.cell_counts_z,
-                histories_of_height,
-                strict=True,
-            ):
+            for marker, num_cells_z, (
+                times,
+                wave_sizes,
+            ) in zip("ox+", self.cell_counts_z, histories_of_height, strict=True):
                 panel.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
             panel.set_title(f"density falls by a factor e over {density_height_m:.0f} m")
             panel.set_ylabel("vertical velocity / start")

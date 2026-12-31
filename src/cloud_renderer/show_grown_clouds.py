@@ -96,10 +96,7 @@ def erode_cloud_sides(
 
     Taking away the same amount from every cell at some distance erodes a cloud from its thin edges, as if it were evaporating.
     """
-    weights = numpy.maximum(
-        side_weights_x[:, numpy.newaxis],
-        side_weights_y[numpy.newaxis, :],
-    )
+    weights = numpy.maximum(side_weights_x[:, numpy.newaxis], side_weights_y[numpy.newaxis, :])
     return numpy.maximum(cloud_water_kg_per_kg - removed_water_kg_per_kg * weights[:, :, numpy.newaxis], 0.0)
 
 

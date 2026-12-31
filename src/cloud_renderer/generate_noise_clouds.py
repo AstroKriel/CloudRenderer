@@ -204,12 +204,7 @@ def generate_cumulus(
     num_cells = (num_cells_x, num_cells_x, num_cells_z)
     centers_x = (numpy.arange(num_cells_x) + 0.5) * cell_width_m - 0.5 * num_cells_x * cell_width_m
     centers_z = lower_z_m + (numpy.arange(num_cells_z) + 0.5) * cell_width_m
-    x_positions, y_positions, z_positions = numpy.meshgrid(
-        centers_x,
-        centers_x,
-        centers_z,
-        indexing="ij",
-    )
+    x_positions, y_positions, z_positions = numpy.meshgrid(centers_x, centers_x, centers_z, indexing="ij")
     puff_depths = _compute_puff_depths(
         cell_centers_m=(x_positions, y_positions, z_positions),
         cumulus_shape=cumulus_shape,

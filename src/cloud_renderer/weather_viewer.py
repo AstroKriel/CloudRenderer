@@ -44,11 +44,7 @@ CreateSceneFn: TypeAlias = Callable[[CloudFrame], Scene]
 RANDOM_KEY: int = pygame.K_0
 ## the first type of cloud has key 1; there are no more than nine such keys
 CONDITIONS_BY_KEY: dict[int, CloudConditions] = dict(
-    zip(
-        range(pygame.K_1, pygame.K_9 + 1),
-        condition_types.CLOUD_TYPES.values(),
-        strict=False,
-    ),
+    zip(range(pygame.K_1, pygame.K_9 + 1), condition_types.CLOUD_TYPES.values(), strict=False),
 )
 
 ##

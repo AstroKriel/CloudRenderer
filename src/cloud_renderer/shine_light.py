@@ -97,10 +97,7 @@ def compute_background_color(
 
     Haze hides the ground, so every direction below the horizon has the colour of the horizon.
     """
-    return compute_surrounding_color(
-        (direction[0], direction[1], max(direction[2], 0.0)),
-        light_params,
-    )
+    return compute_surrounding_color((direction[0], direction[1], max(direction[2], 0.0)), light_params)
 
 
 @numba.njit(

@@ -158,10 +158,7 @@ def view_rolling_scene(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
-    simulation_settings = create_simulation_settings(
-        rolling_domain,
-        playback_multiple=playback_multiple,
-    )
+    simulation_settings = create_simulation_settings(rolling_domain, playback_multiple=playback_multiple)
     rolling_scene_appearance = create_rolling_scene_appearance(rolling_domain)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
@@ -177,14 +174,8 @@ def view_rolling_scene(
         *rolling_domain_types.describe_repetition(rolling_domain),
     ]
     for distortion in distortions:
-        manage_log.log_outcome(
-            distortion,
-            status=manage_log.OutcomeStatus.WARNING,
-        )
-    atmosphere = prepare_air.generate_atmosphere(
-        cloud_conditions,
-        domain=simulation_settings.domain,
-    )
+        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
+    atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
     with CloudSimulation(
         cloud_conditions,
         simulation_settings=simulation_settings,
@@ -216,10 +207,7 @@ def view_rolling_scene(
     if show_performance:
         for name, value in viewer.describe_performance().items():
             manage_log.log_note(f"{name}: {value}")
-    manage_log.log_outcome(
-        "closed the window",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome("closed the window", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ## } MODULE

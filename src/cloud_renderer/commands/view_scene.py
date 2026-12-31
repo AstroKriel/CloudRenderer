@@ -82,10 +82,7 @@ def create_scene(
         show_grown_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
-            edge_width_m=min(
-                EDGE_WIDTH_M,
-                MAX_EDGE_FRACTION * min(atmosphere.domain.extents_m[:2]),
-            ),
+            edge_width_m=min(EDGE_WIDTH_M, MAX_EDGE_FRACTION * min(atmosphere.domain.extents_m[:2])),
         ),
         atmosphere=atmosphere,
         cloud_appearance=CLOUD_APPEARANCE,
@@ -119,14 +116,8 @@ def view_scene(
         expected_conditions,
         domain=simulation_settings.domain,
     ):
-        manage_log.log_outcome(
-            distortion,
-            status=manage_log.OutcomeStatus.WARNING,
-        )
-    atmosphere = prepare_air.generate_atmosphere(
-        cloud_conditions,
-        domain=simulation_settings.domain,
-    )
+        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
+    atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
     ## step back for clouds that can grow tall
     cloud_tops_m = [
         check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in expected_conditions
@@ -140,10 +131,7 @@ def view_scene(
         has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
-            create_scene(
-                numpy.zeros(simulation_settings.domain.num_cells),
-                atmosphere=atmosphere,
-            ),
+            create_scene(numpy.zeros(simulation_settings.domain.num_cells), atmosphere=atmosphere),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
             create_scene_fn=lambda _cloud_frame:
@@ -165,10 +153,7 @@ def view_scene(
     if show_performance:
         for name, value in viewer.describe_performance().items():
             manage_log.log_note(f"{name}: {value}")
-    manage_log.log_outcome(
-        "closed the window",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome("closed the window", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ## } MODULE

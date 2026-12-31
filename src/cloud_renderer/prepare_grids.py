@@ -61,10 +61,7 @@ def generate_cloud_grids(
     is_cloudy = cloud.extinctions_per_m > 0.0
     has_cloud = bool(numpy.any(is_cloudy))
     if has_cloud:
-        center_distances = measure_distances.compute_distances_to_cells(
-            is_cloudy,
-            cloud.cell_widths_m,
-        )
+        center_distances = measure_distances.compute_distances_to_cells(is_cloudy, cloud.cell_widths_m)
         clear_distances_m = numpy.maximum(center_distances - 1.5 * cell_diagonal, 0.0)
     else:
         box_lengths = numpy.array(cloud.box.upper_corner) - numpy.array(cloud.box.lower_corner)

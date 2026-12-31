@@ -59,11 +59,7 @@ class TestSteadyVortices:
         wavenumber = 2.0 * numpy.pi / self.box_width
         face_positions = numpy.arange(num_cells + 1) * atmosphere.domain.cell_widths_m[0]
         ## the flow comes from a stream function, so its divergence is exactly zero on the grid
-        x_corners, z_corners = numpy.meshgrid(
-            face_positions,
-            face_positions,
-            indexing="ij",
-        )
+        x_corners, z_corners = numpy.meshgrid(face_positions, face_positions, indexing="ij")
         stream_values = self.max_speed / wavenumber * numpy.sin(
             wavenumber * x_corners,
         ) * numpy.sin(wavenumber * z_corners)
@@ -93,10 +89,7 @@ class TestSteadyVortices:
             ),
         )
         ## the exact answer is for air that is equally dense everywhere
-        atmosphere = dataclasses.replace(
-            atmosphere,
-            densities_kg_per_m3=numpy.ones(num_cells),
-        )
+        atmosphere = dataclasses.replace(atmosphere, densities_kg_per_m3=numpy.ones(num_cells))
         initial_flow_fields = self._generate_flow_fields(atmosphere)
         final_flow_fields = move_air.advance_until(
             initial_flow_fields,

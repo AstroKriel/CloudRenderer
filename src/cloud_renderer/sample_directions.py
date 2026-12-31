@@ -37,12 +37,7 @@ def sample_scattered_direction(
 ) -> Vector:
     """Turn a direction by a random angle, towards a random side."""
     cos_angle = _sample_cos_angle(asymmetry)
-    sin_angle = numpy.sqrt(
-        max(
-            1.0 - cos_angle**2,
-            0.0,
-        ),
-    )
+    sin_angle = numpy.sqrt(max(1.0 - cos_angle**2, 0.0))
     azimuth_angle = 2.0 * numpy.pi * numpy.random.random()
     side_x = sin_angle * numpy.cos(azimuth_angle)
     side_y = sin_angle * numpy.sin(azimuth_angle)

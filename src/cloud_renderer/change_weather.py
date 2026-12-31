@@ -107,10 +107,7 @@ def generate_weather(
     *,
     domain: Domain,
 ) -> Weather:
-    atmosphere = prepare_air.generate_atmosphere(
-        cloud_conditions,
-        domain=domain,
-    )
+    atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=domain)
     return Weather(
         atmosphere=atmosphere,
         forcing=prepare_air.create_forcing(cloud_conditions, atmosphere=atmosphere),

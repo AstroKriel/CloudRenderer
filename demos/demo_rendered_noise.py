@@ -91,10 +91,7 @@ def render_frame(
 ) -> tuple[FloatArray, float]:
     """Render a frame; return its colours, and how many seconds it took."""
     ## the first pass also prepares the cloud and compiles the code, so it is not timed
-    render_pictures.render_picture(
-        scene,
-        orbital_camera=orbital_camera,
-    )
+    render_pictures.render_picture(scene, orbital_camera=orbital_camera)
     start_time_s = time.perf_counter()
     light = render_pictures.render_picture(
         scene,
@@ -184,10 +181,7 @@ def main() -> None:
         draw_frame(
             panel=panel,
             label=label,
-            scene=traced_cloud.TracedCloudScene(
-                cloud,
-                max_scatterings=max_scatterings,
-            ),
+            scene=traced_cloud.TracedCloudScene(cloud, max_scatterings=max_scatterings),
             orbital_camera=orbital_camera,
             num_passes=NUM_PATHS,
         )
