@@ -259,14 +259,14 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(4, 4, 128),
             ),
         )
-        appearance = show_grown_clouds.CloudAppearance()
+        cloud_appearance = show_grown_clouds.CloudAppearance()
         cloud = show_grown_clouds.make_cloud(
             numpy.full(atmosphere.domain.num_cells, 1e-4),
             atmosphere=atmosphere,
-            appearance=appearance,
+            cloud_appearance=cloud_appearance,
         )
         areas = cloud.extinctions_per_m[0, 0] / atmosphere.densities_kg_per_m3
-        expected_ratio = 0.917 * appearance.crystal_radius_m / appearance.droplet_radius_m
+        expected_ratio = 0.917 * cloud_appearance.crystal_radius_m / cloud_appearance.droplet_radius_m
         self.assertAlmostEqual(float(areas[0] / areas[100]), expected_ratio, places=6)
 
     def test_smaller_droplets_make_thicker_cloud(
@@ -284,7 +284,7 @@ class TestCloudConditions(unittest.TestCase):
             show_grown_clouds.make_cloud(
                 cloud_water_kg_per_kg,
                 atmosphere=atmosphere,
-                appearance=show_grown_clouds.CloudAppearance(droplet_radius_m=_radius),
+                cloud_appearance=show_grown_clouds.CloudAppearance(droplet_radius_m=_radius),
             ) for _radius in (5e-6, 10e-6)
         ]
         numpy.testing.assert_allclose(clouds[0].extinctions_per_m, 2.0 * clouds[1].extinctions_per_m)

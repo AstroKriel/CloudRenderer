@@ -57,7 +57,7 @@ def load_scene(
         return show_grown_clouds.make_scene(
             dataset["cloud_water_kg_per_kg"],
             atmosphere=atmosphere,
-            appearance=show_grown_clouds.CloudAppearance(),
+            cloud_appearance=show_grown_clouds.CloudAppearance(),
         )
 
 

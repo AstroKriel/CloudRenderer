@@ -37,7 +37,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     ## raise this to fast forward
     playback_multiple=1.0,
 )
-APPEARANCE: CloudAppearance = CloudAppearance()
+CLOUD_APPEARANCE: CloudAppearance = CloudAppearance()
 ## clouds are rounded off over this distance at the sides of the scene, in m
 EDGE_WIDTH_M: float = 600.0
 ## or over this part of the width, if the region is so narrow that this is less
@@ -88,7 +88,7 @@ def make_scene(
             ),
         ),
         atmosphere=atmosphere,
-        appearance=APPEARANCE,
+        cloud_appearance=CLOUD_APPEARANCE,
     )
 
 

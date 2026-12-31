@@ -191,7 +191,7 @@ def make_belt_scene(
         clouds=show_grown_clouds.make_quick_scene(
             belt_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
-            appearance=rolling_scene_appearance.cloud_appearance,
+            cloud_appearance=rolling_scene_appearance.cloud_appearance,
             box=belt_view.box,
         ),
         land=make_landscapes.make_land(
