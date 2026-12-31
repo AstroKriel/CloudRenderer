@@ -29,7 +29,7 @@ from cloud_renderer.rolling_domain_types import RollingDomain
 EVEN_FORCING: Forcing = Forcing(
     ground_heating_w_per_m2=120.0,
     ground_evaporation_w_per_m2=350.0,
-    recovery_time_s=3600.0,
+    relaxation_time_s=3600.0,
     mean_wind_m_per_s=numpy.zeros(32),
 )
 DOMAIN: Domain = Domain(

@@ -222,7 +222,7 @@ def create_forcing(
     return Forcing(
         ground_heating_w_per_m2=cloud_conditions.ground_heating_w_per_m2,
         ground_evaporation_w_per_m2=cloud_conditions.ground_evaporation_w_per_m2,
-        recovery_time_s=cloud_conditions.recovery_time_s,
+        relaxation_time_s=cloud_conditions.relaxation_time_s,
         mean_wind_m_per_s=_compute_mean_wind(
             cloud_conditions=cloud_conditions,
             heights_m=atmosphere.heights_m,

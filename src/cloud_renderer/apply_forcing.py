@@ -37,8 +37,8 @@ class Forcing:
     - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`:
         The power that goes into warming the lowest air, and into evaporating water into it, in W/m^2. Either the same everywhere, or one value for each column of cells, with shape (num_cells_x, num_cells_y); see `heat_ground`.
 
-    - `recovery_time_s`:
-        How long the pull takes to undo most of a change (all but 1/e of it), in s.
+    - `relaxation_time_s`:
+        How long the relaxation takes to undo most of a change (all but 1/e of it), in s.
 
     - `mean_wind_m_per_s`:
         The average wind along x that the relaxation aims for in each layer of cells, in m/s.
@@ -46,15 +46,15 @@ class Forcing:
 
     ground_heating_w_per_m2: FloatArray | float
     ground_evaporation_w_per_m2: FloatArray | float
-    recovery_time_s: float
+    relaxation_time_s: float
     mean_wind_m_per_s: FloatArray
 
     def __post_init__(
         self,
     ) -> None:
         validate_types.ensure_finite_scalar(
-            param=self.recovery_time_s,
-            param_name="recovery_time_s",
+            param=self.relaxation_time_s,
+            param_name="relaxation_time_s",
             require_positive=True,
             allow_zero=False,
         )
@@ -102,7 +102,7 @@ def apply_forcing(
     time_step_s: float,
 ) -> FlowFields:
     """Heat, moisten, and relax the air for one step; `atmosphere` is the weather that it relaxes towards."""
-    fraction = -float(numpy.expm1(-time_step_s / forcing.recovery_time_s))
+    fraction = -float(numpy.expm1(-time_step_s / forcing.relaxation_time_s))
     liquid_theta_k = _pull_layer_means(
         values=flow_fields.liquid_theta_k,
         target_means=atmosphere.theta_k,

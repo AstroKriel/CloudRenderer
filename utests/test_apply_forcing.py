@@ -64,10 +64,10 @@ class TestApplyForcing(unittest.TestCase):
     ) -> None:
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
-        ## a recovery this slow leaves only the ground
+        ## a relaxation this slow leaves only the ground
         forcing = dataclasses.replace(
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
-            recovery_time_s=1e15,
+            relaxation_time_s=1e15,
         )
         heated_state = apply_forcing.apply_forcing(
             flow_fields,
@@ -106,7 +106,7 @@ class TestApplyForcing(unittest.TestCase):
             warm_state,
             forcing=forcing,
             atmosphere=atmosphere,
-            time_step_s=forcing.recovery_time_s,
+            time_step_s=forcing.relaxation_time_s,
         )
         excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
@@ -148,12 +148,12 @@ class TestApplyForcing(unittest.TestCase):
         self.assertEqual(cloudy_times[0], 0)
         self.assertGreaterEqual(cloudy_times[1], 4)
 
-    def test_recovery_time_must_be_positive(
+    def test_relaxation_time_must_be_positive(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "recovery_time_s"):
+        with self.assertRaisesRegex(ValueError, "relaxation_time_s"):
             prepare_air.create_forcing(
-                dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
+                dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, relaxation_time_s=0.0),
                 atmosphere=generate_atmosphere(),
             )
 

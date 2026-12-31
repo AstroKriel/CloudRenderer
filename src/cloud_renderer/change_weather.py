@@ -197,8 +197,8 @@ def blend_weather(
                 end_fraction * end_forcing.ground_heating_w_per_m2,
                 ground_evaporation_w_per_m2=start_fraction * start_forcing.ground_evaporation_w_per_m2 +
                 end_fraction * end_forcing.ground_evaporation_w_per_m2,
-                recovery_time_s=start_fraction * start_forcing.recovery_time_s +
-                end_fraction * end_forcing.recovery_time_s,
+                relaxation_time_s=start_fraction * start_forcing.relaxation_time_s +
+                end_fraction * end_forcing.relaxation_time_s,
                 mean_wind_m_per_s=start_fraction * start_forcing.mean_wind_m_per_s +
                 end_fraction * end_forcing.mean_wind_m_per_s,
             ),
