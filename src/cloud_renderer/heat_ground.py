@@ -309,7 +309,7 @@ def _compute_reference_rates(
 ##
 
 
-def _compute_land_positions(
+def _compute_landscape_positions(
     *,
     landscape_heating: LandscapeHeating,
     domain: Domain,
@@ -345,7 +345,7 @@ def generate_heat_from_landscape(
 
     Averaged over a very large piece of land, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
-    land_positions = _compute_land_positions(
+    landscape_positions = _compute_landscape_positions(
         landscape_heating=landscape_heating,
         domain=domain,
         sim_time_s=sim_time_s,
@@ -355,7 +355,7 @@ def generate_heat_from_landscape(
     y_centers = cell_width_y_m * (numpy.arange(num_cells_y, dtype=numpy.float64) +
                                   0.5) - 0.5 * domain.extents_m[1]
     relative_rates = _compute_relative_rates(
-        x_values=numpy.repeat(land_positions, num_cells_y),
+        x_values=numpy.repeat(landscape_positions, num_cells_y),
         y_values=numpy.tile(y_centers, num_cells_x),
         cell_width_x_m=cell_width_x_m,
         cell_width_y_m=cell_width_y_m,
