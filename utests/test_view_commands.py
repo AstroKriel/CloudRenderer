@@ -51,7 +51,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
             view_rolling_scene.SIMULATION_SETTINGS
         )
         self.assertEqual(
-            view_rolling_scene.make_rolling_scene_appearance(rolling_domain),
+            view_rolling_scene.create_rolling_scene_appearance(rolling_domain),
             view_rolling_scene.ROLLING_SCENE_APPEARANCE
         )
 
@@ -72,7 +72,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
         self.assertEqual(simulation_settings.land_heating.rolling_domain, rolling_domain)
         self.assertEqual(simulation_settings.playback_multiple, 2.0)
         self.assertEqual(
-            view_rolling_scene.make_rolling_scene_appearance(rolling_domain).end_fade_width_m, 1200.0
+            view_rolling_scene.create_rolling_scene_appearance(rolling_domain).end_fade_width_m, 1200.0
         )
 
 

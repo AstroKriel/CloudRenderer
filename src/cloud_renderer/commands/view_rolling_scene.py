@@ -114,7 +114,7 @@ def create_simulation_settings(
     )
 
 
-def make_rolling_scene_appearance(
+def create_rolling_scene_appearance(
     rolling_domain: RollingDomain,
 ) -> RollingSceneAppearance:
     """Let clouds fade over a shorter distance than `ROLLING_SCENE_APPEARANCE` says if `rolling_domain` is too short or narrow for it."""
@@ -159,7 +159,7 @@ def view_rolling_scene(
         rolling_domain,
         playback_multiple=playback_multiple,
     )
-    rolling_scene_appearance = make_rolling_scene_appearance(rolling_domain)
+    rolling_scene_appearance = create_rolling_scene_appearance(rolling_domain)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
