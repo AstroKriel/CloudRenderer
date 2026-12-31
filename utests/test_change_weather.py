@@ -46,7 +46,7 @@ CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.generate_weather(
 )
 
 
-def compute_humidities(
+def compute_relative_humidities(
     atmosphere: Atmosphere,
 ) -> numpy.ndarray:
     return atmosphere.total_water_kg_per_kg / condense_water.compute_saturation_profile(
@@ -128,8 +128,8 @@ class TestBlendWeather(unittest.TestCase):
         self,
     ) -> None:
         """Mixing the water instead of the humidity fails this: the air high up becomes cloudy on the way."""
-        all_humidities = [
-            compute_humidities(_weather.atmosphere) for _weather in (
+        all_relative_humidities = [
+            compute_relative_humidities(_weather.atmosphere) for _weather in (
                 HUMILIS_WEATHER,
                 change_weather.blend_weather(
                     start_weather=HUMILIS_WEATHER,
@@ -139,10 +139,10 @@ class TestBlendWeather(unittest.TestCase):
                 CUMULUS_CONGESTUS_WEATHER,
             )
         ]
-        largest_humidities = numpy.maximum(all_humidities[0], all_humidities[2])
-        smallest_humidities = numpy.minimum(all_humidities[0], all_humidities[2])
-        self.assertTrue(numpy.all(all_humidities[1] < largest_humidities + 0.005))
-        self.assertTrue(numpy.all(all_humidities[1] > smallest_humidities - 0.005))
+        largest_relative_humidities = numpy.maximum(all_relative_humidities[0], all_relative_humidities[2])
+        smallest_relative_humidities = numpy.minimum(all_relative_humidities[0], all_relative_humidities[2])
+        self.assertTrue(numpy.all(all_relative_humidities[1] < largest_relative_humidities + 0.005))
+        self.assertTrue(numpy.all(all_relative_humidities[1] > smallest_relative_humidities - 0.005))
 
     def test_high_layer_can_fade_in(
         self,

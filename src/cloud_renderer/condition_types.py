@@ -28,7 +28,7 @@ class CirrusLayer:
     - `bottom_height_m`, `top_height_m`:
         In m.
 
-    - `humidity`:
+    - `relative_humidity`:
         The average relative humidity next to ice, where 1 is just enough for cloud. The air is uneven, so some of it makes cloud below 1 as well.
 
     - `humidity_perturbation_fraction`:
@@ -43,7 +43,7 @@ class CirrusLayer:
 
     bottom_height_m: float = 9600.0
     top_height_m: float = 10_600.0
-    humidity: float = 1.02
+    relative_humidity: float = 1.02
     humidity_perturbation_fraction: float = 0.08
     potential_temperature_gradient_k_per_m: float = 1.0e-3
     wind_shear_per_s: float = 3.0e-3
@@ -68,8 +68,8 @@ class CirrusLayer:
             allow_zero=True,
         )
         validate_types.ensure_in_bounds(
-            param=self.humidity,
-            param_name="humidity",
+            param=self.relative_humidity,
+            param_name="relative_humidity",
             min_value=0.0,
             max_value=1.5,
         )
@@ -98,7 +98,7 @@ class CloudConditions:
     - `potential_temperature_gradient_k_per_m`:
         How quickly potential temperature rises with height above the mixed layer, in K/m. This is the stability of the air. Condensing warms rising cloud by just under 0.006 K/m, and by less where dry air mixes in. With a much smaller gradient, the cloud stays warmer than its surroundings and shoots up; with a larger one, it soon stops.
 
-    - `humidity`:
+    - `relative_humidity`:
         The relative humidity from the mixed layer to the tropopause, from 0 to 1, next to droplets or ice, whichever the cold allows. Dry air evaporates the edges of a cloud as it mixes in.
 
     - `tropopause_height_m`:
@@ -124,7 +124,7 @@ class CloudConditions:
     surface_water_kg_per_kg: float = 15.5e-3
     mixed_layer_depth_m: float = 700.0
     potential_temperature_gradient_k_per_m: float = 4.5e-3
-    humidity: float = 0.8
+    relative_humidity: float = 0.8
     tropopause_height_m: float = 11_000.0
     cirrus_layer: CirrusLayer | None = CirrusLayer()
     wind_shear_per_s: float = 0.0
@@ -174,8 +174,8 @@ class CloudConditions:
             include_max=False,
         )
         validate_types.ensure_in_bounds(
-            param=self.humidity,
-            param_name="humidity",
+            param=self.relative_humidity,
+            param_name="relative_humidity",
             min_value=0.0,
             max_value=1.0,
             include_max=False,
@@ -201,7 +201,7 @@ CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(
 ## these clouds pump up so much water that they need drier air around them, or they soon cover the whole sky
 CUMULUS_CONGESTUS: CloudConditions = CloudConditions(  # towers
     potential_temperature_gradient_k_per_m=3.0e-3,
-    humidity=0.6,
+    relative_humidity=0.6,
 )
 
 CLOUD_TYPES: dict[str, CloudConditions] = {

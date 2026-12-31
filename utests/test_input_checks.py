@@ -45,10 +45,10 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (CloudConditions, {}, "surface_potential_temperature_k", (0.0, -5.0, math.nan)),
     (CloudConditions, {}, "surface_water_kg_per_kg", (-1e-3, 1.0)),
     (CloudConditions, {}, "potential_temperature_gradient_k_per_m", (0.0, math.inf)),
-    (CloudConditions, {}, "humidity", (-0.1, 1.0)),
+    (CloudConditions, {}, "relative_humidity", (-0.1, 1.0)),
     (CloudConditions, {}, "relaxation_time_s", (0.0, )),
     (CloudConditions, {}, "wind_shear_per_s", (math.nan, )),
-    (CirrusLayer, {}, "humidity", (-0.1, 1.6)),
+    (CirrusLayer, {}, "relative_humidity", (-0.1, 1.6)),
     (CirrusLayer, {}, "humidity_perturbation_fraction", (-0.1, )),
     (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
     (Bubble, GOOD_BUBBLE, "perturbation_fraction", (-0.1, )),
@@ -92,8 +92,8 @@ class TestInputChecks(unittest.TestCase):
     def test_wrong_types_are_rejected(
         self,
     ) -> None:
-        with self.assertRaisesRegex(TypeError, "`humidity`"):
-            CloudConditions(humidity="damp")  # pyright: ignore[reportArgumentType]
+        with self.assertRaisesRegex(TypeError, "`relative_humidity`"):
+            CloudConditions(relative_humidity="damp")  # pyright: ignore[reportArgumentType]
         with self.assertRaisesRegex(TypeError, "`num_puffs`"):
             CumulusShape(num_puffs=2.5)  # pyright: ignore[reportArgumentType]
 

@@ -149,14 +149,14 @@ def _blend_atmospheres(
         surface_pressure_pa=surface_pressure_pa,
         domain=start_atmosphere.domain,
     )
-    start_humidities, end_humidities = (
+    start_relative_humidities, end_relative_humidities = (
         _atmosphere.total_water_kg_per_kg / _compute_saturation_profile(_atmosphere)
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
-    humidities = start_fraction * start_humidities + end_fraction * end_humidities
+    relative_humidities = start_fraction * start_relative_humidities + end_fraction * end_relative_humidities
     return generate_atmospheres.compute_hydrostatic_atmosphere(
         potential_temperature_k=potential_temperature_k,
-        total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
+        total_water_kg_per_kg=relative_humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,
         domain=start_atmosphere.domain,
     )

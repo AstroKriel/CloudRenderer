@@ -33,7 +33,7 @@ from cloud_renderer.generate_atmospheres import Atmosphere
 
 POTENTIAL_TEMPERATURE_PERTURBATION_K: float = 0.1
 ## the stratosphere is very dry, because water freezes out of the air on its way there
-STRATOSPHERE_HUMIDITY: float = 0.05
+STRATOSPHERE_RELATIVE_HUMIDITY: float = 0.05
 ## how wide the damper and warmer patches in the cirrus layer are: the standard deviation of their blurring, in m
 CIRRUS_PATCH_WIDTH_M: float = 300.0
 CIRRUS_POTENTIAL_TEMPERATURE_PERTURBATION_K: float = 0.15
@@ -125,24 +125,26 @@ def _compute_cirrus_weights(
     )
 
 
-def _compute_humidities(
+def _compute_relative_humidities(
     *,
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
 ) -> FloatArray:
-    humidities = numpy.where(
+    relative_humidities = numpy.where(
         heights_m < cloud_conditions.tropopause_height_m,
-        cloud_conditions.humidity,
-        STRATOSPHERE_HUMIDITY,
+        cloud_conditions.relative_humidity,
+        STRATOSPHERE_RELATIVE_HUMIDITY,
     )
     if cloud_conditions.cirrus_layer is None:
-        return humidities
+        return relative_humidities
     else:
         cirrus_weights = _compute_cirrus_weights(
             cirrus_layer=cloud_conditions.cirrus_layer,
             heights_m=heights_m,
         )
-        return humidities + cirrus_weights * (cloud_conditions.cirrus_layer.humidity - humidities)
+        return relative_humidities + cirrus_weights * (
+            cloud_conditions.cirrus_layer.relative_humidity - relative_humidities
+        )
 
 
 def generate_atmosphere(
@@ -172,14 +174,16 @@ def generate_atmosphere(
         temperatures_k=potential_temperature_k * dry_atmosphere.exner,
         pressures_pa=dry_atmosphere.pressure_pa,
     )
-    humidities = _compute_humidities(
+    relative_humidities = _compute_relative_humidities(
         cloud_conditions=cloud_conditions,
         heights_m=heights_m,
     )
     total_water_kg_per_kg = numpy.where(
         heights_m < cloud_conditions.mixed_layer_depth_m,
         cloud_conditions.surface_water_kg_per_kg,
-        numpy.minimum(humidities * saturation_water_kg_per_kg, cloud_conditions.surface_water_kg_per_kg),
+        numpy.minimum(
+            relative_humidities * saturation_water_kg_per_kg, cloud_conditions.surface_water_kg_per_kg
+        ),
     )
     ## the cirrus layer is allowed to be
     is_mixed = heights_m < cloud_conditions.mixed_layer_depth_m
