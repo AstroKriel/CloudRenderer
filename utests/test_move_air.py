@@ -36,7 +36,7 @@ from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
 CELL_WIDTHS: Vector = (100.0, 80.0, 50.0)
 
 
-def make_thinning_densities(
+def generate_thinning_densities(
     num_layers: int,
 ) -> DensityProfile:
     """Let the density halve every three layers, which is far quicker than in real air."""
@@ -97,7 +97,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells in [(8, 1, 6), (8, 10, 6), (7, 9, 5)]:
-            density_profile = make_thinning_densities(num_cells[2])
+            density_profile = generate_thinning_densities(num_cells[2])
             velocity_m_per_s = remove_divergence.remove_divergence(
                 make_random_velocity(num_cells),
                 cell_widths_m=CELL_WIDTHS,
@@ -110,7 +110,7 @@ class TestMoveAir(unittest.TestCase):
     def test_even_field_stays_even(
         self,
     ) -> None:
-        density_profile = make_thinning_densities(6)
+        density_profile = generate_thinning_densities(6)
         velocity_m_per_s = remove_divergence.remove_divergence(
             make_random_velocity((8, 10, 6)),
             cell_widths_m=CELL_WIDTHS,
