@@ -43,10 +43,10 @@ def generate_atmosphere() -> Atmosphere:
     )
 
 
-def make_uneven_air(
+def generate_uneven_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return prepare_air.make_uneven_air(
+    return prepare_air.generate_uneven_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=atmosphere,
     )
@@ -63,7 +63,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
+        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
             prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
@@ -95,7 +95,7 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
-        flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
+        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
             prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
@@ -124,7 +124,7 @@ class TestDriveAir(unittest.TestCase):
         drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
-            flow_fields = make_uneven_air(atmosphere)
+            flow_fields = generate_uneven_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
                 flow_fields = move_air.advance_until(

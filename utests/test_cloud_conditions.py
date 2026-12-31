@@ -117,7 +117,7 @@ class TestCloudConditions(unittest.TestCase):
                 cloud_conditions,
                 domain=domain,
             )
-            flow_fields = prepare_air.make_uneven_air(
+            flow_fields = prepare_air.generate_uneven_air(
                 cloud_conditions,
                 atmosphere=atmosphere,
             )

@@ -243,7 +243,7 @@ def _grow_forever(
         has_moving_land = False
     else:
         has_moving_land = simulation_settings.land_heating.rolling_domain is not None
-    flow_fields = prepare_air.make_uneven_air(
+    flow_fields = prepare_air.generate_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
