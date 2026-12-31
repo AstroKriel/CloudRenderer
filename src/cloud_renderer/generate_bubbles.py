@@ -33,7 +33,7 @@ class Bubble:
     - `center_height_m`, `radius_m`:
         In m, with the height measured from the ground.
 
-    - `extra_theta_k`, `extra_water_kg_per_kg`:
+    - `excess_potential_temperature_k`, `extra_water_kg_per_kg`:
         How much warmer and moister the centre is, in K and in kg per kg of air.
 
     - `unevenness`:
@@ -42,7 +42,7 @@ class Bubble:
 
     center_height_m: float
     radius_m: float
-    extra_theta_k: float
+    excess_potential_temperature_k: float
     extra_water_kg_per_kg: float
     unevenness: float = 0.0
 
@@ -51,7 +51,7 @@ class Bubble:
     ) -> None:
         for param_name in (
                 "center_height_m",
-                "extra_theta_k",
+                "excess_potential_temperature_k",
                 "extra_water_kg_per_kg",
         ):
             validate_types.ensure_finite_scalar(
@@ -105,7 +105,8 @@ def generate_bubble_in_still_air(
             y_faces=numpy.zeros(num_cells),
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
-        liquid_potential_temperature_k=atmosphere.potential_temperature_k + bubble.extra_theta_k * weights,
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k +
+        bubble.excess_potential_temperature_k * weights,
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg + bubble.extra_water_kg_per_kg * weights,
         sim_time_s=0.0,
     )
