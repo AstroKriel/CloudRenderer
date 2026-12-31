@@ -77,7 +77,7 @@ class Bubble:
 ##
 
 
-def start_bubble(
+def make_bubble_in_still_air(
     bubble: Bubble,
     *,
     atmosphere: Atmosphere,
