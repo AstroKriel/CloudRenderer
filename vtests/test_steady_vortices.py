@@ -116,7 +116,7 @@ class TestSteadyVortices:
         reference_errors = [errors[0] * (self.cell_counts[0] / _count)**2 for _count in self.cell_counts]
         panel.loglog(self.cell_counts, reference_errors, "k--", label="second order")
         panel.set_xlabel("number of cells along each axis")
-        panel.set_ylabel("mean change in velocity / fastest velocity")
+        panel.set_ylabel("average change in velocity / fastest velocity")
         panel.legend()
         figure.savefig(figure_path, dpi=200)
         mpl_plot.close(figure)
