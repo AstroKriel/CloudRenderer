@@ -148,8 +148,8 @@ def _find_scattering(
         if is_outside:
             return point, False
         extinction = prepare_grids.interpolate_at_point(cloud_grids.extinctions_per_m, point, cloud_grids)
-        is_real_droplet = numpy.random.random() * max_extinction_per_m < extinction
-        if is_real_droplet:
+        is_real_collision = numpy.random.random() * max_extinction_per_m < extinction
+        if is_real_collision:
             return point, True
 
 
