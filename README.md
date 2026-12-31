@@ -54,7 +54,13 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `cumulus_humilis`, `cumulus_mediocris` and `cumulus_congestus` (the default).
+The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types have their scientific names:
+
+| Cloud type | What it looks like |
+|---|---|
+| `cumulus_humilis` | small, low puffs |
+| `cumulus_mediocris` | medium puffs |
+| `cumulus_congestus` (the default) | towers |
 
 ### Finding what your computer can keep up with
 
