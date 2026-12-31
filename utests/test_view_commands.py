@@ -41,7 +41,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
     def test_rolling_scene_without_changes_keeps_everything(
         self,
     ) -> None:
-        rolling_domain = view_rolling_scene.make_rolling_domain(
+        rolling_domain = view_rolling_scene.create_rolling_domain(
             region_width_m=None,
             cell_width_m=None,
         )
@@ -59,7 +59,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
         self,
     ) -> None:
         ## 3200 m of ghost zone is not a whole number of these cells
-        rolling_domain = view_rolling_scene.make_rolling_domain(
+        rolling_domain = view_rolling_scene.create_rolling_domain(
             region_width_m=4800.0,
             cell_width_m=150.0,
         )

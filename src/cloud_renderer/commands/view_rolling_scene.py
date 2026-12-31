@@ -73,7 +73,7 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_rolling_domain(
+def create_rolling_domain(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
@@ -151,7 +151,7 @@ def view_rolling_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that pass by above a landscape without end, and wait until it is closed."""
-    rolling_domain = make_rolling_domain(
+    rolling_domain = create_rolling_domain(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
