@@ -97,7 +97,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         self.assertGreater(
             compute_cloud_top(condition_types.TOWERS),
-            compute_cloud_top(condition_types.SMALL_PUFFS) + 500.0,
+            compute_cloud_top(condition_types.CUMULUS_HUMILIS) + 500.0,
         )
 
     def test_high_layer_makes_ice_without_help_from_the_ground(
@@ -162,7 +162,7 @@ class TestCloudConditions(unittest.TestCase):
         """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
         cloud_tops_m = [
             check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in
-            (condition_types.SMALL_PUFFS, condition_types.MEDIUM_PUFFS, condition_types.TOWERS)
+            (condition_types.CUMULUS_HUMILIS, condition_types.MEDIUM_PUFFS, condition_types.TOWERS)
         ]
         self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
         self.assertGreater(cloud_tops_m[1], cloud_tops_m[0] + 3000.0)

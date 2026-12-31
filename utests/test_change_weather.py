@@ -40,7 +40,7 @@ WEATHER_PATTERN: WeatherPattern = WeatherPattern(
     steady_time_s=1200.0,
     seed=3,
 )
-PUFFS_WEATHER: Weather = change_weather.make_weather(condition_types.SMALL_PUFFS, domain=DOMAIN)
+HUMILIS_WEATHER: Weather = change_weather.make_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
 TOWERS_WEATHER: Weather = change_weather.make_weather(condition_types.TOWERS, domain=DOMAIN)
 
 
@@ -106,9 +106,9 @@ class TestBlendWeather(unittest.TestCase):
     def test_ends_are_approached_smoothly(
         self,
     ) -> None:
-        for end_fraction, weather in ((1e-9, PUFFS_WEATHER), (1.0 - 1e-9, TOWERS_WEATHER)):
+        for end_fraction, weather in ((1e-9, HUMILIS_WEATHER), (1.0 - 1e-9, TOWERS_WEATHER)):
             blended_weather = change_weather.blend_weather(
-                start_weather=PUFFS_WEATHER,
+                start_weather=HUMILIS_WEATHER,
                 end_weather=TOWERS_WEATHER,
                 end_fraction=end_fraction,
             )
@@ -125,9 +125,9 @@ class TestBlendWeather(unittest.TestCase):
         """Mixing the water instead of the humidity fails this: the air high up becomes cloudy on the way."""
         all_humidities = [
             compute_humidities(_weather.atmosphere) for _weather in (
-                PUFFS_WEATHER,
+                HUMILIS_WEATHER,
                 change_weather.blend_weather(
-                    start_weather=PUFFS_WEATHER,
+                    start_weather=HUMILIS_WEATHER,
                     end_weather=TOWERS_WEATHER,
                     end_fraction=0.5,
                 ),
@@ -143,18 +143,18 @@ class TestBlendWeather(unittest.TestCase):
         self,
     ) -> None:
         dry_weather = change_weather.make_weather(
-            dataclasses.replace(condition_types.SMALL_PUFFS, high_layer=None),
+            dataclasses.replace(condition_types.CUMULUS_HUMILIS, high_layer=None),
             domain=DOMAIN,
         )
         blended_weather = change_weather.blend_weather(
             start_weather=dry_weather,
-            end_weather=PUFFS_WEATHER,
+            end_weather=HUMILIS_WEATHER,
             end_fraction=0.5,
         )
         self.assertTrue(numpy.all(numpy.isfinite(blended_weather.atmosphere.total_water_kg_per_kg)))
         numpy.testing.assert_allclose(
             blended_weather.drive.mean_wind_m_per_s,
-            0.5 * (dry_weather.drive.mean_wind_m_per_s + PUFFS_WEATHER.drive.mean_wind_m_per_s),
+            0.5 * (dry_weather.drive.mean_wind_m_per_s + HUMILIS_WEATHER.drive.mean_wind_m_per_s),
         )
 
 
@@ -164,13 +164,13 @@ class TestChangingWeather(unittest.TestCase):
         self,
     ) -> None:
         changing_weather = ChangingWeather(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
         start_atmosphere = changing_weather.weather.atmosphere
         flow_fields = prepare_air.make_uneven_air(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
         start_unevenness_k = flow_fields.liquid_theta_k - start_atmosphere.theta_k
@@ -194,12 +194,12 @@ class TestChangingWeather(unittest.TestCase):
         self,
     ) -> None:
         changing_weather = ChangingWeather(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
         flow_fields = prepare_air.make_uneven_air(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
         changing_weather.request_conditions(condition_types.TOWERS, sim_time_s=0.0)

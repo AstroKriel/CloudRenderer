@@ -51,10 +51,10 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 ### Watching clouds form
 
 ```bash
-uv run cloud_renderer view-scene --cloud-type small_puffs
+uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `small_puffs`, `medium_puffs` and `towers` (the default).
+The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types are `cumulus_humilis`, `medium_puffs` and `towers` (the default).
 
 ### Finding what your computer can keep up with
 
@@ -90,7 +90,7 @@ Each picture skips further ahead, while the clouds still grow in the same small 
 uv run cloud_renderer view-scene --cloud-type medium_puffs --changing-weather
 ```
 
-This starts with medium puffs, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, medium puffs, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
+This starts with medium puffs, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to cumulus humilis, medium puffs, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
 
 `WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 

@@ -55,13 +55,13 @@ def make_frame(
         sim_time_s=0.0,
         cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
         atmosphere=prepare_air.make_atmosphere(
-            condition_types.SMALL_PUFFS,
+            condition_types.CUMULUS_HUMILIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
                 num_cells=(1, 1, 32),
             ),
         ),
-        cloud_conditions=condition_types.SMALL_PUFFS,
+        cloud_conditions=condition_types.CUMULUS_HUMILIS,
         is_changing=is_changing,
         growing_time_s=0.1,
     )
@@ -105,7 +105,7 @@ class TestWeatherViewer(unittest.TestCase):
                 viewer.update_scene()
         self.assertEqual(
             [_call.args[0] for _call in set_caption.call_args_list],
-            ["changing to small puffs", "small puffs"],
+            ["changing to cumulus humilis", "cumulus humilis"],
         )
 
     def test_performance_starts_with_the_size_of_the_region(
