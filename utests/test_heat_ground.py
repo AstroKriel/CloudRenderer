@@ -75,7 +75,10 @@ class TestHeatFromLand(unittest.TestCase):
         drive = heat_ground.heat_from_land(
             EVEN_DRIVE,
             land_heating=LandHeating(
-                landscape=Landscape(hill_width_m=800.0, forest_width_m=800.0),
+                landscape=Landscape(
+                    hill_width_m=800.0,
+                    forest_width_m=800.0,
+                ),
                 contrast=1.0,
             ),
             domain=Domain(
@@ -156,7 +159,10 @@ class TestHeatFromLand(unittest.TestCase):
     ) -> None:
         drive = heat_ground.heat_from_land(
             EVEN_DRIVE,
-            land_heating=LandHeating(landscape=Landscape(), contrast=0.0),
+            land_heating=LandHeating(
+                landscape=Landscape(),
+                contrast=0.0,
+            ),
             domain=DOMAIN,
         )
         numpy.testing.assert_allclose(drive.ground_heating_w_per_m2, 120.0)
@@ -170,12 +176,18 @@ class TestHeatFromLand(unittest.TestCase):
             extents_m=(3200.0, 1600.0, 3200.0),
             num_cells=(32, 16, 32),
         )
-        belt = Belt(view_domain=view_domain, ghost_length_m=1600.0)
+        belt = Belt(
+            view_domain=view_domain,
+            ghost_length_m=1600.0,
+        )
         landscape = Landscape(hill_width_m=900.0)
         num_passed_cells = 77
         drive = heat_ground.heat_from_land(
             EVEN_DRIVE,
-            land_heating=LandHeating(landscape=landscape, belt=belt),
+            land_heating=LandHeating(
+                landscape=landscape,
+                belt=belt,
+            ),
             domain=belt.air_domain,
             time_s=num_passed_cells * 100.0 / belt.speed_m_per_s,
         )
@@ -199,9 +211,15 @@ class TestHeatFromLand(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`contrast`"):
-            LandHeating(landscape=Landscape(), contrast=1.5)
+            LandHeating(
+                landscape=Landscape(),
+                contrast=1.5,
+            )
         with self.assertRaisesRegex(ValueError, "`light_direction`"):
-            LandHeating(landscape=Landscape(), light_direction=(1.0, 0.0, 0.0))
+            LandHeating(
+                landscape=Landscape(),
+                light_direction=(1.0, 0.0, 0.0),
+            )
         with self.assertRaisesRegex(ValueError, "`forest_share`"):
             Landscape(forest_share=1.2)
         with self.assertRaisesRegex(ValueError, "`air_domain`"):

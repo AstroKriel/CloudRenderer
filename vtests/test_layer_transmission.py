@@ -92,22 +92,22 @@ class TestLayerTransmission:
     ) -> None:
         figure_path = Path(__file__).parent.parent / "figures" / "layer_transmission.png"
         figure_path.parent.mkdir(exist_ok=True)
-        fig, ax = mpl_plot.subplots()
+        figure, panel = mpl_plot.subplots()
         curve_depths = numpy.geomspace(2.0, 40.0, 100)
-        ax.loglog(
+        panel.loglog(
             curve_depths,
             [compute_exact_transmission(_depth) for _depth in curve_depths],
             "k-",
             label="known answer",
         )
-        ax.loglog(curve_depths, numpy.exp(-curve_depths), "k:", label="without scattering")
-        ax.loglog(self.optical_depths, transmissions, "o", label="random paths")
-        ax.set_ylim(1e-3, 1.0)
-        ax.set_xlabel("optical depth of the layer")
-        ax.set_ylabel("fraction of light that gets through")
-        ax.legend()
-        fig.savefig(figure_path, dpi=200)
-        mpl_plot.close(fig)
+        panel.loglog(curve_depths, numpy.exp(-curve_depths), "k:", label="without scattering")
+        panel.loglog(self.optical_depths, transmissions, "o", label="random paths")
+        panel.set_ylim(1e-3, 1.0)
+        panel.set_xlabel("optical depth of the layer")
+        panel.set_ylabel("fraction of light that gets through")
+        panel.legend()
+        figure.savefig(figure_path, dpi=200)
+        mpl_plot.close(figure)
 
     def run(
         self,

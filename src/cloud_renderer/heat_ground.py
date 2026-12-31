@@ -182,26 +182,31 @@ def _compute_point_shares(
     height = make_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
     if height <= 0.0:
         return heating_shares[0], evaporation_shares[0]
-    step = make_landscapes.SLOPE_DISTANCE_M
-    slope_x = (make_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height) / step
-    slope_y = (make_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height) / step
-    ground = make_landscapes.compute_ground_shares(
-        height,
-        numpy.sqrt(slope_x**2 + slope_y**2),
-        make_landscapes.compute_forest_value(x, y, forest_width_m, seed),
-        forest_edge,
-        hill_height_m,
-    )
-    ## sunlight on a slope, per area seen from above, relative to flat ground; a steep slope that faces away has none
-    light_x, light_y, light_z = light_direction
-    direct_light = max(1.0 - (slope_x * light_x + slope_y * light_y) / light_z, 0.0)
-    sunlight = 1.0 + DIRECT_LIGHT_FRACTION * (direct_light - 1.0)
-    heating = 0.0
-    evaporation = 0.0
-    for type_index in range(len(heating_shares)):
-        heating += ground[type_index] * heating_shares[type_index]
-        evaporation += ground[type_index] * evaporation_shares[type_index]
-    return sunlight * heating, sunlight * evaporation
+    else:
+        step = make_landscapes.SLOPE_DISTANCE_M
+        slope_x = (
+            make_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height
+        ) / step
+        slope_y = (
+            make_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
+        ) / step
+        ground_shares = make_landscapes.compute_ground_shares(
+            height,
+            numpy.sqrt(slope_x**2 + slope_y**2),
+            make_landscapes.compute_forest_value(x, y, forest_width_m, seed),
+            forest_edge,
+            hill_height_m,
+        )
+        ## sunlight on a slope, per area seen from above, relative to flat ground; a steep slope that faces away has none
+        light_x, light_y, light_z = light_direction
+        direct_light = max(1.0 - (slope_x * light_x + slope_y * light_y) / light_z, 0.0)
+        sunlight = 1.0 + DIRECT_LIGHT_FRACTION * (direct_light - 1.0)
+        heating = 0.0
+        evaporation = 0.0
+        for type_index in range(len(heating_shares)):
+            heating += ground_shares[type_index] * heating_shares[type_index]
+            evaporation += ground_shares[type_index] * evaporation_shares[type_index]
+        return sunlight * heating, sunlight * evaporation
 
 
 @numba.njit(
@@ -277,6 +282,7 @@ def _compute_shares(
 
 @functools.lru_cache(maxsize=16)
 def _compute_reference_shares(
+    *,
     landscape: Landscape,
     light_direction: Vector,
 ) -> tuple[float, float]:
@@ -319,11 +325,12 @@ def _compute_land_positions(
     belt = land_heating.belt
     if belt is None:
         return positions - 0.5 * domain.extents_m[0]
-    if domain != belt.air_domain:
-        raise ValueError("`domain` must be the `air_domain` of the belt that the land is on.")
-    passed_distance_m = belt.speed_m_per_s * time_s
-    num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
-    return positions + num_rounds * domain.extents_m[0] - 0.5 * belt.view_domain.extents_m[0]
+    else:
+        if domain != belt.air_domain:
+            raise ValueError("`domain` must be the `air_domain` of the belt that the land is on.")
+        passed_distance_m = belt.speed_m_per_s * time_s
+        num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
+        return positions + num_rounds * domain.extents_m[0] - 0.5 * belt.view_domain.extents_m[0]
 
 
 def heat_from_land(
@@ -357,8 +364,8 @@ def heat_from_land(
         light_direction=land_heating.light_direction,
     ).reshape(2, num_cells_x, num_cells_y)
     mean_heating, mean_evaporation = _compute_reference_shares(
-        land_heating.landscape,
-        land_heating.light_direction,
+        landscape=land_heating.landscape,
+        light_direction=land_heating.light_direction,
     )
     contrast = land_heating.contrast
     heating_factors = 1.0 + contrast * (shares[0] / mean_heating - 1.0)

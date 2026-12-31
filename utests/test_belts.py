@@ -119,15 +119,15 @@ class TestTakeView(unittest.TestCase):
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
         ring = make_numbered_ring()
         for time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
-            view = show_belts.take_view(
+            belt_view = show_belts.take_view(
                 ring,
                 belt=BELT,
                 time_s=time_s,
             )
-            place_in_view = int(numpy.flatnonzero(view.cloud_water_kg_per_kg[:, 0, 0] == 12.0)[0])
-            lower_x_m = view.box.lower_corner[0] + 100.0 * place_in_view
+            place_in_view = int(numpy.flatnonzero(belt_view.cloud_water_kg_per_kg[:, 0, 0] == 12.0)[0])
+            lower_x_m = belt_view.box.lower_corner[0] + 100.0 * place_in_view
             self.assertAlmostEqual(lower_x_m, -1000.0 + 1200.0 - 5.0 * time_s)
-            self.assertAlmostEqual(view.box.upper_corner[0] - view.box.lower_corner[0], 2100.0)
+            self.assertAlmostEqual(belt_view.box.upper_corner[0] - belt_view.box.lower_corner[0], 2100.0)
 
     def test_air_comes_back_after_one_round(
         self,
@@ -171,10 +171,12 @@ class TestFadeView(unittest.TestCase):
         """Just before and just after the view starts at the next cell, each place has almost the same water."""
         profiles: list[FloatArray] = []
         for time_s in (19.99, 20.01):
-            view = fade_even_water(time_s)
-            centers = view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
+            belt_view = fade_even_water(time_s)
+            centers = belt_view.box.lower_corner[0] + 100.0 * (numpy.arange(21) + 0.5)
             profiles.append(
-                numpy.interp(numpy.linspace(-900.0, 900.0, 50), centers, view.cloud_water_kg_per_kg[:, 4, 0])
+                numpy.interp(
+                    numpy.linspace(-900.0, 900.0, 50), centers, belt_view.cloud_water_kg_per_kg[:, 4, 0]
+                )
             )
         numpy.testing.assert_allclose(
             profiles[0], profiles[1], atol=1e-3 * show_belts.MAX_CLOUD_WATER_KG_PER_KG

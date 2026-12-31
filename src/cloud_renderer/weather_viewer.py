@@ -20,7 +20,7 @@ from hlidskjalf.views import view_scenes
 from cloud_renderer import cloud_conditions, measure_growth, shine_light
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.grow_in_background import (
-    BackgroundClouds,
+    BackgroundSimulation,
     CloudFrame,
     GrowthPlan,
 )
@@ -61,14 +61,14 @@ def describe_keys() -> str:
 
 
 def describe_weather(
-    frame: CloudFrame,
+    cloud_frame: CloudFrame,
 ) -> str:
     """Name the type of cloud that the weather makes, or is on its way to."""
     weather_name = "clouds of your own"
     for cloud_type, conditions in cloud_conditions.CLOUD_TYPES.items():
-        if conditions == frame.conditions:
+        if conditions == cloud_frame.conditions:
             weather_name = cloud_type.replace("_", " ")
-    if frame.is_changing:
+    if cloud_frame.is_changing:
         return f"changing to {weather_name}"
     else:
         return weather_name
@@ -90,7 +90,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         self,
         scene: Scene,
         *,
-        clouds: BackgroundClouds,
+        background_simulation: BackgroundSimulation,
         plan: GrowthPlan,
         make_scene_fn: MakeSceneFn,
         orbital_camera: OrbitalCamera,
@@ -107,22 +107,22 @@ class WeatherViewer(view_scenes.SceneViewer):
             show_performance=show_performance,
             title=title,
         )
-        self._clouds: BackgroundClouds = clouds
+        self._background_simulation: BackgroundSimulation = background_simulation
         self._make_scene_fn: MakeSceneFn = make_scene_fn
         self._growth_times: GrowthTimes = GrowthTimes(plan)
 
     def _take_scene(
         self,
     ) -> Scene | None:
-        frame = self._clouds.take_frame()
-        if frame is None:
+        cloud_frame = self._background_simulation.take_frame()
+        if cloud_frame is None:
             return None
-        self._growth_times.add_frame(frame, arrival_s=time.perf_counter())
-        title = describe_weather(frame)
+        self._growth_times.add_frame(cloud_frame, arrival_s=time.perf_counter())
+        title = describe_weather(cloud_frame)
         if title != self.title:
             self.title: str = title
             pygame.display.set_caption(title)
-        return self._make_scene_fn(frame)
+        return self._make_scene_fn(cloud_frame)
 
     def describe_performance(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
         self,
@@ -139,9 +139,9 @@ class WeatherViewer(view_scenes.SceneViewer):
         event: pygame.event.Event,
     ) -> None:
         if event.type == pygame.KEYDOWN and event.key == RANDOM_KEY:
-            self._clouds.request_random()
+            self._background_simulation.request_random()
         elif event.type == pygame.KEYDOWN and event.key in CONDITIONS_BY_KEY:
-            self._clouds.request_conditions(CONDITIONS_BY_KEY[event.key])
+            self._background_simulation.request_conditions(CONDITIONS_BY_KEY[event.key])
         else:
             super().handle_event(event)
 

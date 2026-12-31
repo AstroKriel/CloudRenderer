@@ -115,6 +115,10 @@ def draw_frame(
         orbital_camera=orbital_camera,
         num_passes=num_passes,
     )
+    if render_time_s >= 10.0:
+        render_time_text = f"{render_time_s:.0f}"
+    else:
+        render_time_text = f"{render_time_s:.1f}"
     panel.imshow(colors)
     annotate_panel.add_text(
         panel=panel,
@@ -130,7 +134,7 @@ def draw_frame(
         panel=panel,
         x_pos_fraction=0.04,
         y_pos_fraction=0.04,
-        label=f"rendered in {render_time_s:.{0 if render_time_s >= 10.0 else 1}f} s",
+        label=f"rendered in {render_time_text} s",
         x_alignment=box_positions.Positions.Side.Left,
         y_alignment=box_positions.Positions.Side.Bottom,
         text_size_pt=LABEL_SIZE_PT,
@@ -168,9 +172,13 @@ def main() -> None:
         for panel in panel_row:
             panel.axis("off")
     for panel, max_scatterings in zip(panel_grid[0], SCATTERING_COUNTS, strict=False):
+        if max_scatterings == 1:
+            label = "path traced: 1 scattering"
+        else:
+            label = f"path traced: up to {max_scatterings} scatterings"
         draw_frame(
             panel=panel,
-            label="path traced: 1 scattering" if max_scatterings == 1 else f"path traced: up to {max_scatterings} scatterings",
+            label=label,
             scene=traced_cloud.TracedCloudScene(
                 cloud,
                 max_scatterings=max_scatterings,

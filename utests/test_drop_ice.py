@@ -44,7 +44,7 @@ def compute_rates(
         liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :].copy(),
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
-        densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+        density_profile=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
     )
     return atmosphere, theta_rates[0, 0], water_rates[0, 0]
 
@@ -59,16 +59,22 @@ class TestDropIce(unittest.TestCase):
     def test_ice_falls_into_the_layer_below(
         self,
     ) -> None:
-        atmosphere, theta_rates, water_rates = compute_rates(cloud_index=100, cloud_water_kg_per_kg=1e-4)
-        densities = atmosphere.densities_kg_per_m3
+        atmosphere, theta_rates, water_rates = compute_rates(
+            cloud_index=100,
+            cloud_water_kg_per_kg=1e-4,
+        )
+        densities_kg_per_m3 = atmosphere.densities_kg_per_m3
         self.assertEqual(numpy.flatnonzero(water_rates).tolist(), [99, 100])
         self.assertGreater(water_rates[99], 0.0)
         ## what one layer loses, the other gains
         self.assertAlmostEqual(
-            float(numpy.sum(densities * water_rates)) / float(densities[99] * water_rates[99]), 0.0
+            float(numpy.sum(densities_kg_per_m3 * water_rates)) /
+            float(densities_kg_per_m3[99] * water_rates[99]), 0.0
         )
         fall_speed = -water_rates[100] / 1e-4 * DOMAIN.cell_widths_m[2]
-        self.assertAlmostEqual(float(fall_speed), drop_ice.compute_fall_speed(float(densities[100]) * 1e-4))
+        self.assertAlmostEqual(
+            float(fall_speed), drop_ice.compute_fall_speed(float(densities_kg_per_m3[100]) * 1e-4)
+        )
         ## crystals of thin clouds fall at some tens of centimetres per second
         self.assertGreater(fall_speed, 0.3)
         self.assertLess(fall_speed, 1.0)
@@ -79,7 +85,10 @@ class TestDropIce(unittest.TestCase):
     def test_droplets_do_not_fall(
         self,
     ) -> None:
-        _, theta_rates, water_rates = compute_rates(cloud_index=20, cloud_water_kg_per_kg=1e-3)
+        _, theta_rates, water_rates = compute_rates(
+            cloud_index=20,
+            cloud_water_kg_per_kg=1e-3,
+        )
         numpy.testing.assert_array_equal(water_rates, 0.0)
         numpy.testing.assert_array_equal(theta_rates, 0.0)
 

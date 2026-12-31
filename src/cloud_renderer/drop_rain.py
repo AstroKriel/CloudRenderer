@@ -11,7 +11,7 @@ import numpy
 ## local
 from cloud_renderer import condense_water
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
+from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
 
 ##
 ## === GLOBAL PARAMS
@@ -75,7 +75,7 @@ def _rain_columns(
     cloud_water_kg_per_kg: AirArray,
     exner: AirArray,
     pressure_pa: AirArray,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
     num_cells_x, num_cells_y, num_cells_z = cloud_water_kg_per_kg.shape
@@ -88,9 +88,9 @@ def _rain_columns(
                 cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
                 if cloud_water <= 0.0 and rain_flux <= 0.0:
                     continue
-                air_density = layer_densities.cells_kg_per_m3[index_z]
+                air_density = density_profile.cells_kg_per_m3[index_z]
                 layer_mass = air_density * cell_width_z_m
-                rain_density = compute_rain_density(rain_flux, air_density, layer_densities.cells_kg_per_m3[0])
+                rain_density = compute_rain_density(rain_flux, air_density, density_profile.cells_kg_per_m3[0])
                 temperature_k = condense_water.compute_temperature(
                     liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
@@ -125,7 +125,7 @@ def compute_raining_rates(
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> tuple[AirArray, AirArray]:
     """
     Compute how fast rain changes `liquid_theta_k` and the total water of each cell.
@@ -139,7 +139,7 @@ def compute_raining_rates(
         cloud_water_kg_per_kg,
         atmosphere.exner.astype(number_type),
         atmosphere.pressure_pa.astype(number_type),
-        layer_densities,
+        density_profile,
         atmosphere.domain.cell_widths_m[2],
     )
 

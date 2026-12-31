@@ -63,7 +63,10 @@ class TestGrowthTimes(unittest.TestCase):
     def test_slowest_part_holds_the_clouds_back(
         self,
     ) -> None:
-        growth_times = time_growth(seconds_per_frame=0.5, growing_time_s=0.4)
+        growth_times = time_growth(
+            seconds_per_frame=0.5,
+            growing_time_s=0.4,
+        )
         for drawing_time_s, limit_text in ((0.1, "growing"), (0.5, "drawing")):
             self.assertEqual(
                 growth_times.describe(drawing_time_s=drawing_time_s),
@@ -78,7 +81,10 @@ class TestGrowthTimes(unittest.TestCase):
     def test_clouds_at_the_pace_of_the_plan_keep_up(
         self,
     ) -> None:
-        growth_times = time_growth(seconds_per_frame=1.0 / 6.0, growing_time_s=0.1)
+        growth_times = time_growth(
+            seconds_per_frame=1.0 / 6.0,
+            growing_time_s=0.1,
+        )
         self.assertEqual(growth_times.describe(drawing_time_s=0.05)["held back by"], "nothing, it keeps up")
 
     def test_size_is_described(

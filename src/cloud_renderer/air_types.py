@@ -16,7 +16,7 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer import combine_grids
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import LayerDensities
+from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === DATA TYPES
@@ -47,7 +47,7 @@ class Velocity:
         self,
         cell_widths_m: Vector,
         *,
-        densities: LayerDensities,
+        density_profile: DensityProfile,
     ) -> AirArray:
         """Compute which part of its air each cell loses, in 1/s; what leaves counts for more where air is denser."""
         return combine_grids.compute_net_outflow(
@@ -55,7 +55,7 @@ class Velocity:
             y_faces=self.y_faces,
             z_faces=self.z_faces,
             cell_widths_m=cell_widths_m,
-            densities=densities,
+            density_profile=density_profile,
         )
 
     @property
@@ -71,11 +71,11 @@ class Velocity:
 
 
 @dataclass(frozen=True)
-class AirState:
+class FlowFields:
     """
-    The air at one time, on the cells of a `Domain`; a grid that is one cell deep in y is two-dimensional.
+    The fields that describe the air at one time, on the cells of a `Domain`; a grid that is one cell deep in y is two-dimensional.
 
-    All grids should hold the same type of number. The simulation then computes with that type, and the next state holds it too.
+    All grids should hold the same type of number. The simulation then computes with that type, and the next fields hold it too.
 
     Fields
     ---
@@ -97,9 +97,9 @@ class AirState:
     def convert_to(
         self,
         number_type: type[numpy.float32] | type[numpy.float64],
-    ) -> "AirState":
+    ) -> "FlowFields":
         """Store every grid with 32-bit or 64-bit numbers; `time_s` stays as it is."""
-        return AirState(
+        return FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=self.velocity_m_per_s.x_faces.astype(number_type),
                 y_faces=self.velocity_m_per_s.y_faces.astype(number_type),

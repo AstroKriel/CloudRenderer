@@ -15,7 +15,7 @@ import numpy
 
 ## local
 from cloud_renderer import make_atmospheres, move_air
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -96,18 +96,18 @@ class TestGravityWaves:
             numpy.pi * z_corners / box_width,
         ) * numpy.exp(-0.5 * z_corners / density_height_m)
         ## this is a flow of mass, so divide by the density to get the speed
-        densities = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
+        density_profile = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
         x_faces = numpy.diff(
             stream_values,
             axis=1,
-        )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / densities.cells_kg_per_m3
+        )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / density_profile.cells_kg_per_m3
         z_faces = -numpy.diff(
             stream_values,
             axis=0,
-        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / densities.faces_kg_per_m3
+        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / density_profile.faces_kg_per_m3
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
-        state = AirState(
+        flow_fields = FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=speed_scale * x_faces,
                 y_faces=numpy.zeros(shape),
@@ -120,15 +120,17 @@ class TestGravityWaves:
         times = [0.0]
         wave_sizes = [1.0]
         for end_time_s in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
-            state = move_air.advance_until(
-                state,
+            flow_fields = move_air.advance_until(
+                flow_fields,
                 atmosphere=atmosphere,
                 end_time_s=float(end_time_s),
             )
-            times.append(state.time_s)
-            overlap = float(numpy.sum(densities.faces_kg_per_m3 * state.velocity_m_per_s.z_faces * z_faces))
+            times.append(flow_fields.time_s)
+            overlap = float(
+                numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
+            )
             wave_sizes.append(
-                overlap / speed_scale / float(numpy.sum(densities.faces_kg_per_m3 * z_faces**2))
+                overlap / speed_scale / float(numpy.sum(density_profile.faces_kg_per_m3 * z_faces**2))
             )
         return times, wave_sizes
 
@@ -140,29 +142,33 @@ class TestGravityWaves:
     ) -> None:
         figure_path = Path(__file__).parent.parent / "figures" / "gravity_waves.png"
         figure_path.parent.mkdir(exist_ok=True)
-        fig, axs = mpl_plot.subplots(nrows=2, sharex=True, figsize=(6.4, 8.0))
-        for ax, density_height_m, frequency, histories_of_height in zip(
-                axs,
+        figure, panels = mpl_plot.subplots(
+            nrows=2,
+            sharex=True,
+            figsize=(6.4, 8.0),
+        )
+        for panel, density_height_m, frequency, histories_of_height in zip(
+                panels,
                 self.density_heights_m,
                 frequencies,
                 histories,
                 strict=True,
         ):
             exact_times = numpy.array(histories_of_height[0][0])
-            ax.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
+            panel.plot(exact_times, numpy.cos(frequency * exact_times), "k-", label="exact")
             for marker, num_cells_z, (times, wave_sizes) in zip(
                     "ox+",
                     self.cell_counts_z,
                     histories_of_height,
                     strict=True,
             ):
-                ax.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
-            ax.set_title(f"density falls by a factor e over {density_height_m:.0f} m")
-            ax.set_ylabel("vertical velocity / start")
-        axs[0].legend()
-        axs[1].set_xlabel("time (s)")
-        fig.savefig(figure_path, dpi=200)
-        mpl_plot.close(fig)
+                panel.plot(times, wave_sizes, marker, label=f"simulated, {num_cells_z} cells tall")
+            panel.set_title(f"density falls by a factor e over {density_height_m:.0f} m")
+            panel.set_ylabel("vertical velocity / start")
+        panels[0].legend()
+        panels[1].set_xlabel("time (s)")
+        figure.savefig(figure_path, dpi=200)
+        mpl_plot.close(figure)
 
     def _compute_frequency(
         self,

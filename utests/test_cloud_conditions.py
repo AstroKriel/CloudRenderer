@@ -42,26 +42,27 @@ def compute_cloud_top(
         conditions,
         domain=DOMAIN,
     )
-    state = cloud_conditions.start_air(
+    flow_fields = cloud_conditions.start_air(
         conditions,
         atmosphere=atmosphere,
     )
     cloud_top = 0.0
     for end_time_s in numpy.arange(100.0, 1201.0, 100.0):
-        state = move_air.advance_until(
-            state,
+        flow_fields = move_air.advance_until(
+            flow_fields,
             atmosphere=atmosphere,
             end_time_s=float(end_time_s),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=state.liquid_theta_k,
-            total_water_kg_per_kg=state.total_water_kg_per_kg,
+            liquid_theta_k=flow_fields.liquid_theta_k,
+            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         is_cloudy = numpy.any(
             cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG, axis=(0, 1)
         )
-        if bool(numpy.any(is_cloudy)):
+        has_cloud = bool(numpy.any(is_cloudy))
+        if has_cloud:
             cloud_top = max(cloud_top, float(numpy.max(atmosphere.heights_m[is_cloudy])))
     return cloud_top
 
@@ -114,13 +115,13 @@ class TestCloudConditions(unittest.TestCase):
                 conditions,
                 domain=domain,
             )
-            state = cloud_conditions.start_uneven_air(
+            flow_fields = cloud_conditions.start_uneven_air(
                 conditions,
                 atmosphere=atmosphere,
             )
             is_cloudy = condense_water.compute_cloud_water(
-                liquid_theta_k=state.liquid_theta_k,
-                total_water_kg_per_kg=state.total_water_kg_per_kg,
+                liquid_theta_k=flow_fields.liquid_theta_k,
+                total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
             ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
             is_layer = (atmosphere.heights_m > high_layer.bottom_height_m -
@@ -148,7 +149,10 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
-            cloud_conditions.HighLayer(bottom_height_m=9000.0, top_height_m=8000.0)
+            cloud_conditions.HighLayer(
+                bottom_height_m=9000.0,
+                top_height_m=8000.0,
+            )
 
     def test_tallest_cloud_follows_from_the_weather(
         self,
@@ -186,11 +190,11 @@ class TestCloudConditions(unittest.TestCase):
             conditions,
             domain=DOMAIN,
         )
-        state = cloud_conditions.start_air(
+        flow_fields = cloud_conditions.start_air(
             conditions,
             atmosphere=atmosphere,
         )
-        wind_differences = numpy.diff(state.velocity_m_per_s.x_faces, axis=2)
+        wind_differences = numpy.diff(flow_fields.velocity_m_per_s.x_faces, axis=2)
         numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
 
     def test_cloudy_mixed_layer_is_rejected(
@@ -226,7 +230,10 @@ class TestCloudConditions(unittest.TestCase):
             ((6400.0, 6400.0, 12_800.0), (64, 64, 384), ["3.0 times"]),
             ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
         ]:
-            with self.subTest(extents_m=extents_m, num_cells=num_cells):
+            with self.subTest(
+                    extents_m=extents_m,
+                    num_cells=num_cells,
+            ):
                 distortions = cloud_conditions.describe_distortions(
                     cloud_conditions.HEAPS,
                     domain=Domain(

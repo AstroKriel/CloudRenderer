@@ -11,9 +11,9 @@ from numpy.typing import NDArray
 
 ## local
 from cloud_renderer import combine_grids
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import LayerDensities
+from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === GLOBAL PARAMS
@@ -148,24 +148,25 @@ def shift_layers(
     moving_layers = numpy.flatnonzero(distances_in_cells)
     if moving_layers.size == 0:
         return values
-    whole_shifts = numpy.floor(distances_in_cells)
-    return _shift_along_x(
-        values,
-        whole_shifts.astype(numpy.int64),
-        (distances_in_cells - whole_shifts).astype(values.dtype),
-        int(moving_layers[0]),
-        int(moving_layers[-1]),
-    )
+    else:
+        whole_shifts = numpy.floor(distances_in_cells)
+        return _shift_along_x(
+            values,
+            whole_shifts.astype(numpy.int64),
+            (distances_in_cells - whole_shifts).astype(values.dtype),
+            int(moving_layers[0]),
+            int(moving_layers[-1]),
+        )
 
 
 def shift_air(
-    state: AirState,
+    flow_fields: FlowFields,
     *,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
     cell_width_x_m: float,
-    densities: LayerDensities,
-) -> AirState:
+    density_profile: DensityProfile,
+) -> FlowFields:
     """
     Let the wind of each layer carry the air for one step; the clock stays as it is.
 
@@ -174,20 +175,22 @@ def shift_air(
     cells_per_speed = time_step_s / cell_width_x_m
     layer_distances = cells_per_speed * layer_winds_m_per_s
     ## the faces between two layers move with the air of both, as in `move_air`
-    air_flows = (densities.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
+    air_flows = (density_profile.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
     face_distances = cells_per_speed * combine_grids.average_neighbouring_layers(
         air_flows,
         has_still_edges=False,
-    )[0, 0] / densities.faces_kg_per_m3
-    return AirState(
+    )[0, 0] / density_profile.faces_kg_per_m3
+    return FlowFields(
         velocity_m_per_s=Velocity(
-            x_faces=shift_layers(state.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
-            y_faces=shift_layers(state.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
-            z_faces=shift_layers(state.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
+            x_faces=shift_layers(flow_fields.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
+            y_faces=shift_layers(flow_fields.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
+            z_faces=shift_layers(flow_fields.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
-        liquid_theta_k=shift_layers(state.liquid_theta_k, distances_in_cells=layer_distances),
-        total_water_kg_per_kg=shift_layers(state.total_water_kg_per_kg, distances_in_cells=layer_distances),
-        time_s=state.time_s,
+        liquid_theta_k=shift_layers(flow_fields.liquid_theta_k, distances_in_cells=layer_distances),
+        total_water_kg_per_kg=shift_layers(
+            flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
+        ),
+        time_s=flow_fields.time_s,
     )
 
 

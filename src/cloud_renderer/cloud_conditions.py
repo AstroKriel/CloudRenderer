@@ -24,7 +24,7 @@ from cloud_renderer import (
     remove_divergence,
     start_bubbles,
 )
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_atmospheres import Atmosphere
@@ -400,7 +400,8 @@ def _compute_theta(
             (0.0, missing_theta_k, 0.0),
         )
     is_high = heights_m > conditions.tropopause_height_m
-    if numpy.any(is_high):
+    has_stratosphere = bool(numpy.any(is_high))
+    if has_stratosphere:
         theta_k[is_high] = _compute_stratosphere_theta(
             conditions=conditions,
             heights_m=heights_m[is_high],
@@ -461,8 +462,8 @@ def make_atmosphere(
 
 
 def _compute_high_weights(
-    high_layer: HighLayer,
     *,
+    high_layer: HighLayer,
     heights_m: FloatArray,
 ) -> FloatArray:
     """Compute how much each layer of cells belongs to the high layer, from 0 to 1."""
@@ -488,8 +489,12 @@ def _compute_humidities(
     )
     if conditions.high_layer is None:
         return humidities
-    high_weights = _compute_high_weights(conditions.high_layer, heights_m=heights_m)
-    return humidities + high_weights * (conditions.high_layer.humidity - humidities)
+    else:
+        high_weights = _compute_high_weights(
+            high_layer=conditions.high_layer,
+            heights_m=heights_m,
+        )
+        return humidities + high_weights * (conditions.high_layer.humidity - humidities)
 
 
 def _compute_mean_wind(
@@ -501,11 +506,12 @@ def _compute_mean_wind(
     high_layer = conditions.high_layer
     if high_layer is None:
         return wind_m_per_s
-    ## keep the wind lower down as it is, so that the clouds there stay above the same land
-    shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
-    return wind_m_per_s + high_layer.wind_shear_per_s * (
-        numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m
-    )
+    else:
+        ## keep the wind lower down as it is, so that the clouds there stay above the same land
+        shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
+        return wind_m_per_s + high_layer.wind_shear_per_s * (
+            numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m
+        )
 
 
 def make_drive(
@@ -530,9 +536,9 @@ def start_air(
     *,
     atmosphere: Atmosphere,
     seed: int = 0,
-) -> AirState:
+) -> FlowFields:
     """Set the wind blowing, and put the warm bubble in the mixed layer."""
-    state = start_bubbles.start_bubble(
+    flow_fields = start_bubbles.start_bubble(
         conditions.bubble,
         atmosphere=atmosphere,
         seed=seed,
@@ -541,25 +547,25 @@ def start_air(
         conditions=conditions,
         heights_m=atmosphere.heights_m,
     )
-    return AirState(
+    return FlowFields(
         velocity_m_per_s=remove_divergence.remove_divergence(
             Velocity(
-                x_faces=state.velocity_m_per_s.x_faces + wind_m_per_s,
-                y_faces=state.velocity_m_per_s.y_faces,
-                z_faces=state.velocity_m_per_s.z_faces,
+                x_faces=flow_fields.velocity_m_per_s.x_faces + wind_m_per_s,
+                y_faces=flow_fields.velocity_m_per_s.y_faces,
+                z_faces=flow_fields.velocity_m_per_s.z_faces,
             ),
             cell_widths_m=atmosphere.domain.cell_widths_m,
-            densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+            density_profile=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
         ),
-        liquid_theta_k=state.liquid_theta_k,
-        total_water_kg_per_kg=state.total_water_kg_per_kg,
-        time_s=state.time_s,
+        liquid_theta_k=flow_fields.liquid_theta_k,
+        total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
+        time_s=flow_fields.time_s,
     ).convert_to(AIR_NUMBER_TYPE)
 
 
 def _make_patches(
-    domain: Domain,
     *,
+    domain: Domain,
     random_generator: numpy.random.Generator,
 ) -> FloatArray:
     """Make smooth random patches across the region, around 0, with a standard deviation of 1 if there is room for them."""
@@ -572,7 +578,10 @@ def _make_patches(
         dtype=numpy.float64,
     )
     spread = float(numpy.std(patches))
-    return patches / spread if spread > 0.0 else patches
+    if spread > 0.0:
+        return patches / spread
+    else:
+        return patches
 
 
 def start_uneven_air(
@@ -580,7 +589,7 @@ def start_uneven_air(
     *,
     atmosphere: Atmosphere,
     seed: int = 0,
-) -> AirState:
+) -> FlowFields:
     """
     Set the wind blowing, with no bubble; the mixed layer is only slightly uneven from cell to cell.
 
@@ -596,10 +605,11 @@ def start_uneven_air(
     total_water_kg_per_kg = numpy.broadcast_to(atmosphere.total_water_kg_per_kg, num_cells).copy()
     if conditions.high_layer is not None:
         patches = _make_patches(
-            atmosphere.domain,
+            domain=atmosphere.domain,
             random_generator=random_generator,
         )[:, :, numpy.newaxis] * _compute_high_weights(
-            conditions.high_layer, heights_m=atmosphere.heights_m
+            high_layer=conditions.high_layer,
+            heights_m=atmosphere.heights_m,
         )
         theta_changes_k += HIGH_THETA_UNEVENNESS_K * patches
         total_water_kg_per_kg *= numpy.maximum(1.0 + conditions.high_layer.humidity_unevenness * patches, 0.0)
@@ -607,7 +617,7 @@ def start_uneven_air(
         conditions=conditions,
         heights_m=atmosphere.heights_m,
     )
-    return AirState(
+    return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=numpy.broadcast_to(wind_m_per_s, num_cells).copy(),
             y_faces=numpy.zeros(num_cells),

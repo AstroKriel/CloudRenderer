@@ -71,25 +71,25 @@ def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"growing a tower until it is {NUM_MINUTES} minutes old")
     atmosphere = cloud_conditions.make_atmosphere(CONDITIONS, domain=DOMAIN)
-    state = move_air.advance_until(
+    flow_fields = move_air.advance_until(
         cloud_conditions.start_air(CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
         end_time_s=60.0 * NUM_MINUTES,
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-        liquid_theta_k=state.liquid_theta_k,
-        total_water_kg_per_kg=state.total_water_kg_per_kg,
+        liquid_theta_k=flow_fields.liquid_theta_k,
+        total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
     ## the slice through the middle
     index_y = DOMAIN.num_cells[1] // 2
     temperatures_k = numpy.vectorize(condense_water.compute_temperature)(
-        state.liquid_theta_k[:, index_y] * atmosphere.exner,
+        flow_fields.liquid_theta_k[:, index_y] * atmosphere.exner,
         cloud_water_kg_per_kg[:, index_y],
     )
     relative_temperatures_k = temperatures_k - atmosphere.theta_k * atmosphere.exner
     cloud_water_g_per_kg = 1000.0 * cloud_water_kg_per_kg[:, index_y]
-    upward_velocities_m_per_s = state.velocity_m_per_s.z_faces[:, index_y, :-1]
+    upward_velocities_m_per_s = flow_fields.velocity_m_per_s.z_faces[:, index_y, :-1]
     quantities = (
         ("relative temperature\n(K)", relative_temperatures_k, BOTH_SIGNS, IncreasingBounds(-4.0, 4.0)),
         ("cloud water\n(g/kg)", cloud_water_g_per_kg, WATER, IncreasingBounds(0.0, 4.0)),

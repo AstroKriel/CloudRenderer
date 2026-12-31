@@ -103,8 +103,16 @@ class TestLandscapeScene(unittest.TestCase):
         )
         scene = make_half_cloudy_scene(floor)
         ## below the cloud, nothing is between the viewer and the ground
-        sunny_color = look_down(scene, x=500.0, z=300.0)
-        shaded_color = look_down(scene, x=-500.0, z=300.0)
+        sunny_color = look_down(
+            scene,
+            x=500.0,
+            z=300.0,
+        )
+        shaded_color = look_down(
+            scene,
+            x=-500.0,
+            z=300.0,
+        )
         light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.clouds.asymmetry)
         numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
@@ -116,7 +124,11 @@ class TestLandscapeScene(unittest.TestCase):
             behind_distances_m=numpy.array([numpy.inf]),
         )[0]
         numpy.testing.assert_allclose(
-            look_down(scene, x=-500.0, z=2000.0),
+            look_down(
+                scene,
+                x=-500.0,
+                z=2000.0,
+            ),
             cloud_only_color + math.exp(-4.0) * shaded_color,
             rtol=1e-2,
         )
@@ -142,7 +154,7 @@ class TestLightFractions(unittest.TestCase):
     ) -> None:
         """Even cloud fills a box; the points are inside, below, and to the side of it, and one looks past it."""
         extinction = 0.002
-        grids = prepare_grids.make_cloud_grids(
+        cloud_grids = prepare_grids.make_cloud_grids(
             Cloud(
                 extinctions_per_m=numpy.full((20, 20, 20), extinction),
                 box=BOX,
@@ -159,7 +171,7 @@ class TestLightFractions(unittest.TestCase):
                 ],
             ),
             (slope, 0.0, slope),
-            grids,
+            cloud_grids,
             0.85,
         )
         ## how far light runs inside the box: up to the lid, the same, from the side to the lid, and not at all
@@ -180,7 +192,10 @@ class TestMakeLand(unittest.TestCase):
         land = make_landscapes.make_land(Landscape(hill_width_m=600.0), box=BOX)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
-        shifts = random_generator.normal(scale=10.0, size=points.shape)
+        shifts = random_generator.normal(
+            scale=10.0,
+            size=points.shape,
+        )
         for point, shift in zip(points, shifts, strict=True):
             distances = [
                 land.signed_distance_fn(*_point, *land.signed_distance_params)

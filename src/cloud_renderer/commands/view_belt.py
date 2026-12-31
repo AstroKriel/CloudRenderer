@@ -26,7 +26,7 @@ from cloud_renderer import (
 from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
+from cloud_renderer.grow_in_background import BackgroundSimulation, GrowthPlan
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -124,6 +124,21 @@ def make_appearance(
     )
 
 
+def make_orbital_camera(
+    belt: Belt,
+) -> OrbitalCamera:
+    """Step far enough back to see the ice clouds, about 10 km up, however short the belt is."""
+    return OrbitalCamera(
+        target=(0.0, 0.0, 5100.0),
+        distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
+        azimuth=0.42,
+        elevation=0.12,
+        field_of_view=0.45,
+        num_pixels_x=NUM_PIXELS_X,
+        num_pixels_z=NUM_PIXELS_Z,
+    )
+
+
 def view_belt(
     *,
     cloud_type: str,
@@ -165,11 +180,11 @@ def view_belt(
         conditions,
         domain=plan.domain,
     )
-    with BackgroundClouds(
-        conditions,
-        plan=plan,
-        is_random=changing_weather,
-    ) as clouds:
+    with BackgroundSimulation(
+            conditions,
+            plan=plan,
+            is_random=changing_weather,
+    ) as background_simulation:
         viewer = WeatherViewer(
             show_belts.make_belt_scene(
                 numpy.zeros(plan.domain.num_cells),
@@ -178,25 +193,16 @@ def view_belt(
                 atmosphere=atmosphere,
                 appearance=appearance,
             ),
-            clouds=clouds,
+            background_simulation=background_simulation,
             plan=plan,
-            make_scene_fn=lambda _frame: show_belts.make_belt_scene(
-                _frame.cloud_water_kg_per_kg,
+            make_scene_fn=lambda _cloud_frame: show_belts.make_belt_scene(
+                _cloud_frame.cloud_water_kg_per_kg,
                 belt=belt,
-                time_s=_frame.time_s,
-                atmosphere=_frame.atmosphere,
+                time_s=_cloud_frame.time_s,
+                atmosphere=_cloud_frame.atmosphere,
                 appearance=appearance,
             ),
-            orbital_camera=OrbitalCamera(
-                ## far enough back to see the ice clouds, about 10 km up, however short the belt is
-                target=(0.0, 0.0, 5100.0),
-                distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
-                azimuth=0.42,
-                elevation=0.12,
-                field_of_view=0.45,
-                num_pixels_x=NUM_PIXELS_X,
-                num_pixels_z=NUM_PIXELS_Z,
-            ),
+            orbital_camera=make_orbital_camera(belt),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
             title=f"{cloud_type.replace('_', ' ')} on a belt",

@@ -93,7 +93,7 @@ class MarchedCloudScene:
         )
 
     @cached_property
-    def grids(
+    def cloud_grids(
         self,
     ) -> CloudGrids:
         return prepare_grids.make_cloud_grids(self.cloud)
@@ -102,19 +102,19 @@ class MarchedCloudScene:
     def light_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.grids)
+        return prepare_grids.compute_depths_towards(self.lighting.light_direction, self.cloud_grids)
 
     @cached_property
     def sky_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.grids)
+        return prepare_grids.compute_depths_towards((0.0, 0.0, 1.0), self.cloud_grids)
 
     @cached_property
     def ground_depths(
         self,
     ) -> FloatArray:
-        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.grids)
+        return prepare_grids.compute_depths_towards((0.0, 0.0, -1.0), self.cloud_grids)
 
     @cached_property
     def grid_values(
@@ -123,7 +123,7 @@ class MarchedCloudScene:
         """What `_interpolate_point_values` reads; shape (num_cells_x, num_cells_y, num_cells_z, 4)."""
         return numpy.stack(
             [
-                self.grids.extinctions_per_m,
+                self.cloud_grids.extinctions_per_m,
                 self.light_depths,
                 self.sky_depths,
                 self.ground_depths,
@@ -168,7 +168,7 @@ class MarchedCloudScene:
             enter_distances_m=enter_distances_m,
             exit_distances_m=numpy.minimum(exit_distances_m, behind_distances_m),
             behind_colors=behind_colors,
-            grids=self.grids,
+            cloud_grids=self.cloud_grids,
             grid_values=self.grid_values,
             light_params=shine_light.make_light_params(self.lighting),
             asymmetry=self.asymmetry,
@@ -296,7 +296,7 @@ def _march_rays(
     enter_distances_m: NDArray[numpy.float64],
     exit_distances_m: NDArray[numpy.float64],
     behind_colors: NDArray[numpy.float64],
-    grids: CloudGrids,
+    cloud_grids: CloudGrids,
     grid_values: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
@@ -306,11 +306,15 @@ def _march_rays(
     """Add up the light that is scattered towards the viewer along each ray, front to back."""
     num_rays = ray_directions.shape[0]
     ray_colors = numpy.zeros((num_rays, 3))
-    step_length = STEP_FRACTION * min(grids.cell_width_x_m, grids.cell_width_y_m, grids.cell_width_z_m)
+    step_length = STEP_FRACTION * min(
+        cloud_grids.cell_width_x_m, cloud_grids.cell_width_y_m, cloud_grids.cell_width_z_m
+    )
     sky_color = shine_light.compute_mean_sky_color(light_params)
-    clear_distances_m = grids.clear_distances_m
-    lower_corner = (grids.lower_x_m, grids.lower_y_m, grids.lower_z_m)
-    cells_per_metre = (1.0 / grids.cell_width_x_m, 1.0 / grids.cell_width_y_m, 1.0 / grids.cell_width_z_m)
+    clear_distances_m = cloud_grids.clear_distances_m
+    lower_corner = (cloud_grids.lower_x_m, cloud_grids.lower_y_m, cloud_grids.lower_z_m)
+    cells_per_metre = (
+        1.0 / cloud_grids.cell_width_x_m, 1.0 / cloud_grids.cell_width_y_m, 1.0 / cloud_grids.cell_width_z_m
+    )
     for ray_index in numba.prange(num_rays):
         origin = (ray_origin[0], ray_origin[1], ray_origin[2])
         direction = (

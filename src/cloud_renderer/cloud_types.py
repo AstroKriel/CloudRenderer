@@ -43,7 +43,8 @@ class Cloud:
             num_dims=3,
             param_name="extinctions_per_m",
         )
-        if min(self.extinctions_per_m.shape) < 2:
+        has_enough_cells = min(self.extinctions_per_m.shape) >= 2
+        if not has_enough_cells:
             raise ValueError(
                 f"`extinctions_per_m` must have at least 2 cells along each axis; got shape {self.extinctions_per_m.shape}.",
             )
