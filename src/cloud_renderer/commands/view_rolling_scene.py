@@ -27,7 +27,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
+from cloud_renderer.grow_in_background import CloudSimulation, SimulationSettings
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -182,11 +182,11 @@ def view_rolling_scene(
         cloud_conditions,
         domain=simulation_settings.domain,
     )
-    with BackgroundSimulation(
+    with CloudSimulation(
             cloud_conditions,
             simulation_settings=simulation_settings,
             has_random_weather=changing_weather,
-    ) as background_simulation:
+    ) as cloud_simulation:
         viewer = WeatherViewer(
             show_rolling_scenes.make_rolling_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
@@ -195,7 +195,7 @@ def view_rolling_scene(
                 atmosphere=atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
-            background_simulation=background_simulation,
+            cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame: show_rolling_scenes.make_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,

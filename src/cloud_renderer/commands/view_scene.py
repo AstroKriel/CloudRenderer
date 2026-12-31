@@ -23,7 +23,7 @@ from cloud_renderer import (
     show_grown_clouds,
     weather_viewer,
 )
-from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
+from cloud_renderer.grow_in_background import CloudSimulation, SimulationSettings
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -134,17 +134,17 @@ def view_scene(
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
     width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
-    with BackgroundSimulation(
+    with CloudSimulation(
             cloud_conditions,
             simulation_settings=simulation_settings,
             has_random_weather=changing_weather,
-    ) as background_simulation:
+    ) as cloud_simulation:
         viewer = WeatherViewer(
             make_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 atmosphere=atmosphere,
             ),
-            background_simulation=background_simulation,
+            cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame:
             make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),

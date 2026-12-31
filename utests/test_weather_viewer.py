@@ -27,11 +27,11 @@ from cloud_renderer.weather_viewer import WeatherViewer
 
 
 def make_viewer(
-    background_simulation: mock.Mock,
+    cloud_simulation: mock.Mock,
 ) -> WeatherViewer:
     return WeatherViewer(
         mock.Mock(),
-        background_simulation=background_simulation,
+        cloud_simulation=cloud_simulation,
         simulation_settings=SimulationSettings(),
         make_scene_fn=mock.Mock(),
         orbital_camera=OrbitalCamera(
@@ -77,31 +77,31 @@ class TestWeatherViewer(unittest.TestCase):
     def test_number_keys_ask_for_weather(
         self,
     ) -> None:
-        background_simulation = mock.Mock()
-        viewer = make_viewer(background_simulation)
+        cloud_simulation = mock.Mock()
+        viewer = make_viewer(cloud_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
-        background_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
-        background_simulation.request_random_weather.assert_not_called()
+        cloud_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
+        cloud_simulation.request_random_weather.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
-        background_simulation.request_random_weather.assert_called_once_with()
+        cloud_simulation.request_random_weather.assert_called_once_with()
 
     def test_escape_still_closes_the_window(
         self,
     ) -> None:
-        background_simulation = mock.Mock()
-        viewer = make_viewer(background_simulation)
+        cloud_simulation = mock.Mock()
+        viewer = make_viewer(cloud_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
         self.assertFalse(viewer.is_open)
-        self.assertEqual(background_simulation.mock_calls, [])
+        self.assertEqual(cloud_simulation.mock_calls, [])
 
     def test_title_says_which_weather_it_is(
         self,
     ) -> None:
-        background_simulation = mock.Mock()
-        viewer = make_viewer(background_simulation)
+        cloud_simulation = mock.Mock()
+        viewer = make_viewer(cloud_simulation)
         with mock.patch.object(pygame.display, "set_caption") as set_caption:
             for is_changing in (True, True, False):
-                background_simulation.take_frame.return_value = make_frame(is_changing=is_changing)
+                cloud_simulation.take_frame.return_value = make_frame(is_changing=is_changing)
                 viewer.update_scene()
         self.assertEqual(
             [_call.args[0] for _call in set_caption.call_args_list],
@@ -111,9 +111,9 @@ class TestWeatherViewer(unittest.TestCase):
     def test_performance_starts_with_the_size_of_the_region(
         self,
     ) -> None:
-        background_simulation = mock.Mock()
-        background_simulation.take_frame.return_value = make_frame(is_changing=False)
-        viewer = make_viewer(background_simulation)
+        cloud_simulation = mock.Mock()
+        cloud_simulation.take_frame.return_value = make_frame(is_changing=False)
+        viewer = make_viewer(cloud_simulation)
         self.assertEqual(list(viewer.describe_performance()), ["simulated air", "cell width", "cells"])
         with mock.patch.object(pygame.display, "set_caption"):
             for _ in range(2):

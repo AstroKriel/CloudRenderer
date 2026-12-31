@@ -329,9 +329,9 @@ def _grow_or_report_error(
         raise
 
 
-class BackgroundSimulation:
+class CloudSimulation:
     """
-    Clouds that keep growing in another process, so that a window never has to wait for the air.
+    A simulation that keeps clouds growing. It runs in a process of its own, so that a window never has to wait for it.
 
     Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `has_random_weather` it changes by itself, for the first time after the usual steady time.
     """

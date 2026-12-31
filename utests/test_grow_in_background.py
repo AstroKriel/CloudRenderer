@@ -18,7 +18,7 @@ from cloud_renderer import condition_types, prepare_air, show_grown_clouds
 from cloud_renderer.change_weather import WeatherChanges
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
-    BackgroundSimulation,
+    CloudSimulation,
     CloudFrame,
     SimulationSettings,
 )
@@ -31,11 +31,11 @@ MAX_WAIT_S: float = 120.0
 
 
 def wait_for_frame(
-    background_simulation: BackgroundSimulation,
+    cloud_simulation: CloudSimulation,
 ) -> CloudFrame:
     stop_s = time.perf_counter() + MAX_WAIT_S
     while time.perf_counter() < stop_s:
-        cloud_frame = background_simulation.take_frame()
+        cloud_frame = cloud_simulation.take_frame()
         if cloud_frame is not None:
             return cloud_frame
         time.sleep(0.05)
@@ -47,9 +47,9 @@ def wait_for_frame(
 ##
 
 
-class TestBackgroundSimulation(unittest.TestCase):
+class TestCloudSimulation(unittest.TestCase):
 
-    def test_background_clouds_arrive_in_order(
+    def test_clouds_arrive_in_order(
         self,
     ) -> None:
         simulation_settings = SimulationSettings(
@@ -61,11 +61,11 @@ class TestBackgroundSimulation(unittest.TestCase):
             real_time_multiple=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundSimulation(
+        with CloudSimulation(
                 condition_types.MEDIUM_PUFFS,
                 simulation_settings=simulation_settings,
-        ) as background_simulation:
-            cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
+        ) as cloud_simulation:
+            cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
             numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]), 120.0
         )
@@ -88,15 +88,15 @@ class TestBackgroundSimulation(unittest.TestCase):
             real_time_multiple=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundSimulation(
+        with CloudSimulation(
                 condition_types.MEDIUM_PUFFS,
                 simulation_settings=simulation_settings,
-        ) as background_simulation:
-            first_frame = wait_for_frame(background_simulation)
-            background_simulation.request_conditions(condition_types.TOWERS)
-            cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
-            background_simulation.request_random_weather()
-            random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
+        ) as cloud_simulation:
+            first_frame = wait_for_frame(cloud_simulation)
+            cloud_simulation.request_conditions(condition_types.TOWERS)
+            cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(12)]
+            cloud_simulation.request_random_weather()
+            random_frames = [wait_for_frame(cloud_simulation) for _ in range(6)]
         self.assertEqual(first_frame.cloud_conditions, condition_types.MEDIUM_PUFFS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
@@ -126,27 +126,27 @@ class TestBackgroundSimulation(unittest.TestCase):
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(condition_types.MEDIUM_PUFFS, surface_water_kg_per_kg=0.03)
-        with BackgroundSimulation(
+        with CloudSimulation(
                 cloud_conditions,
                 simulation_settings=SimulationSettings(),
-        ) as background_simulation:
+        ) as cloud_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
                     r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
             ):
-                wait_for_frame(background_simulation)
+                wait_for_frame(cloud_simulation)
 
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundSimulation(
+        with CloudSimulation(
                 condition_types.MEDIUM_PUFFS,
                 simulation_settings=SimulationSettings(),
-        ) as background_simulation:
+        ) as cloud_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
             with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):
-                wait_for_frame(background_simulation)
+                wait_for_frame(cloud_simulation)
 
 
 ##
