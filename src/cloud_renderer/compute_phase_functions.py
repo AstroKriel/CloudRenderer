@@ -14,7 +14,7 @@ import numpy
 
 
 @numba.njit(error_model="numpy")
-def compute_phase(
+def compute_phase_function(
     cos_angle: float,
     asymmetry: float,
 ) -> float:

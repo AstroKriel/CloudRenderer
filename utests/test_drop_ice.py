@@ -41,13 +41,14 @@ def compute_rates(
     atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, cloud_index] = cloud_water_kg_per_kg
-    theta_rates, water_rates = drop_ice.compute_falling_rates(
-        liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :].copy(),
+    potential_temperature_rates, water_rates = drop_ice.compute_ice_falling_rates(
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
+                                                                          numpy.newaxis, :].copy(),
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
         density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
     )
-    return atmosphere, theta_rates[0, 0], water_rates[0, 0]
+    return atmosphere, potential_temperature_rates[0, 0], water_rates[0, 0]
 
 
 ##
@@ -60,7 +61,7 @@ class TestDropIce(unittest.TestCase):
     def test_ice_falls_into_the_layer_below(
         self,
     ) -> None:
-        atmosphere, theta_rates, water_rates = compute_rates(
+        atmosphere, potential_temperature_rates, water_rates = compute_rates(
             cloud_index=100,
             cloud_water_kg_per_kg=1e-4,
         )
@@ -81,17 +82,19 @@ class TestDropIce(unittest.TestCase):
         self.assertLess(fall_speed, 1.0)
         ## the cloud loses ice, but stays as warm as it was
         heating_per_ice_k = condense_water.compute_heating_per_water(230.0)
-        numpy.testing.assert_allclose(theta_rates * atmosphere.exner, -heating_per_ice_k * water_rates)
+        numpy.testing.assert_allclose(
+            potential_temperature_rates * atmosphere.temperature_ratio, -heating_per_ice_k * water_rates
+        )
 
     def test_droplets_do_not_fall(
         self,
     ) -> None:
-        _, theta_rates, water_rates = compute_rates(
+        _, potential_temperature_rates, water_rates = compute_rates(
             cloud_index=20,
             cloud_water_kg_per_kg=1e-3,
         )
         numpy.testing.assert_array_equal(water_rates, 0.0)
-        numpy.testing.assert_array_equal(theta_rates, 0.0)
+        numpy.testing.assert_array_equal(potential_temperature_rates, 0.0)
 
 
 ##

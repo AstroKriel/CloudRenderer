@@ -24,7 +24,7 @@ from cloud_renderer.cloud_types import Cloud
 
 class TestDepthsTowards(unittest.TestCase):
 
-    def test_only_cells_in_and_next_to_cloud_have_depths(
+    def test_only_cells_in_and_next_to_cloud_have_optical_depths(
         self,
     ) -> None:
         extinctions_per_m = numpy.zeros((12, 12, 12))

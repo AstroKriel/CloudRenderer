@@ -20,14 +20,14 @@ from cloud_renderer.grid_types import AirArray
 ## === GLOBAL PARAMS
 ##
 
-LATENT_HEAT_J_PER_KG: float = 2.5e6  # released when water vapour condenses, in J/kg
+EVAPORATION_HEAT_J_PER_KG: float = 2.5e6  # released when water vapour condenses, in J/kg
 FREEZING_HEAT_J_PER_KG: float = 3.34e5  # released when droplets freeze, in J/kg
 MASS_RATIO: float = 0.622  # of a water molecule to an average one in dry air
-HEATING_PER_WATER_K: float = LATENT_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+HEATING_PER_WATER_K: float = EVAPORATION_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 HEATING_PER_FROZEN_WATER_K: float = FREEZING_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 MELTING_TEMPERATURE_K: float = 273.15
 ## clouds are all ice once it is this much colder; droplets without any dust hold out until about -38 C
-MIXED_RANGE_K: float = 30.0
+MIXED_PHASE_RANGE_K: float = 30.0
 MAX_NEWTON_STEPS: int = 30
 NUM_WARMING_STEPS: int = 3
 MAX_TEMPERATURE_ERROR_K: float = 1e-6
@@ -46,7 +46,7 @@ def compute_ice_fraction(
 
     Droplets do not freeze at once below 0 C, since most need a speck of dust to start them. So the two are mixed over a range of temperatures, with more and more ice as it gets colder.
     """
-    return min(max((MELTING_TEMPERATURE_K - temperature_k) / MIXED_RANGE_K, 0.0), 1.0)
+    return min(max((MELTING_TEMPERATURE_K - temperature_k) / MIXED_PHASE_RANGE_K, 0.0), 1.0)
 
 
 @numba.njit(error_model="numpy")
@@ -140,18 +140,18 @@ def compute_temperature(
     error_model="numpy",
 )
 def _compute_cell_cloud_water(
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     pressure_pa: AirArray,
 ) -> AirArray:
-    num_cells_x, num_cells_y, num_cells_z = liquid_theta_k.shape
-    cloud_water_kg_per_kg = numpy.empty_like(liquid_theta_k)
+    num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
+    cloud_water_kg_per_kg = numpy.empty_like(liquid_potential_temperature_k)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 cloud_water_kg_per_kg[index_x, index_y, index_z] = compute_condensed_water(
-                    liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     total_water_kg_per_kg[index_x, index_y, index_z],
                     pressure_pa[index_z],
                 )
@@ -163,53 +163,53 @@ def _compute_cell_cloud_water(
     error_model="numpy",
 )
 def _compute_cell_buoyancy(
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
-    exner: AirArray,
-    virtual_theta_k: AirArray,
+    temperature_ratio: AirArray,
+    virtual_potential_temperature_k: AirArray,
 ) -> AirArray:
-    num_cells_x, num_cells_y, num_cells_z = liquid_theta_k.shape
-    buoyancy = numpy.empty_like(liquid_theta_k)
+    num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
+    buoyancy = numpy.empty_like(liquid_potential_temperature_k)
     for index_x in numba.prange(num_cells_x):
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
                 vapour = total_water_kg_per_kg[index_x, index_y, index_z] - cloud_water
-                theta_k = compute_temperature(
-                    liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                potential_temperature_k = compute_temperature(
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     cloud_water,
-                ) / exner[index_z]
-                virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
+                ) / temperature_ratio[index_z]
+                virtual_factor = 1.0 + generate_atmospheres.VIRTUAL_TEMPERATURE_FACTOR * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
-                    theta_k * virtual_factor / virtual_theta_k[index_z] - 1.0
+                    potential_temperature_k * virtual_factor / virtual_potential_temperature_k[index_z] - 1.0
                 )
     return buoyancy
 
 
 ##
-## === CLOUD WATER AND LIFT
+## === CLOUD WATER AND BUOYANCY
 ##
 
 
 def compute_cloud_water(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
 ) -> AirArray:
     """Compute the water in each cell that is cloud, as droplets or as ice, in kg per kg of air."""
     return _compute_cell_cloud_water(
-        liquid_theta_k=liquid_theta_k,
+        liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_theta_k.dtype),
-        pressure_pa=atmosphere.pressure_pa.astype(liquid_theta_k.dtype),
+        temperature_ratio=atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
+        pressure_pa=atmosphere.pressure_pa.astype(liquid_potential_temperature_k.dtype),
     )
 
 
 def compute_buoyancy(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
@@ -220,11 +220,13 @@ def compute_buoyancy(
     Three things count: warm air is light, vapour is lighter than air, and droplets and ice are dead weight.
     """
     return _compute_cell_buoyancy(
-        liquid_theta_k=liquid_theta_k,
+        liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_theta_k.dtype),
-        virtual_theta_k=atmosphere.virtual_theta_k.astype(liquid_theta_k.dtype),
+        temperature_ratio=atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
+        virtual_potential_temperature_k=atmosphere.virtual_potential_temperature_k.astype(
+            liquid_potential_temperature_k.dtype
+        ),
     )
 
 

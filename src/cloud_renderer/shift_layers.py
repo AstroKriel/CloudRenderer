@@ -65,7 +65,7 @@ def subtract_layer_winds(
 
 
 @numba.njit(error_model="numpy")
-def _compute_moved_amount(
+def _compute_advected_amount(
     values: tuple[float, float, float, float, float],
     fraction: float,
 ) -> float:
@@ -106,13 +106,13 @@ def _shift_along_x(
 ) -> AirArray:
     """Shift the layers from the lowest to the highest one by whole cells plus a fraction of one, and copy the others."""
     num_cells_x, num_cells_y, _ = values.shape
-    moved_amounts = numpy.empty_like(values)
+    advected_amounts = numpy.empty_like(values)
     for index_x in numba.prange(num_cells_x):
         below, far_below = index_x - 1, (index_x - 2) % num_cells_x
         above, far_above = (index_x + 1) % num_cells_x, (index_x + 2) % num_cells_x
         for index_y in range(num_cells_y):
             for index_z in range(lowest_layer, highest_layer + 1):
-                moved_amounts[index_x, index_y, index_z] = _compute_moved_amount(
+                advected_amounts[index_x, index_y, index_z] = _compute_advected_amount(
                     (
                         values[far_below, index_y, index_z],
                         values[below, index_y, index_z],
@@ -129,8 +129,8 @@ def _shift_along_x(
             for index_z in range(lowest_layer, highest_layer + 1):
                 source_x = sources_x[index_z]
                 shifted_values[index_x, index_y, index_z] = (
-                    values[source_x, index_y, index_z] - moved_amounts[source_x, index_y, index_z] +
-                    moved_amounts[source_x - 1, index_y, index_z]
+                    values[source_x, index_y, index_z] - advected_amounts[source_x, index_y, index_z] +
+                    advected_amounts[source_x - 1, index_y, index_z]
                 )
     return shifted_values
 
@@ -186,7 +186,9 @@ def shift_air(
             y_faces=shift_layers(flow_fields.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
             z_faces=shift_layers(flow_fields.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
-        liquid_theta_k=shift_layers(flow_fields.liquid_theta_k, distances_in_cells=layer_distances),
+        liquid_potential_temperature_k=shift_layers(
+            flow_fields.liquid_potential_temperature_k, distances_in_cells=layer_distances
+        ),
         total_water_kg_per_kg=shift_layers(
             flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
         ),

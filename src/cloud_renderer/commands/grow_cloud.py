@@ -60,14 +60,14 @@ def grow_and_save_cloud(
             end_time_s=60.0 * minute,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         numpy.savez_compressed(
             output_dir / f"cloud_{minute:02d}min.npz",
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-            theta_k=atmosphere.theta_k,
+            potential_temperature_k=atmosphere.potential_temperature_k,
             total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
             surface_pressure_pa=cloud_conditions.surface_pressure_pa,
             extents_m=DOMAIN.extents_m,

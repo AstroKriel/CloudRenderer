@@ -56,7 +56,7 @@ class TestGravityWaves:
         self.num_cells_x: int = 64
         ## cells that are twice as tall as they are wide, cubes, and half as tall
         self.cell_counts_z: list[int] = [32, 64, 128]
-        self.theta_gradient_k_per_m: float = 0.003  # K/m
+        self.potential_temperature_gradient_k_per_m: float = 0.003  # K/m
         ## real air thins out over about 8 km; a box this small only shows it if that goes much quicker
         self.density_heights_m: list[float] = [math.inf, 400.0]
         self.start_speed: float = 1e-3
@@ -78,7 +78,9 @@ class TestGravityWaves:
         atmosphere = generate_atmospheres.generate_atmosphere(
             generate_atmospheres.Sounding(
                 heights_m=(0.0, box_width),
-                theta_k=(300.0, 300.0 + self.theta_gradient_k_per_m * box_width),
+                potential_temperature_k=(
+                    300.0, 300.0 + self.potential_temperature_gradient_k_per_m * box_width
+                ),
                 total_water_kg_per_kg=(0.0, 0.0),
             ),
             domain=domain,
@@ -113,7 +115,8 @@ class TestGravityWaves:
                 y_faces=numpy.zeros(shape),
                 z_faces=speed_scale * z_faces,
             ),
-            liquid_theta_k=numpy.broadcast_to(atmosphere.theta_k, shape).copy(),
+            liquid_potential_temperature_k=numpy.broadcast_to(atmosphere.potential_temperature_k,
+                                                              shape).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
             sim_time_s=0.0,
         )
@@ -174,9 +177,12 @@ class TestGravityWaves:
         self,
         density_height_m: float,
     ) -> float:
-        average_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
+        average_potential_temperature = (
+            300.0 + 0.5 * self.potential_temperature_gradient_k_per_m * self.box_width
+        )
         stability = math.sqrt(
-            generate_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / average_theta
+            generate_atmospheres.GRAVITY_M_PER_S2 * self.potential_temperature_gradient_k_per_m /
+            average_potential_temperature
         )
         ## the wave is one box wide and half a wave tall
         wavenumber_x = 2.0 * math.pi / self.box_width

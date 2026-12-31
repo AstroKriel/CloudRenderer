@@ -130,15 +130,15 @@ def _compute_nearest_distances(
     return distances
 
 
-def generate_billows(
+def generate_worley_noise(
     *,
     num_cells: tuple[int, int, int],
-    cells_per_billow: float,
+    cells_per_point: float,
     num_layers: int,
     seed: int,
 ) -> FloatArray:
     """
-    Generate noise that looks like packed round billows (Worley noise), between 0 and 1; see Worley (1996), Proc. SIGGRAPH '96, 291.
+    Generate Worley noise, which looks like packed round billows, between 0 and 1; see Worley (1996), Proc. SIGGRAPH '96, 291.
 
     One minus the distance to the nearest random point makes a round lump about each point. Each further layer has lumps half the size and half as strong, which gives small bumps on large ones.
     """
@@ -149,7 +149,7 @@ def generate_billows(
         layer_weight = 0.5**layer_index
         nearest_distances = _compute_nearest_distances(
             num_cells=num_cells,
-            points_per_cell=2.0**layer_index / cells_per_billow,
+            points_per_cell=2.0**layer_index / cells_per_point,
             feature_points=random_generator.uniform(size=(16, 16, 16, 3)),
         )
         summed_noise += layer_weight * numpy.clip(1.0 - nearest_distances, 0.0, 1.0)
@@ -214,13 +214,13 @@ def generate_cumulus(
         cumulus_shape=cumulus_shape,
         seed=seed,
     )
-    billows = generate_billows(
+    worley_noise = generate_worley_noise(
         num_cells=num_cells,
-        cells_per_billow=0.35 * cumulus_shape.radius_m / cell_width_m,
+        cells_per_point=0.35 * cumulus_shape.radius_m / cell_width_m,
         num_layers=5,
         seed=seed + 1,
     )
-    cloud_depths = puff_depths - cumulus_shape.raggedness * (1.0 - billows) + 0.35
+    cloud_depths = puff_depths - cumulus_shape.raggedness * (1.0 - worley_noise) + 0.35
     ## rising air keeps cooling, so there is more liquid water higher up
     height_fractions = numpy.clip(
         (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m, 0.0, 1.0

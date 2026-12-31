@@ -104,10 +104,10 @@ class TestCloudSimulation(unittest.TestCase):
         self.assertFalse(cloud_frames[-1].is_changing)
         ## the pictures need the air as it is by then
         numpy.testing.assert_allclose(
-            cloud_frames[-1].atmosphere.theta_k,
+            cloud_frames[-1].atmosphere.potential_temperature_k,
             prepare_air.generate_atmosphere(
                 condition_types.CUMULUS_CONGESTUS, domain=simulation_settings.domain
-            ).theta_k,
+            ).potential_temperature_k,
         )
         self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.CUMULUS_CONGESTUS)
 

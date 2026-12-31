@@ -18,7 +18,7 @@ from hlidskjalf.scenes.volumes import interpolate_grids
 from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer import compute_phases, measure_distances
+from cloud_renderer import compute_phase_functions, measure_distances
 from cloud_renderer.cloud_types import Cloud
 
 ##
@@ -252,7 +252,9 @@ def compute_light_fractions(
             direction,
             cloud_grids,
         )
-        light_fractions[point_index] = compute_phases.compute_diffuse_fraction(optical_depth, asymmetry)
+        light_fractions[point_index] = compute_phase_functions.compute_diffuse_fraction(
+            optical_depth, asymmetry
+        )
     return light_fractions
 
 

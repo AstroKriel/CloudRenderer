@@ -121,7 +121,7 @@ def _compute_saturation_profile(
     atmosphere: Atmosphere,
 ) -> FloatArray:
     return condense_water.compute_saturation_profile(
-        temperatures_k=atmosphere.theta_k * atmosphere.exner,
+        temperatures_k=atmosphere.potential_temperature_k * atmosphere.temperature_ratio,
         pressures_pa=atmosphere.pressure_pa,
     )
 
@@ -140,23 +140,26 @@ def _blend_atmospheres(
     """
     start_atmosphere, end_atmosphere = start_weather.atmosphere, end_weather.atmosphere
     start_fraction = 1.0 - end_fraction
-    theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
+    potential_temperature_k = (
+        start_fraction * start_atmosphere.potential_temperature_k +
+        end_fraction * end_atmosphere.potential_temperature_k
+    )
     ## the water changes the pressure by so little that this mix is close enough for the humidity
     mixed_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
-        theta_k=theta_k,
+        potential_temperature_k=potential_temperature_k,
         total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
         end_fraction * end_atmosphere.total_water_kg_per_kg,
         surface_pressure_pa=surface_pressure_pa,
         domain=start_atmosphere.domain,
     )
-    start_humidities, end_humidities = (
+    start_relative_humidities, end_relative_humidities = (
         _atmosphere.total_water_kg_per_kg / _compute_saturation_profile(_atmosphere)
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
-    humidities = start_fraction * start_humidities + end_fraction * end_humidities
+    relative_humidities = start_fraction * start_relative_humidities + end_fraction * end_relative_humidities
     return generate_atmospheres.compute_hydrostatic_atmosphere(
-        theta_k=theta_k,
-        total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
+        potential_temperature_k=potential_temperature_k,
+        total_water_kg_per_kg=relative_humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,
         domain=start_atmosphere.domain,
     )
@@ -220,17 +223,19 @@ def adjust_air_to_weather(
     """
     Change each layer of air as a whole, by as much as the weather changed. This stands in for air that blows in from elsewhere.
 
-    The relaxation alone would lag behind by its relaxation time, and by different amounts for warmth and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
+    The relaxation alone would lag behind by its relaxation time, and by different amounts for heat and water. High up, where the types of weather differ by 30 K, that covered the whole sky in cloud for hours. The water is scaled rather than shifted, which keeps the relative humidity and never makes it negative.
     """
     old_atmosphere, new_atmosphere = old_weather.atmosphere, new_weather.atmosphere
-    number_type = flow_fields.liquid_theta_k.dtype
+    number_type = flow_fields.liquid_potential_temperature_k.dtype
     water_factors = numpy.divide(
         new_atmosphere.total_water_kg_per_kg,
         old_atmosphere.total_water_kg_per_kg,
         out=numpy.ones_like(new_atmosphere.total_water_kg_per_kg),
         where=old_atmosphere.total_water_kg_per_kg > 0.0,
     )
-    theta_shifts_k = new_atmosphere.theta_k - old_atmosphere.theta_k
+    potential_temperature_shifts_k = (
+        new_atmosphere.potential_temperature_k - old_atmosphere.potential_temperature_k
+    )
     wind_shifts_m_per_s = new_weather.forcing.average_wind_m_per_s - old_weather.forcing.average_wind_m_per_s
     return dataclasses.replace(
         flow_fields,
@@ -239,7 +244,8 @@ def adjust_air_to_weather(
             y_faces=flow_fields.velocity_m_per_s.y_faces,
             z_faces=flow_fields.velocity_m_per_s.z_faces,
         ),
-        liquid_theta_k=flow_fields.liquid_theta_k + theta_shifts_k.astype(number_type),
+        liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k +
+        potential_temperature_shifts_k.astype(number_type),
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg * water_factors.astype(number_type),
     )
 

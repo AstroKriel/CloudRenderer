@@ -25,7 +25,7 @@ from cloud_renderer.generate_atmospheres import Atmosphere
 ## dry, with the same potential temperature everywhere, so buoyancy is zero
 NEUTRAL: generate_atmospheres.Sounding = generate_atmospheres.Sounding(
     heights_m=(0.0, 10_000.0),
-    theta_k=(300.0, 300.0),
+    potential_temperature_k=(300.0, 300.0),
     total_water_kg_per_kg=(0.0, 0.0),
 )
 
@@ -75,7 +75,7 @@ class TestSteadyVortices:
                 y_faces=numpy.zeros(shape),
                 z_faces=z_faces[:, numpy.newaxis, :],
             ),
-            liquid_theta_k=numpy.full(shape, 300.0),
+            liquid_potential_temperature_k=numpy.full(shape, 300.0),
             total_water_kg_per_kg=numpy.zeros(shape),
             sim_time_s=0.0,
         )

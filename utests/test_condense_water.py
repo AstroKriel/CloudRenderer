@@ -89,7 +89,7 @@ class TestCondenseWater(unittest.TestCase):
         atmosphere = generate_atmospheres.generate_atmosphere(
             generate_atmospheres.Sounding(
                 heights_m=(0.0, 3000.0),
-                theta_k=(temperature_k, temperature_k),
+                potential_temperature_k=(temperature_k, temperature_k),
                 total_water_kg_per_kg=(0.0, 0.0),
                 surface_pressure_pa=1.0e5,
             ),
@@ -99,7 +99,7 @@ class TestCondenseWater(unittest.TestCase):
             ),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=numpy.full((1, 1, 300), temperature_k),
+            liquid_potential_temperature_k=numpy.full((1, 1, 300), temperature_k),
             total_water_kg_per_kg=numpy.full((1, 1, 300), total_water_kg_per_kg),
             atmosphere=atmosphere,
         )

@@ -147,7 +147,7 @@ Both commands warn about a region that may distort the clouds, such as a very na
 
 ### Clouds of ice
 
-About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `HighLayer` in `src/cloud_renderer/condition_types.py` sets how high, how moist, and how windy it is, and `high_layer=None` leaves it out, which also runs faster.
+About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `CirrusLayer` in `src/cloud_renderer/condition_types.py` sets how high, how moist, and how windy it is, and `cirrus_layer=None` leaves it out, which also runs faster.
 
 ### Rain
 
@@ -208,7 +208,7 @@ CloudRenderer/
 - Deng, M. et al. (2024), Agric. For. Meteorol. 356, 110186, doi:10.1016/j.agrformet.2024.110186: how dry ground shares heat and moisture, which stands in for rock in `heat_ground`.
 - Duff, T. et al. (2017), JCGT 6, 1, https://jcgt.org/published/0006/01/01/: the directions at right angles to a ray in `sample_directions`.
 - Felzenszwalb, P. F. & Huttenlocher, D. P. (2012), Theory Comput. 8, 415, doi:10.4086/toc.2012.v008a019: measuring the clear air around a cloud, in `measure_distances`.
-- Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phases`.
+- Henyey, L. G. & Greenstein, J. L. (1941), ApJ 93, 70, doi:10.1086/144246: how droplets spread light, in `compute_phase_functions`.
 - Heymsfield, A. J. & Donner, L. J. (1990), J. Atmos. Sci. 47, 1865, doi:10.1175/1520-0469(1990)047<1865:ASFPIC>2.0.CO;2: how fast ice crystals fall.
 - Klemp, J. B. & Wilhelmson, R. B. (1978), J. Atmos. Sci. 35, 1070, doi:10.1175/1520-0469(1978)035<1070:TSOTDC>2.0.CO;2: how cloud turns into rain, and how rain falls and evaporates, in `drop_rain`.
 - Masset, F. (2000), A&AS 141, 165, doi:10.1051/aas:2000116: moving each layer of air with its average wind.
@@ -216,7 +216,7 @@ CloudRenderer/
 - Wilson, K. B. et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989: how grass and forest share heat and moisture, in `heat_ground`.
 - Woodcock, E. R. et al. (1965), Argonne National Laboratory report ANL-7050, 557: finding the next droplet along a path in `traced_cloud`.
 - Woolway, R. I. et al. (2018), Limnol. Oceanogr. 63, 2436, doi:10.1002/lno.10950: how lakes share heat and moisture, in `heat_ground`.
-- Worley, S. (1996), Proc. SIGGRAPH '96, 291, doi:10.1145/237170.237267: the billows in `generate_noise_clouds`.
+- Worley, S. (1996), Proc. SIGGRAPH '96, 291, doi:10.1145/237170.237267: `generate_worley_noise` in `generate_noise_clouds`.
 - Wrenninge, M., Kulla, C. & Lundqvist, V. (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518: the summed octaves in `marched_cloud`, which approximate light that scatters many times.
 
 ---

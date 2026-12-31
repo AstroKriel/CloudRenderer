@@ -46,7 +46,7 @@ def load_scene(
         extent_x_m, extent_y_m, extent_z_m = dataset["extents_m"].tolist()
         num_cells_x, num_cells_y, num_cells_z = dataset["cloud_water_kg_per_kg"].shape
         atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
-            theta_k=dataset["theta_k"],
+            potential_temperature_k=dataset["potential_temperature_k"],
             total_water_kg_per_kg=dataset["total_water_kg_per_kg"],
             surface_pressure_pa=float(dataset["surface_pressure_pa"]),
             domain=Domain(

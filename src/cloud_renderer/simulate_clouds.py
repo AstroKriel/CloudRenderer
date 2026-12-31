@@ -243,7 +243,7 @@ def _grow_forever(
         has_moving_landscape = False
     else:
         has_moving_landscape = simulation_settings.landscape_heating.rolling_domain is not None
-    flow_fields = prepare_air.generate_uneven_air(
+    flow_fields = prepare_air.generate_perturbed_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
@@ -279,7 +279,7 @@ def _grow_forever(
             forcing=forcing,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=weather.atmosphere,
         )

@@ -39,15 +39,15 @@ def compute_fall_speed(
     parallel=True,
     error_model="numpy",
 )
-def _compute_column_fall_rates(
-    liquid_theta_k: AirArray,
+def _compute_column_ice_falling_rates(
+    liquid_potential_temperature_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     density_profile: DensityProfile,
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
     num_cells_x, num_cells_y, num_cells_z = cloud_water_kg_per_kg.shape
-    theta_rates = numpy.empty_like(liquid_theta_k)
+    potential_temperature_rates = numpy.empty_like(liquid_potential_temperature_k)
     water_rates = numpy.empty_like(cloud_water_kg_per_kg)
     heating_per_ice_k = condense_water.HEATING_PER_WATER_K + condense_water.HEATING_PER_FROZEN_WATER_K
     for index_x in numba.prange(num_cells_x):
@@ -59,7 +59,8 @@ def _compute_column_fall_rates(
                 ## nothing falls through the ground; it is too warm for ice there anyway
                 if cloud_water > 0.0 and index_z > 0:
                     temperature_k = condense_water.compute_temperature(
-                        liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
+                        liquid_potential_temperature_k[index_x, index_y, index_z] *
+                        temperature_ratio[index_z],
                         cloud_water,
                     )
                     ice_density = density_profile.cells_kg_per_m3[
@@ -69,27 +70,29 @@ def _compute_column_fall_rates(
                               flux_below) / (density_profile.cells_kg_per_m3[index_z] * cell_width_z_m)
                 water_rates[index_x, index_y, index_z] = water_rate
                 ## ice arrives without warming the air, so if it all evaporated, the air would be colder than before
-                theta_rates[index_x, index_y, index_z] = -heating_per_ice_k * water_rate / exner[index_z]
+                potential_temperature_rates[
+                    index_x, index_y,
+                    index_z] = (-heating_per_ice_k * water_rate / temperature_ratio[index_z])
                 flux_above = flux_below
-    return theta_rates, water_rates
+    return potential_temperature_rates, water_rates
 
 
-def compute_falling_rates(
+def compute_ice_falling_rates(
     *,
-    liquid_theta_k: AirArray,
+    liquid_potential_temperature_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
     atmosphere: Atmosphere,
     density_profile: DensityProfile,
 ) -> tuple[AirArray, AirArray]:
     """
-    Compute how fast falling ice changes `liquid_theta_k` and the total water of each cell.
+    Compute how fast falling ice changes `liquid_potential_temperature_k` and the total water of each cell.
 
     Droplets are so small that they float along with the air. Ice crystals are larger, and leave streaks below a cloud, until they reach air that is dry enough to evaporate them.
     """
-    return _compute_column_fall_rates(
-        liquid_theta_k,
+    return _compute_column_ice_falling_rates(
+        liquid_potential_temperature_k,
         cloud_water_kg_per_kg,
-        atmosphere.exner.astype(liquid_theta_k.dtype),
+        atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
         density_profile,
         atmosphere.domain.cell_widths_m[2],
     )

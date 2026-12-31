@@ -33,26 +33,26 @@ class Bubble:
     - `center_height_m`, `radius_m`:
         In m, with the height measured from the ground.
 
-    - `extra_theta_k`, `extra_water_kg_per_kg`:
+    - `excess_potential_temperature_k`, `excess_water_kg_per_kg`:
         How much warmer and moister the centre is, in K and in kg per kg of air.
 
-    - `unevenness`:
+    - `perturbation_fraction`:
         The size of random changes from cell to cell, as a fraction of the extra warmth and moisture. Without any, the bubble stays perfectly regular as it rises, which no real cloud is.
     """
 
     center_height_m: float
     radius_m: float
-    extra_theta_k: float
-    extra_water_kg_per_kg: float
-    unevenness: float = 0.0
+    excess_potential_temperature_k: float
+    excess_water_kg_per_kg: float
+    perturbation_fraction: float = 0.0
 
     def __post_init__(
         self,
     ) -> None:
         for param_name in (
                 "center_height_m",
-                "extra_theta_k",
-                "extra_water_kg_per_kg",
+                "excess_potential_temperature_k",
+                "excess_water_kg_per_kg",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -65,8 +65,8 @@ class Bubble:
             allow_zero=False,
         )
         validate_types.ensure_finite_scalar(
-            param=self.unevenness,
-            param_name="unevenness",
+            param=self.perturbation_fraction,
+            param_name="perturbation_fraction",
             require_positive=True,
             allow_zero=True,
         )
@@ -96,17 +96,18 @@ def generate_bubble_in_still_air(
     )
     ## 1 at the centre, falling smoothly to 0 at the edge
     weights = numpy.cos(0.5 * numpy.pi * numpy.minimum(distances / bubble.radius_m, 1.0))**2
-    if bubble.unevenness > 0.0:
+    if bubble.perturbation_fraction > 0.0:
         random_generator = numpy.random.default_rng(seed)
-        weights *= 1.0 + bubble.unevenness * random_generator.normal(size=num_cells)
+        weights *= 1.0 + bubble.perturbation_fraction * random_generator.normal(size=num_cells)
     return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=numpy.zeros(num_cells),
             y_faces=numpy.zeros(num_cells),
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
-        liquid_theta_k=atmosphere.theta_k + bubble.extra_theta_k * weights,
-        total_water_kg_per_kg=atmosphere.total_water_kg_per_kg + bubble.extra_water_kg_per_kg * weights,
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k +
+        bubble.excess_potential_temperature_k * weights,
+        total_water_kg_per_kg=atmosphere.total_water_kg_per_kg + bubble.excess_water_kg_per_kg * weights,
         sim_time_s=0.0,
     )
 

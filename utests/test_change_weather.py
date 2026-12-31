@@ -46,11 +46,11 @@ CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.generate_weather(
 )
 
 
-def compute_humidities(
+def compute_relative_humidities(
     atmosphere: Atmosphere,
 ) -> numpy.ndarray:
     return atmosphere.total_water_kg_per_kg / condense_water.compute_saturation_profile(
-        temperatures_k=atmosphere.theta_k * atmosphere.exner,
+        temperatures_k=atmosphere.potential_temperature_k * atmosphere.temperature_ratio,
         pressures_pa=atmosphere.pressure_pa,
     )
 
@@ -68,7 +68,7 @@ def list_random_choices(
         sim_time_s=0.0,
         starts_now=False,
     )
-    flow_fields = prepare_air.generate_uneven_air(
+    flow_fields = prepare_air.generate_perturbed_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=changing_weather.weather.atmosphere,
     )
@@ -116,19 +116,20 @@ class TestBlendWeather(unittest.TestCase):
                 end_weather=CUMULUS_CONGESTUS_WEATHER,
                 end_fraction=end_fraction,
             )
-            for name in ("theta_k", "total_water_kg_per_kg", "pressure_pa", "densities_kg_per_m3"):
+            for name in ("potential_temperature_k", "total_water_kg_per_kg", "pressure_pa",
+                         "densities_kg_per_m3"):
                 numpy.testing.assert_allclose(
                     getattr(blended_weather.atmosphere, name),
                     getattr(weather.atmosphere, name),
                     rtol=1e-6,
                 )
 
-    def test_humidity_stays_between_the_two(
+    def test_relative_humidity_stays_between_the_two(
         self,
     ) -> None:
         """Mixing the water instead of the humidity fails this: the air high up becomes cloudy on the way."""
-        all_humidities = [
-            compute_humidities(_weather.atmosphere) for _weather in (
+        all_relative_humidities = [
+            compute_relative_humidities(_weather.atmosphere) for _weather in (
                 HUMILIS_WEATHER,
                 change_weather.blend_weather(
                     start_weather=HUMILIS_WEATHER,
@@ -138,16 +139,16 @@ class TestBlendWeather(unittest.TestCase):
                 CUMULUS_CONGESTUS_WEATHER,
             )
         ]
-        largest_humidities = numpy.maximum(all_humidities[0], all_humidities[2])
-        smallest_humidities = numpy.minimum(all_humidities[0], all_humidities[2])
-        self.assertTrue(numpy.all(all_humidities[1] < largest_humidities + 0.005))
-        self.assertTrue(numpy.all(all_humidities[1] > smallest_humidities - 0.005))
+        largest_relative_humidities = numpy.maximum(all_relative_humidities[0], all_relative_humidities[2])
+        smallest_relative_humidities = numpy.minimum(all_relative_humidities[0], all_relative_humidities[2])
+        self.assertTrue(numpy.all(all_relative_humidities[1] < largest_relative_humidities + 0.005))
+        self.assertTrue(numpy.all(all_relative_humidities[1] > smallest_relative_humidities - 0.005))
 
-    def test_high_layer_can_fade_in(
+    def test_cirrus_layer_can_fade_in(
         self,
     ) -> None:
         dry_weather = change_weather.generate_weather(
-            dataclasses.replace(condition_types.CUMULUS_HUMILIS, high_layer=None),
+            dataclasses.replace(condition_types.CUMULUS_HUMILIS, cirrus_layer=None),
             domain=DOMAIN,
         )
         blended_weather = change_weather.blend_weather(
@@ -173,25 +174,30 @@ class TestChangingWeather(unittest.TestCase):
             weather_pattern=WEATHER_PATTERN,
         )
         start_atmosphere = changing_weather.weather.atmosphere
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
-        start_unevenness_k = flow_fields.liquid_theta_k - start_atmosphere.theta_k
+        initial_perturbations_k = (
+            flow_fields.liquid_potential_temperature_k - start_atmosphere.potential_temperature_k
+        )
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
             self.assertEqual(changing_weather.is_changing, sim_time_s < 600.0)
         end_atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
-        numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, end_atmosphere.theta_k)
+        numpy.testing.assert_allclose(
+            changing_weather.weather.atmosphere.potential_temperature_k,
+            end_atmosphere.potential_temperature_k
+        )
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
-            flow_fields.liquid_theta_k - end_atmosphere.theta_k,
-            start_unevenness_k,
+            flow_fields.liquid_potential_temperature_k - end_atmosphere.potential_temperature_k,
+            initial_perturbations_k,
             atol=1e-3,
         )
-        self.assertEqual(flow_fields.liquid_theta_k.dtype, numpy.float32)
+        self.assertEqual(flow_fields.liquid_potential_temperature_k.dtype, numpy.float32)
         self.assertEqual(flow_fields.total_water_kg_per_kg.dtype, numpy.float32)
 
     def test_new_request_starts_from_where_the_weather_is(
@@ -202,16 +208,18 @@ class TestChangingWeather(unittest.TestCase):
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=300.0))
-        theta_k = changing_weather.weather.atmosphere.theta_k
+        potential_temperature_k = changing_weather.weather.atmosphere.potential_temperature_k
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=300.0)
         changing_weather.advance(flow_fields)
-        numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, theta_k)
+        numpy.testing.assert_allclose(
+            changing_weather.weather.atmosphere.potential_temperature_k, potential_temperature_k
+        )
 
     def test_same_seed_gives_same_weather(
         self,
@@ -233,7 +241,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_random_weather(sim_time_s=0.0)
         self.assertNotEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=0.0)
-        flow_fields = prepare_air.generate_uneven_air(
+        flow_fields = prepare_air.generate_perturbed_air(
             condition_types.CUMULUS_MEDIOCRIS,
             atmosphere=changing_weather.weather.atmosphere,
         )

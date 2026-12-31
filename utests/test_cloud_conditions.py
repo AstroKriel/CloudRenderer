@@ -56,7 +56,7 @@ def compute_cloud_top(
             end_time_s=float(end_time_s),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=flow_fields.liquid_theta_k,
+            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
@@ -86,7 +86,8 @@ class TestCloudConditions(unittest.TestCase):
                     domain=DOMAIN,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :],
+                    liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
+                                                                                      numpy.newaxis, :],
                     total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
                     atmosphere=atmosphere,
                 )
@@ -100,40 +101,40 @@ class TestCloudConditions(unittest.TestCase):
             compute_cloud_top(condition_types.CUMULUS_HUMILIS) + 500.0,
         )
 
-    def test_high_layer_makes_ice_without_help_from_the_ground(
+    def test_cirrus_layer_makes_ice_without_help_from_the_ground(
         self,
     ) -> None:
-        """At the start there is ice in the high layer and nothing below it, and without the layer nothing at all."""
+        """At the start there is ice in the cirrus layer and nothing below it, and without the layer nothing at all."""
         domain = Domain(
             extents_m=(6400.0, 6400.0, 12_800.0),
             num_cells=(32, 32, 64),
         )
-        high_layer = condition_types.HighLayer()
+        cirrus_layer = condition_types.CirrusLayer()
         for cloud_conditions, has_ice in [
             (condition_types.CUMULUS_MEDIOCRIS, True),
-            (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, high_layer=None), False),
+            (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, cirrus_layer=None), False),
         ]:
             atmosphere = prepare_air.generate_atmosphere(
                 cloud_conditions,
                 domain=domain,
             )
-            flow_fields = prepare_air.generate_uneven_air(
+            flow_fields = prepare_air.generate_perturbed_air(
                 cloud_conditions,
                 atmosphere=atmosphere,
             )
             is_cloudy = condense_water.compute_cloud_water(
-                liquid_theta_k=flow_fields.liquid_theta_k,
+                liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
                 total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
             ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
-            is_layer = (atmosphere.heights_m > high_layer.bottom_height_m -
-                        prepare_air.HIGH_EDGE_M) & (atmosphere.heights_m < high_layer.top_height_m)
+            is_layer = (atmosphere.heights_m > cirrus_layer.bottom_height_m -
+                        prepare_air.CIRRUS_EDGE_M) & (atmosphere.heights_m < cirrus_layer.top_height_m)
             self.assertFalse(bool(numpy.any(is_cloudy[:, :, ~is_layer])))
             self.assertEqual(bool(numpy.any(is_cloudy)), has_ice)
             ## it is patchy
             self.assertLess(float(numpy.mean(numpy.any(is_cloudy, axis=2))), 0.9)
 
-    def test_high_layer_leaves_the_wind_near_the_ground_alone(
+    def test_cirrus_layer_leaves_the_wind_near_the_ground_alone(
         self,
     ) -> None:
         atmosphere = prepare_air.generate_atmosphere(
@@ -147,11 +148,11 @@ class TestCloudConditions(unittest.TestCase):
         numpy.testing.assert_array_equal(forcing.average_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
         self.assertGreater(float(forcing.average_wind_m_per_s[-1]), 5.0)
 
-    def test_upside_down_high_layer_is_rejected(
+    def test_upside_down_cirrus_layer_is_rejected(
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
-            condition_types.HighLayer(
+            condition_types.CirrusLayer(
                 bottom_height_m=9000.0,
                 top_height_m=8000.0,
             )
@@ -180,7 +181,7 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(1, 1, 160),
             ),
         )
-        temperatures_k = atmosphere.theta_k * atmosphere.exner
+        temperatures_k = atmosphere.potential_temperature_k * atmosphere.temperature_ratio
         is_high = atmosphere.heights_m > condition_types.CUMULUS_MEDIOCRIS.tropopause_height_m
         self.assertGreater(float(temperatures_k[0]), 290.0)
         numpy.testing.assert_allclose(temperatures_k[is_high], temperatures_k[~is_high][-1], atol=0.5)
@@ -190,7 +191,8 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         cloud_conditions = dataclasses.replace(condition_types.CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
         self.assertEqual(
-            cloud_conditions.theta_gradient_k_per_m, condition_types.CUMULUS_CONGESTUS.theta_gradient_k_per_m
+            cloud_conditions.potential_temperature_gradient_k_per_m,
+            condition_types.CUMULUS_CONGESTUS.potential_temperature_gradient_k_per_m
         )
         atmosphere = prepare_air.generate_atmosphere(
             cloud_conditions,

@@ -21,7 +21,7 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import (
-    compute_phases,
+    compute_phase_functions,
     prepare_grids,
     sample_directions,
     shine_light,
@@ -82,7 +82,7 @@ class TracedCloudScene:
         return prepare_grids.generate_cloud_grids(self.cloud)
 
     @cached_property
-    def light_depths(
+    def light_optical_depths(
         self,
     ) -> FloatArray:
         return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
@@ -110,7 +110,7 @@ class TracedCloudScene:
                 size=ray_directions.shape[0],
             ),
             cloud_grids=self.cloud_grids,
-            light_depths=self.light_depths,
+            light_optical_depths=self.light_optical_depths,
             light_params=shine_light.create_light_params(self.lighting),
             asymmetry=self.asymmetry,
             max_extinction_per_m=float(numpy.max(self.cloud.extinctions_per_m)),
@@ -148,8 +148,8 @@ def _find_scattering(
         if is_outside:
             return point, False
         extinction = prepare_grids.interpolate_at_point(cloud_grids.extinctions_per_m, point, cloud_grids)
-        is_real_droplet = numpy.random.random() * max_extinction_per_m < extinction
-        if is_real_droplet:
+        is_real_collision = numpy.random.random() * max_extinction_per_m < extinction
+        if is_real_collision:
             return point, True
 
 
@@ -158,7 +158,7 @@ def _trace_path(
     point: Vector,
     direction: Vector,
     cloud_grids: CloudGrids,
-    light_depths: NDArray[numpy.float64],
+    light_optical_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
     max_extinction_per_m: float,
@@ -186,8 +186,10 @@ def _trace_path(
             direction[0] * light_params.light_x + direction[1] * light_params.light_y +
             direction[2] * light_params.light_z
         )
-        light_depth = prepare_grids.interpolate_at_point(light_depths, point, cloud_grids)
-        collected_light += numpy.exp(-light_depth) * compute_phases.compute_phase(cos_light_angle, asymmetry)
+        light_optical_depth = prepare_grids.interpolate_at_point(light_optical_depths, point, cloud_grids)
+        collected_light += numpy.exp(-light_optical_depth) * compute_phase_functions.compute_phase_function(
+            cos_light_angle, asymmetry
+        )
         direction = sample_directions.sample_scattered_direction(direction, asymmetry)
     light_row = shine_light.LIGHT_ROW
     return (
@@ -208,7 +210,7 @@ def _trace_rays(
     exit_distances_m: NDArray[numpy.float64],
     ray_seeds: NDArray[numpy.int64],
     cloud_grids: CloudGrids,
-    light_depths: NDArray[numpy.float64],
+    light_optical_depths: NDArray[numpy.float64],
     light_params: LightParams,
     asymmetry: float,
     max_extinction_per_m: float,
@@ -234,7 +236,7 @@ def _trace_rays(
                 vector_operators.add_scaled_vector(origin, direction, start_distance),
                 direction,
                 cloud_grids,
-                light_depths,
+                light_optical_depths,
                 light_params,
                 asymmetry,
                 max_extinction_per_m,
