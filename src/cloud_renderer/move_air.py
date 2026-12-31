@@ -28,7 +28,7 @@ from cloud_renderer import (
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
+from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
 
 ##
 ## === GLOBAL PARAMS
@@ -70,7 +70,7 @@ def _compute_velocity_rates(
     carrying_velocity_m_per_s: Velocity,
     buoyancy: AirArray,
     cell_widths_m: Vector,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> Velocity:
     """
     Compute how the flow carries its own momentum, and how buoyancy lifts it. The part of the flow that carries may leave out the wind of each layer.
@@ -83,7 +83,7 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_x(carrying_velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_x(carrying_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
     y_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.y_faces,
@@ -91,12 +91,12 @@ def _compute_velocity_rates(
         face_velocities_y=combine_grids.average_with_left_y(carrying_velocity_m_per_s.y_faces),
         face_velocities_z=combine_grids.average_with_left_y(carrying_velocity_m_per_s.z_faces),
         cell_widths_m=cell_widths_m,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
     ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
     ## air enters these cells as leaves them
-    cell_densities, face_densities = layer_densities
-    face_layer_densities = make_atmospheres.average_densities(face_densities)
+    cell_densities, face_densities = density_profile
+    face_centered_density_profile = make_atmospheres.average_densities(face_densities)
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
@@ -107,9 +107,9 @@ def _compute_velocity_rates(
         ) / face_densities,
         face_velocities_z=combine_grids.average_neighbouring_layers(
             face_densities * carrying_velocity_m_per_s.z_faces, has_still_edges=True
-        ) / face_layer_densities.faces_kg_per_m3,
+        ) / face_centered_density_profile.faces_kg_per_m3,
         cell_widths_m=cell_widths_m,
-        layer_densities=face_layer_densities,
+        density_profile=face_centered_density_profile,
     )
     _add_lift(z_rates, buoyancy=buoyancy)
     return Velocity(
@@ -128,7 +128,7 @@ def _take_euler_step(
     *,
     flow_fields: FlowFields,
     atmosphere: Atmosphere,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
 ) -> FlowFields:
@@ -158,7 +158,7 @@ def _take_euler_step(
             atmosphere=atmosphere,
         ),
         cell_widths_m=cell_widths_m,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
     scalar_rates = [
         carry_fields.compute_carrying_rates(
@@ -167,14 +167,14 @@ def _take_euler_step(
             face_velocities_y=carrying_velocity_m_per_s.y_faces,
             face_velocities_z=carrying_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
-            layer_densities=layer_densities,
+            density_profile=density_profile,
         ) for _values in (flow_fields.liquid_theta_k, flow_fields.total_water_kg_per_kg)
     ]
     falling_rates = drop_ice.compute_falling_rates(
         liquid_theta_k=flow_fields.liquid_theta_k,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
     return FlowFields(
         velocity_m_per_s=Velocity(
@@ -212,14 +212,14 @@ def _remove_divergence(
     *,
     flow_fields: FlowFields,
     cell_widths_m: Vector,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> FlowFields:
     return dataclasses.replace(
         flow_fields,
         velocity_m_per_s=remove_divergence.remove_divergence(
             flow_fields.velocity_m_per_s,
             cell_widths_m=cell_widths_m,
-            layer_densities=layer_densities,
+            density_profile=density_profile,
         ),
     )
 
@@ -264,7 +264,7 @@ def advance_air(
     Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star; see Masset (2000), A&AS 141, 165. The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    layer_densities = make_atmospheres.average_densities(
+    density_profile = make_atmospheres.average_densities(
         atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_theta_k.dtype),
     )
     layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
@@ -274,13 +274,13 @@ def advance_air(
             layer_winds_m_per_s=layer_winds_m_per_s,
             time_step_s=time_step_s,
             cell_width_x_m=cell_widths_m[0],
-            layer_densities=layer_densities,
+            density_profile=density_profile,
         ) for _flow_fields in (
             flow_fields,
             _take_euler_step(
                 flow_fields=flow_fields,
                 atmosphere=atmosphere,
-                layer_densities=layer_densities,
+                density_profile=density_profile,
                 layer_winds_m_per_s=layer_winds_m_per_s,
                 time_step_s=time_step_s,
             ),
@@ -290,10 +290,10 @@ def advance_air(
         flow_fields=_remove_divergence(
             flow_fields=shifted_first_step_flow_fields,
             cell_widths_m=cell_widths_m,
-            layer_densities=layer_densities,
+            density_profile=density_profile,
         ),
         atmosphere=atmosphere,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
         layer_winds_m_per_s=layer_winds_m_per_s,
         time_step_s=time_step_s,
     )
@@ -324,7 +324,7 @@ def advance_air(
             time_s=flow_fields.time_s + time_step_s,
         ),
         cell_widths_m=cell_widths_m,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
 
 

@@ -13,7 +13,7 @@ from numpy.typing import NDArray
 from cloud_renderer import combine_grids
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import LayerDensities
+from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === GLOBAL PARAMS
@@ -165,7 +165,7 @@ def shift_air(
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
     cell_width_x_m: float,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> FlowFields:
     """
     Let the wind of each layer carry the air for one step; the clock stays as it is.
@@ -175,11 +175,11 @@ def shift_air(
     cells_per_speed = time_step_s / cell_width_x_m
     layer_distances = cells_per_speed * layer_winds_m_per_s
     ## the faces between two layers move with the air of both, as in `move_air`
-    air_flows = (layer_densities.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
+    air_flows = (density_profile.cells_kg_per_m3 * layer_winds_m_per_s)[numpy.newaxis, numpy.newaxis, :]
     face_distances = cells_per_speed * combine_grids.average_neighbouring_layers(
         air_flows,
         has_still_edges=False,
-    )[0, 0] / layer_densities.faces_kg_per_m3
+    )[0, 0] / density_profile.faces_kg_per_m3
     return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=shift_layers(flow_fields.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),

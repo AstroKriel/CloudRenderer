@@ -96,15 +96,15 @@ class TestGravityWaves:
             numpy.pi * z_corners / box_width,
         ) * numpy.exp(-0.5 * z_corners / density_height_m)
         ## this is a flow of mass, so divide by the density to get the speed
-        layer_densities = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
+        density_profile = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
         x_faces = numpy.diff(
             stream_values,
             axis=1,
-        )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / layer_densities.cells_kg_per_m3
+        )[:-1, numpy.newaxis, :] / domain.cell_widths_m[2] / density_profile.cells_kg_per_m3
         z_faces = -numpy.diff(
             stream_values,
             axis=0,
-        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / layer_densities.faces_kg_per_m3
+        )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / density_profile.faces_kg_per_m3
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
         flow_fields = FlowFields(
@@ -127,10 +127,10 @@ class TestGravityWaves:
             )
             times.append(flow_fields.time_s)
             overlap = float(
-                numpy.sum(layer_densities.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
+                numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
             )
             wave_sizes.append(
-                overlap / speed_scale / float(numpy.sum(layer_densities.faces_kg_per_m3 * z_faces**2))
+                overlap / speed_scale / float(numpy.sum(density_profile.faces_kg_per_m3 * z_faces**2))
             )
         return times, wave_sizes
 

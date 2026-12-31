@@ -34,7 +34,7 @@ VAPOUR_LIGHTNESS: float = 0.608
 ##
 
 
-class LayerDensities(NamedTuple):
+class DensityProfile(NamedTuple):
     """
     How heavy still air is, in kg/m^3, from the ground up. Air gets thinner with height, so rising air has to spread out.
 
@@ -53,14 +53,14 @@ class LayerDensities(NamedTuple):
 
 def average_densities(
     densities_kg_per_m3: AirArray,
-) -> LayerDensities:
+) -> DensityProfile:
     """Find the densities between the layers; no air crosses the ground and the top, so those just repeat a layer."""
     padded_densities = numpy.pad(
         densities_kg_per_m3,
         1,
         mode="edge",
     )
-    return LayerDensities(
+    return DensityProfile(
         cells_kg_per_m3=densities_kg_per_m3,
         faces_kg_per_m3=numpy.asarray(
             0.5 * (padded_densities[1:] + padded_densities[:-1]),

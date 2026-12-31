@@ -19,7 +19,7 @@ from hlidskjalf.vector_operators import Vector
 ## local
 from cloud_renderer.air_types import Velocity
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import LayerDensities
+from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === PRESSURE
@@ -79,7 +79,7 @@ def _solve_columns(
     source_waves: NDArray[numpy.complexfloating[Any]],
     factors_x: NDArray[numpy.float64],
     factors_y: NDArray[numpy.float64],
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
     cell_width_z_m: float,
 ) -> NDArray[numpy.complexfloating[Any]]:
     """
@@ -90,8 +90,8 @@ def _solve_columns(
     num_waves_x, num_waves_y, num_cells_z = source_waves.shape
     solution_waves = numpy.empty_like(source_waves)
     ## 64-bit numbers here, because rounding errors would pile up along the column
-    cell_densities = layer_densities.cells_kg_per_m3.astype(numpy.float64)
-    links = layer_densities.faces_kg_per_m3.astype(numpy.float64) / cell_width_z_m**2
+    cell_densities = density_profile.cells_kg_per_m3.astype(numpy.float64)
+    links = density_profile.faces_kg_per_m3.astype(numpy.float64) / cell_width_z_m**2
     ## nothing pushes air through the ground or the top
     links[0] = 0.0
     links[-1] = 0.0
@@ -138,7 +138,7 @@ def _solve_poisson(
     *,
     source: AirArray,
     cell_widths_m: Vector,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> AirArray:
     """
     Find the pressure whose push makes the air lose `source`, up to a constant.
@@ -167,7 +167,7 @@ def _solve_poisson(
             num_cells=num_cells_y,
             cell_width_m=cell_widths_m[1],
         ),
-        layer_densities,
+        density_profile,
         cell_widths_m[2],
     )
     return numpy.asarray(
@@ -184,7 +184,7 @@ def remove_divergence(
     velocity_m_per_s: Velocity,
     *,
     cell_widths_m: Vector,
-    layer_densities: LayerDensities,
+    density_profile: DensityProfile,
 ) -> Velocity:
     """
     Push the air with whatever pressure makes as much of it leave each cell as enters.
@@ -194,10 +194,10 @@ def remove_divergence(
     potential = _solve_poisson(
         source=velocity_m_per_s.compute_divergence(
             cell_widths_m,
-            layer_densities=layer_densities,
+            density_profile=density_profile,
         ),
         cell_widths_m=cell_widths_m,
-        layer_densities=layer_densities,
+        density_profile=density_profile,
     )
     x_faces, y_faces, z_faces = _push_air(
         x_faces=velocity_m_per_s.x_faces,

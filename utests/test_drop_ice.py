@@ -44,7 +44,7 @@ def compute_rates(
         liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :].copy(),
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
-        layer_densities=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+        density_profile=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
     )
     return atmosphere, theta_rates[0, 0], water_rates[0, 0]
 

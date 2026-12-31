@@ -194,7 +194,7 @@ class TestWindyAir(unittest.TestCase):
             self.assertAlmostEqual(ratio, 1.0, places=12)
         divergence = final_flow_fields.velocity_m_per_s.compute_divergence(
             atmosphere.domain.cell_widths_m,
-            layer_densities=make_atmospheres.average_densities(densities_kg_per_m3),
+            density_profile=make_atmospheres.average_densities(densities_kg_per_m3),
         )
         numpy.testing.assert_allclose(divergence, 0.0, atol=1e-14)
 
