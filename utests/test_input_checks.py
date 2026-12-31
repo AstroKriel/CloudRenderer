@@ -42,7 +42,7 @@ GOOD_FORCING: dict[str, Any] = {
 }
 ## what to make, the other values it needs, the input to get wrong, and wrong values for it
 BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object, ...]], ...] = (
-    (CloudConditions, {}, "surface_theta_k", (0.0, -5.0, math.nan)),
+    (CloudConditions, {}, "surface_potential_temperature_k", (0.0, -5.0, math.nan)),
     (CloudConditions, {}, "surface_water_kg_per_kg", (-1e-3, 1.0)),
     (CloudConditions, {}, "theta_gradient_k_per_m", (0.0, math.inf)),
     (CloudConditions, {}, "humidity", (-0.1, 1.0)),

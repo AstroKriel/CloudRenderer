@@ -62,7 +62,7 @@ def estimate_cloud_top(
     )
     potential_temperature_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    layer_potential_temperature_k = cloud_conditions.surface_theta_k + LIFT_THETA_K
+    layer_potential_temperature_k = cloud_conditions.surface_potential_temperature_k + LIFT_THETA_K
     layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
     for index_z, mixing_fraction in enumerate(mixing_fractions):
         layer_potential_temperature_k += mixing_fraction * (

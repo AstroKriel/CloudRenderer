@@ -89,7 +89,7 @@ class CloudConditions:
 
     Fields
     ---
-    - `surface_theta_k`, `surface_water_kg_per_kg`:
+    - `surface_potential_temperature_k`, `surface_water_kg_per_kg`:
         Potential temperature in K and vapour in kg per kg of air, both the same throughout the mixed layer. Together they set the height of the cloud base.
 
     - `mixed_layer_depth_m`:
@@ -120,7 +120,7 @@ class CloudConditions:
         The warm air that sets off a single cloud.
     """
 
-    surface_theta_k: float = 299.0
+    surface_potential_temperature_k: float = 299.0
     surface_water_kg_per_kg: float = 15.5e-3
     mixed_layer_depth_m: float = 700.0
     theta_gradient_k_per_m: float = 4.5e-3
@@ -144,7 +144,7 @@ class CloudConditions:
         self,
     ) -> None:
         for param_name in (
-                "surface_theta_k",
+                "surface_potential_temperature_k",
                 "mixed_layer_depth_m",
                 "theta_gradient_k_per_m",
                 "tropopause_height_m",

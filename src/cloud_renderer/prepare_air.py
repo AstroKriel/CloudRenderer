@@ -55,7 +55,7 @@ def _compute_stratosphere_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     """Compute the potential temperature of air that is as cold as it is at the tropopause."""
-    mixed_potential_temperature_k = cloud_conditions.surface_theta_k
+    mixed_potential_temperature_k = cloud_conditions.surface_potential_temperature_k
     theta_gradient_k_per_m = cloud_conditions.theta_gradient_k_per_m
     base_potential_temperature_k = mixed_potential_temperature_k + theta_gradient_k_per_m * (
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
@@ -82,7 +82,7 @@ def _compute_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_layer_depth_m, 0.0)
-    potential_temperature_k = cloud_conditions.surface_theta_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
+    potential_temperature_k = cloud_conditions.surface_potential_temperature_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
     high_layer = cloud_conditions.high_layer
     if high_layer is not None:
         ## more stable air just above makes up for the layer itself, so that it leaves no trace further up
@@ -183,7 +183,7 @@ def generate_atmosphere(
     if is_cloudy:
         raise ValueError(
             "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_layer_depth_m`,"
-            " or raise `surface_theta_k`.",
+            " or raise `surface_potential_temperature_k`.",
         )
     return generate_atmospheres.compute_hydrostatic_atmosphere(
         potential_temperature_k=potential_temperature_k,
