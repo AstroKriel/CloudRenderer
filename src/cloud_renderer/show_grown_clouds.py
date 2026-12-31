@@ -138,7 +138,7 @@ def round_off_sides(
     )
 
 
-def make_cloud(
+def generate_cloud(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
@@ -182,7 +182,7 @@ def make_traced_scene(
     cloud_appearance: CloudAppearance,
 ) -> TracedCloudScene:
     return TracedCloudScene(
-        cloud=make_cloud(
+        cloud=generate_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,
@@ -198,9 +198,9 @@ def make_marched_scene(
     cloud_appearance: CloudAppearance,
     box: Box | None = None,
 ) -> MarchedCloudScene:
-    """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `make_cloud`."""
+    """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `generate_cloud`."""
     return MarchedCloudScene(
-        cloud=make_cloud(
+        cloud=generate_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,

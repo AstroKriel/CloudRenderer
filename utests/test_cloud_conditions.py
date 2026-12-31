@@ -262,7 +262,7 @@ class TestCloudConditions(unittest.TestCase):
             ),
         )
         cloud_appearance = show_grown_clouds.CloudAppearance()
-        cloud = show_grown_clouds.make_cloud(
+        cloud = show_grown_clouds.generate_cloud(
             numpy.full(atmosphere.domain.num_cells, 1e-4),
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,
@@ -283,7 +283,7 @@ class TestCloudConditions(unittest.TestCase):
         )
         cloud_water_kg_per_kg = numpy.full(atmosphere.domain.num_cells, 1e-3)
         clouds = [
-            show_grown_clouds.make_cloud(
+            show_grown_clouds.generate_cloud(
                 cloud_water_kg_per_kg,
                 atmosphere=atmosphere,
                 cloud_appearance=show_grown_clouds.CloudAppearance(droplet_radius_m=_radius),
