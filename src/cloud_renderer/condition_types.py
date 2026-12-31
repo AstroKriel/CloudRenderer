@@ -192,12 +192,12 @@ class CloudConditions:
 ##
 
 ## these differ in how stable the air is; the values are chosen to look typical, not taken from soundings
-CUMULUS_HUMILIS: CloudConditions = CloudConditions(
-    potential_temperature_gradient_k_per_m=6.5e-3
-)  # small, low puffs
-CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(
-    potential_temperature_gradient_k_per_m=4.5e-3
-)  # medium puffs
+CUMULUS_HUMILIS: CloudConditions = CloudConditions(  # small, low puffs
+    potential_temperature_gradient_k_per_m=6.5e-3,
+)
+CUMULUS_MEDIOCRIS: CloudConditions = CloudConditions(  # medium puffs
+    potential_temperature_gradient_k_per_m=4.5e-3,
+)
 ## these clouds pump up so much water that they need drier air around them, or they soon cover the whole sky
 CUMULUS_CONGESTUS: CloudConditions = CloudConditions(  # towers
     potential_temperature_gradient_k_per_m=3.0e-3,

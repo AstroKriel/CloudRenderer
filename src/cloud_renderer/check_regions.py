@@ -62,7 +62,9 @@ def estimate_cloud_top(
     )
     potential_temperature_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    layer_potential_temperature_k = cloud_conditions.surface_potential_temperature_k + EXCESS_POTENTIAL_TEMPERATURE_K
+    layer_potential_temperature_k = (
+        cloud_conditions.surface_potential_temperature_k + EXCESS_POTENTIAL_TEMPERATURE_K
+    )
     layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
     for index_z, entrained_fraction in enumerate(entrained_fractions):
         layer_potential_temperature_k += entrained_fraction * (

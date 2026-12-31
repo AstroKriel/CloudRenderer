@@ -79,7 +79,9 @@ class TestApplyForcing(unittest.TestCase):
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        potential_temperature_changes_k = heated_flow_fields.liquid_potential_temperature_k - flow_fields.liquid_potential_temperature_k
+        potential_temperature_changes_k = (
+            heated_flow_fields.liquid_potential_temperature_k - flow_fields.liquid_potential_temperature_k
+        )
         water_changes = heated_flow_fields.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
         added_heat = potential_temperature_changes_k[
             :,

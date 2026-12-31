@@ -70,7 +70,7 @@ def _compute_column_ice_falling_rates(
                 water_rates[index_x, index_y, index_z] = water_rate
                 ## ice arrives without warming the air, so if it all evaporated, the air would be colder than before
                 potential_temperature_rates[index_x, index_y,
-                                            index_z] = -heating_per_ice_k * water_rate / exner[index_z]
+                                            index_z] = (-heating_per_ice_k * water_rate / exner[index_z])
                 flux_above = flux_below
     return potential_temperature_rates, water_rates
 

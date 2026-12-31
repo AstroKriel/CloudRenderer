@@ -140,7 +140,10 @@ def _blend_atmospheres(
     """
     start_atmosphere, end_atmosphere = start_weather.atmosphere, end_weather.atmosphere
     start_fraction = 1.0 - end_fraction
-    potential_temperature_k = start_fraction * start_atmosphere.potential_temperature_k + end_fraction * end_atmosphere.potential_temperature_k
+    potential_temperature_k = (
+        start_fraction * start_atmosphere.potential_temperature_k +
+        end_fraction * end_atmosphere.potential_temperature_k
+    )
     ## the water changes the pressure by so little that this mix is close enough for the humidity
     mixed_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
         potential_temperature_k=potential_temperature_k,

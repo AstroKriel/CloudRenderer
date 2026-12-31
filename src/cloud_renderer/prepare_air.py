@@ -65,9 +65,11 @@ def _compute_stratosphere_potential_temperature(
     surface_exner = (cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA)**(
         generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     )
-    inverse_potential_temperature_integral = cloud_conditions.mixed_layer_depth_m / mixed_potential_temperature_k + math.log(
-        base_potential_temperature_k / mixed_potential_temperature_k,
-    ) / potential_temperature_gradient_k_per_m
+    inverse_potential_temperature_integral = (
+        cloud_conditions.mixed_layer_depth_m / mixed_potential_temperature_k +
+        math.log(base_potential_temperature_k / mixed_potential_temperature_k) /
+        potential_temperature_gradient_k_per_m
+    )
     base_temperature_k = base_potential_temperature_k * (
         surface_exner - weight_k_per_m * inverse_potential_temperature_integral
     )
@@ -82,7 +84,10 @@ def _compute_potential_temperature(
     heights_m: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_layer_depth_m, 0.0)
-    potential_temperature_k = cloud_conditions.surface_potential_temperature_k + cloud_conditions.potential_temperature_gradient_k_per_m * heights_above_mixed
+    potential_temperature_k = (
+        cloud_conditions.surface_potential_temperature_k +
+        cloud_conditions.potential_temperature_gradient_k_per_m * heights_above_mixed
+    )
     cirrus_layer = cloud_conditions.cirrus_layer
     if cirrus_layer is not None:
         ## more stable air just above makes up for the layer itself, so that it leaves no trace further up

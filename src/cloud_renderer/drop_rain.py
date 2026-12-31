@@ -113,10 +113,9 @@ def _compute_column_raining_rates(
                 rain_flux = max(rain_flux + raining_rate * layer_mass, 0.0)
                 water_rates[index_x, index_y, index_z] = -raining_rate
                 ## cloud that rains out leaves its heat behind, and rain that evaporates takes it from the air
-                potential_temperature_rates[
-                    index_x, index_y,
-                    index_z] = condense_water.compute_heating_per_water(temperature_k
-                                                                        ) * raining_rate / exner[index_z]
+                heating_per_water_k = condense_water.compute_heating_per_water(temperature_k)
+                potential_temperature_rates[index_x, index_y,
+                                            index_z] = (heating_per_water_k * raining_rate / exner[index_z])
     return potential_temperature_rates, water_rates
 
 

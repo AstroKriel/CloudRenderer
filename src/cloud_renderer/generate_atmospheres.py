@@ -158,8 +158,10 @@ def compute_hydrostatic_atmosphere(
     surface_exner = (surface_pressure_pa /
                      REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
     ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual potential temperature)
-    exner_drops = GRAVITY_M_PER_S2 * domain.cell_widths_m[
-        2] / HEAT_CAPACITY_J_PER_KG_K / virtual_potential_temperature_k
+    exner_drops = (
+        GRAVITY_M_PER_S2 * domain.cell_widths_m[2] / HEAT_CAPACITY_J_PER_KG_K /
+        virtual_potential_temperature_k
+    )
     exner = surface_exner - numpy.cumsum(exner_drops) + 0.5 * exner_drops
     pressure_pa = REFERENCE_PRESSURE_PA * exner**(HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K)
     return Atmosphere(
