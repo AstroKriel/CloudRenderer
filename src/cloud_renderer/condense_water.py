@@ -27,7 +27,7 @@ HEATING_PER_WATER_K: float = EVAPORATION_HEAT_J_PER_KG / generate_atmospheres.HE
 HEATING_PER_FROZEN_WATER_K: float = FREEZING_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 MELTING_TEMPERATURE_K: float = 273.15
 ## clouds are all ice once it is this much colder; droplets without any dust hold out until about -38 C
-MIXED_RANGE_K: float = 30.0
+MIXED_PHASE_RANGE_K: float = 30.0
 MAX_NEWTON_STEPS: int = 30
 NUM_WARMING_STEPS: int = 3
 MAX_TEMPERATURE_ERROR_K: float = 1e-6
@@ -46,7 +46,7 @@ def compute_ice_fraction(
 
     Droplets do not freeze at once below 0 C, since most need a speck of dust to start them. So the two are mixed over a range of temperatures, with more and more ice as it gets colder.
     """
-    return min(max((MELTING_TEMPERATURE_K - temperature_k) / MIXED_RANGE_K, 0.0), 1.0)
+    return min(max((MELTING_TEMPERATURE_K - temperature_k) / MIXED_PHASE_RANGE_K, 0.0), 1.0)
 
 
 @numba.njit(error_model="numpy")
