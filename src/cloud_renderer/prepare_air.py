@@ -139,7 +139,7 @@ def _compute_humidities(
         return humidities + high_weights * (cloud_conditions.high_layer.humidity - humidities)
 
 
-def make_atmosphere(
+def generate_atmosphere(
     cloud_conditions: CloudConditions,
     *,
     domain: Domain,

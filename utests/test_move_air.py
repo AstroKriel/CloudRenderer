@@ -62,7 +62,7 @@ def grow_small_bubble(
     num_cells_y: int,
 ) -> tuple[Atmosphere, FlowFields, FlowFields]:
     """Let a bubble rise for five minutes; return the air before and after."""
-    atmosphere = make_atmospheres.make_atmosphere(
+    atmosphere = make_atmospheres.generate_atmosphere(
         make_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(2000.0, 100.0 * num_cells_y, 2400.0),
@@ -129,7 +129,7 @@ class TestMoveAir(unittest.TestCase):
     def test_still_air_stays_still(
         self,
     ) -> None:
-        atmosphere = make_atmospheres.make_atmosphere(
+        atmosphere = make_atmospheres.generate_atmosphere(
             make_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 800.0, 2400.0),
@@ -156,7 +156,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         """Steps that are too long add energy to air that bobs up and down; with 20 s this doubles its speed."""
-        fair_atmosphere = make_atmospheres.make_atmosphere(
+        fair_atmosphere = make_atmospheres.generate_atmosphere(
             make_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 100.0, 1600.0),

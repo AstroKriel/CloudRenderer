@@ -36,8 +36,8 @@ DOMAIN: Domain = Domain(
 )
 
 
-def make_atmosphere() -> Atmosphere:
-    return prepare_air.make_atmosphere(
+def generate_atmosphere() -> Atmosphere:
+    return prepare_air.generate_atmosphere(
         condition_types.CUMULUS_MEDIOCRIS,
         domain=DOMAIN,
     )
@@ -62,7 +62,7 @@ class TestDriveAir(unittest.TestCase):
     def test_ground_adds_the_power_it_is_given(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
+        atmosphere = generate_atmosphere()
         flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
@@ -94,7 +94,7 @@ class TestDriveAir(unittest.TestCase):
     def test_pull_moves_layer_means_and_keeps_differences(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
+        atmosphere = generate_atmosphere()
         flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
@@ -120,7 +120,7 @@ class TestDriveAir(unittest.TestCase):
     def test_heated_ground_makes_clouds_without_a_bubble(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
+        atmosphere = generate_atmosphere()
         drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
@@ -154,7 +154,7 @@ class TestDriveAir(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "recovery_time_s"):
             prepare_air.make_drive(
                 dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
-                atmosphere=make_atmosphere(),
+                atmosphere=generate_atmosphere(),
             )
 
 

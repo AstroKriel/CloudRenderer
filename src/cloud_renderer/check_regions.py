@@ -48,7 +48,7 @@ def estimate_cloud_top(
     """
     lift_height_m = 1.5 * cloud_conditions.tropopause_height_m
     num_layers = math.ceil(lift_height_m / LIFT_STEP_M)
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=Domain(
             extents_m=(LIFT_STEP_M, LIFT_STEP_M, num_layers * LIFT_STEP_M),

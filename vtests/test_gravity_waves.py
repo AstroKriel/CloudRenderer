@@ -75,7 +75,7 @@ class TestGravityWaves:
             extents_m=(box_width, box_width / self.num_cells_x, box_width),
             num_cells=(self.num_cells_x, 1, num_cells_z),
         )
-        atmosphere = make_atmospheres.make_atmosphere(
+        atmosphere = make_atmospheres.generate_atmosphere(
             make_atmospheres.Sounding(
                 heights_m=(0.0, box_width),
                 theta_k=(300.0, 300.0 + self.theta_gradient_k_per_m * box_width),

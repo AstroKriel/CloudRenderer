@@ -38,7 +38,7 @@ def compute_rates(
     cloud_water_kg_per_kg: float,
 ) -> tuple[Atmosphere, AirArray, AirArray]:
     """Put a cloud in still air; return how rain changes the heat and the water of each layer."""
-    atmosphere = prepare_air.make_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
+    atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, CLOUD_LAYERS] = cloud_water_kg_per_kg
     theta_rates, water_rates = drop_rain.compute_raining_rates(

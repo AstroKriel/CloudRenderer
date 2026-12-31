@@ -123,7 +123,7 @@ def view_scene(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=simulation_settings.domain,
     )

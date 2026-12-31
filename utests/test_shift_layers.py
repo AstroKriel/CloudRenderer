@@ -33,7 +33,7 @@ def start_windy_bubble(
     wind_m_per_s: float,
 ) -> tuple[Atmosphere, FlowFields]:
     """Put a warm bubble in air that all moves along x at the same speed."""
-    atmosphere = make_atmospheres.make_atmosphere(
+    atmosphere = make_atmospheres.generate_atmosphere(
         make_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(20 * CELL_WIDTH_M, CELL_WIDTH_M, 2400.0),

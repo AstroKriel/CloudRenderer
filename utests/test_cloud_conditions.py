@@ -40,7 +40,7 @@ def compute_cloud_top(
     cloud_conditions: CloudConditions,
 ) -> float:
     """Grow a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=DOMAIN,
     )
@@ -81,7 +81,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         for name, cloud_conditions in condition_types.CLOUD_TYPES.items():
             with self.subTest(name=name):
-                atmosphere = prepare_air.make_atmosphere(
+                atmosphere = prepare_air.generate_atmosphere(
                     cloud_conditions,
                     domain=DOMAIN,
                 )
@@ -113,7 +113,7 @@ class TestCloudConditions(unittest.TestCase):
             (condition_types.CUMULUS_MEDIOCRIS, True),
             (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, high_layer=None), False),
         ]:
-            atmosphere = prepare_air.make_atmosphere(
+            atmosphere = prepare_air.generate_atmosphere(
                 cloud_conditions,
                 domain=domain,
             )
@@ -136,7 +136,7 @@ class TestCloudConditions(unittest.TestCase):
     def test_high_layer_leaves_the_wind_near_the_ground_alone(
         self,
     ) -> None:
-        atmosphere = prepare_air.make_atmosphere(
+        atmosphere = prepare_air.generate_atmosphere(
             condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
@@ -173,7 +173,7 @@ class TestCloudConditions(unittest.TestCase):
     def test_stratosphere_is_as_cold_as_the_tropopause(
         self,
     ) -> None:
-        atmosphere = prepare_air.make_atmosphere(
+        atmosphere = prepare_air.generate_atmosphere(
             condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(100.0, 100.0, 16_000.0),
@@ -192,7 +192,7 @@ class TestCloudConditions(unittest.TestCase):
         self.assertEqual(
             cloud_conditions.theta_gradient_k_per_m, condition_types.CUMULUS_CONGESTUS.theta_gradient_k_per_m
         )
-        atmosphere = prepare_air.make_atmosphere(
+        atmosphere = prepare_air.generate_atmosphere(
             cloud_conditions,
             domain=DOMAIN,
         )
@@ -208,7 +208,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         cloud_conditions = CloudConditions(surface_water_kg_per_kg=0.025)
         with self.assertRaisesRegex(ValueError, "already cloudy"):
-            prepare_air.make_atmosphere(
+            prepare_air.generate_atmosphere(
                 cloud_conditions,
                 domain=DOMAIN,
             )
@@ -217,7 +217,7 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "too tall for a mixed layer"):
-            prepare_air.make_atmosphere(
+            prepare_air.generate_atmosphere(
                 condition_types.CUMULUS_MEDIOCRIS,
                 domain=Domain(
                     extents_m=(6400.0, 6400.0, 4800.0),
@@ -254,7 +254,7 @@ class TestCloudConditions(unittest.TestCase):
     def test_ice_looks_thinner_than_droplets(
         self,
     ) -> None:
-        atmosphere = prepare_air.make_atmosphere(
+        atmosphere = prepare_air.generate_atmosphere(
             condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),
@@ -274,7 +274,7 @@ class TestCloudConditions(unittest.TestCase):
     def test_smaller_droplets_make_thicker_cloud(
         self,
     ) -> None:
-        atmosphere = prepare_air.make_atmosphere(
+        atmosphere = prepare_air.generate_atmosphere(
             condition_types.CUMULUS_MEDIOCRIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 3600.0),

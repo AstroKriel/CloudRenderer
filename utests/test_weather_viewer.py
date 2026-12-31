@@ -54,7 +54,7 @@ def make_frame(
     return CloudFrame(
         sim_time_s=0.0,
         cloud_water_kg_per_kg=numpy.zeros((1, 1, 32)),
-        atmosphere=prepare_air.make_atmosphere(
+        atmosphere=prepare_air.generate_atmosphere(
             condition_types.CUMULUS_HUMILIS,
             domain=Domain(
                 extents_m=(400.0, 400.0, 12_800.0),

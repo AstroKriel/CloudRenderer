@@ -86,7 +86,7 @@ class TestCondenseWater(unittest.TestCase):
         ## rising air cools by gravity / heat capacity, which is about 1 K every 100 m
         cooling_rate = make_atmospheres.GRAVITY_M_PER_S2 / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
         expected_height = (temperature_k - cloud_temperature) / cooling_rate
-        atmosphere = make_atmospheres.make_atmosphere(
+        atmosphere = make_atmospheres.generate_atmosphere(
             make_atmospheres.Sounding(
                 heights_m=(0.0, 3000.0),
                 theta_k=(temperature_k, temperature_k),

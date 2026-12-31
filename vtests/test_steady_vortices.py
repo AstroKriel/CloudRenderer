@@ -84,7 +84,7 @@ class TestSteadyVortices:
         self,
         num_cells: int,
     ) -> float:
-        atmosphere = make_atmospheres.make_atmosphere(
+        atmosphere = make_atmospheres.generate_atmosphere(
             NEUTRAL,
             domain=Domain(
                 extents_m=(self.box_width, self.box_width / num_cells, self.box_width),
