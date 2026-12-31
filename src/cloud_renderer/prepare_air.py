@@ -196,7 +196,7 @@ def generate_atmosphere(
 ##
 
 
-def _compute_mean_wind(
+def _compute_average_wind(
     *,
     cloud_conditions: CloudConditions,
     heights_m: FloatArray,
@@ -223,7 +223,7 @@ def create_forcing(
         ground_heating_w_per_m2=cloud_conditions.ground_heating_w_per_m2,
         ground_evaporation_w_per_m2=cloud_conditions.ground_evaporation_w_per_m2,
         relaxation_time_s=cloud_conditions.relaxation_time_s,
-        average_wind_m_per_s=_compute_mean_wind(
+        average_wind_m_per_s=_compute_average_wind(
             cloud_conditions=cloud_conditions,
             heights_m=atmosphere.heights_m,
         ),
@@ -247,7 +247,7 @@ def generate_bubble_in_wind(
         atmosphere=atmosphere,
         seed=seed,
     )
-    wind_m_per_s = _compute_mean_wind(
+    wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )
@@ -319,7 +319,7 @@ def generate_uneven_air(
         total_water_kg_per_kg *= numpy.maximum(
             1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
         )
-    wind_m_per_s = _compute_mean_wind(
+    wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,
         heights_m=atmosphere.heights_m,
     )
