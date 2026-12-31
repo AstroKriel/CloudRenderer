@@ -44,7 +44,7 @@ def compute_cloud_top(
         cloud_conditions,
         domain=DOMAIN,
     )
-    flow_fields = prepare_air.start_air(
+    flow_fields = prepare_air.make_bubble_in_wind(
         cloud_conditions,
         atmosphere=atmosphere,
     )
@@ -194,7 +194,7 @@ class TestCloudConditions(unittest.TestCase):
             cloud_conditions,
             domain=DOMAIN,
         )
-        flow_fields = prepare_air.start_air(
+        flow_fields = prepare_air.make_bubble_in_wind(
             cloud_conditions,
             atmosphere=atmosphere,
         )
