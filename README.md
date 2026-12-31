@@ -92,11 +92,11 @@ uv run cloud_renderer view-scene --cloud-type medium_puffs --changing-weather
 
 This starts with medium puffs, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, medium puffs, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
 
-`WeatherChanges` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
+`WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 
 ```python
 SimulationSettings(
-    weather_changes=WeatherChanges(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
+    weather_pattern=WeatherPattern(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
 )
 ```
 

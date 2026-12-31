@@ -21,7 +21,7 @@ from cloud_renderer import (
 from cloud_renderer.change_weather import (
     ChangingWeather,
     Weather,
-    WeatherChanges,
+    WeatherPattern,
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
@@ -35,7 +35,7 @@ DOMAIN: Domain = Domain(
     extents_m=(800.0, 800.0, 12_800.0),
     num_cells=(8, 8, 64),
 )
-WEATHER_CHANGES: WeatherChanges = WeatherChanges(
+WEATHER_PATTERN: WeatherPattern = WeatherPattern(
     change_time_s=600.0,
     steady_time_s=1200.0,
     seed=3,
@@ -54,13 +54,13 @@ def compute_humidities(
 
 
 def list_random_choices(
-    weather_changes: WeatherChanges,
+    weather_pattern: WeatherPattern,
 ) -> list[CloudConditions]:
     """Follow the weather for a while, one minute at a time, and note each new choice; the air itself stands still."""
     changing_weather = ChangingWeather(
         condition_types.MEDIUM_PUFFS,
         domain=DOMAIN,
-        weather_changes=weather_changes,
+        weather_pattern=weather_pattern,
     )
     changing_weather.request_random_weather(
         sim_time_s=0.0,
@@ -83,7 +83,7 @@ def list_random_choices(
 ##
 
 
-class TestWeatherChanges(unittest.TestCase):
+class TestWeatherPattern(unittest.TestCase):
 
     def test_one_option_is_rejected(
         self,
@@ -92,13 +92,13 @@ class TestWeatherChanges(unittest.TestCase):
                 ValueError,
                 "`condition_options` must hold at least two different conditions; got 1",
         ):
-            WeatherChanges(condition_options=(condition_types.MEDIUM_PUFFS, condition_types.MEDIUM_PUFFS))
+            WeatherPattern(condition_options=(condition_types.MEDIUM_PUFFS, condition_types.MEDIUM_PUFFS))
 
     def test_change_without_duration_is_rejected(
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`change_time_s`"):
-            WeatherChanges(change_time_s=0.0)
+            WeatherPattern(change_time_s=0.0)
 
 
 class TestBlendWeather(unittest.TestCase):
@@ -166,7 +166,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             condition_types.SMALL_PUFFS,
             domain=DOMAIN,
-            weather_changes=WEATHER_CHANGES,
+            weather_pattern=WEATHER_PATTERN,
         )
         start_atmosphere = changing_weather.weather.atmosphere
         flow_fields = prepare_air.make_uneven_air(
@@ -196,7 +196,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             condition_types.SMALL_PUFFS,
             domain=DOMAIN,
-            weather_changes=WEATHER_CHANGES,
+            weather_pattern=WEATHER_PATTERN,
         )
         flow_fields = prepare_air.make_uneven_air(
             condition_types.SMALL_PUFFS,
@@ -212,11 +212,11 @@ class TestChangingWeather(unittest.TestCase):
     def test_same_seed_gives_same_weather(
         self,
     ) -> None:
-        choices = list_random_choices(WEATHER_CHANGES)
+        choices = list_random_choices(WEATHER_PATTERN)
         ## a change every 30 minutes, after 20 minutes at the start
         self.assertEqual(len(choices), 6)
-        self.assertEqual(choices, list_random_choices(WEATHER_CHANGES))
-        self.assertNotEqual(choices, list_random_choices(dataclasses.replace(WEATHER_CHANGES, seed=4)))
+        self.assertEqual(choices, list_random_choices(WEATHER_PATTERN))
+        self.assertNotEqual(choices, list_random_choices(dataclasses.replace(WEATHER_PATTERN, seed=4)))
 
     def test_request_stops_random_changes(
         self,
@@ -224,7 +224,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather = ChangingWeather(
             condition_types.MEDIUM_PUFFS,
             domain=DOMAIN,
-            weather_changes=WEATHER_CHANGES,
+            weather_pattern=WEATHER_PATTERN,
         )
         changing_weather.request_random_weather(sim_time_s=0.0)
         self.assertNotEqual(changing_weather.cloud_conditions, condition_types.MEDIUM_PUFFS)

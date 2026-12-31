@@ -34,7 +34,7 @@ from cloud_renderer import (
 from cloud_renderer.change_weather import (
     ChangingWeather,
     Weather,
-    WeatherChanges,
+    WeatherPattern,
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
@@ -76,7 +76,7 @@ class SimulationSettings:
     - `land_heating`:
         The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
 
-    - `weather_changes`:
+    - `weather_pattern`:
         How quickly the weather changes, once it is asked to.
     """
 
@@ -88,7 +88,7 @@ class SimulationSettings:
     real_time_multiple: float = 60.0
     playback_multiple: float = 1.0
     land_heating: LandHeating | None = None
-    weather_changes: WeatherChanges = WeatherChanges()
+    weather_pattern: WeatherPattern = WeatherPattern()
 
     def __post_init__(
         self,
@@ -193,7 +193,7 @@ def _make_changing_weather(
     changing_weather = ChangingWeather(
         cloud_conditions,
         domain=simulation_settings.domain,
-        weather_changes=simulation_settings.weather_changes,
+        weather_pattern=simulation_settings.weather_pattern,
     )
     if has_random_weather:
         changing_weather.request_random_weather(

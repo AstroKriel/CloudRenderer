@@ -112,7 +112,7 @@ def view_scene(
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (cloud_conditions, *simulation_settings.weather_changes.condition_options)
+        expected_conditions = (cloud_conditions, *simulation_settings.weather_pattern.condition_options)
     else:
         expected_conditions = (cloud_conditions, )
     for distortion in check_regions.describe_all_distortions(

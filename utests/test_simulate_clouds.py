@@ -15,7 +15,7 @@ import numpy
 
 ## local
 from cloud_renderer import condition_types, prepare_air, show_grown_clouds
-from cloud_renderer.change_weather import WeatherChanges
+from cloud_renderer.change_weather import WeatherPattern
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.simulate_clouds import (
     CloudSimulation,
@@ -86,7 +86,7 @@ class TestCloudSimulation(unittest.TestCase):
             ),
             frame_time_s=60.0,
             real_time_multiple=1e6,
-            weather_changes=WeatherChanges(change_time_s=120.0),
+            weather_pattern=WeatherPattern(change_time_s=120.0),
         )
         with CloudSimulation(
                 condition_types.MEDIUM_PUFFS,
