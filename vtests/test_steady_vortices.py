@@ -50,7 +50,7 @@ class TestSteadyVortices:
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
-    def _make_flow_fields(
+    def _generate_flow_fields(
         self,
         atmosphere: Atmosphere,
     ) -> FlowFields:
@@ -96,7 +96,7 @@ class TestSteadyVortices:
             atmosphere,
             densities_kg_per_m3=numpy.ones(num_cells),
         )
-        initial_flow_fields = self._make_flow_fields(atmosphere)
+        initial_flow_fields = self._generate_flow_fields(atmosphere)
         final_flow_fields = move_air.advance_until(
             initial_flow_fields,
             atmosphere=atmosphere,
