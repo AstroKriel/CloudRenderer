@@ -211,8 +211,10 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
         self,
     ) -> None:
         heights_m = [
-            generate_landscapes.generate_landscape_surface(Landscape(seed=_seed),
-                                                           box=BOX).signed_distance_params[0]
+            generate_landscapes.generate_landscape_surface(
+                Landscape(seed=_seed),
+                box=BOX,
+            ).signed_distance_params[0]
             for _seed in (1, 1, 2)
         ]
         numpy.testing.assert_array_equal(heights_m[0], heights_m[1])
