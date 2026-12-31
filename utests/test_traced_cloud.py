@@ -103,12 +103,7 @@ class TestTracedCloudScene(unittest.TestCase):
         same_colors = trace_one_ray(TracedCloudScene(cloud=CLOUD), num_paths=50)
         next_colors = trace_one_ray(scene, num_paths=50)
         numpy.testing.assert_array_equal(first_colors, same_colors)
-        self.assertFalse(
-            numpy.array_equal(
-                first_colors,
-                next_colors,
-            ),
-        )
+        self.assertFalse(numpy.array_equal(first_colors, next_colors))
 
 
 ##

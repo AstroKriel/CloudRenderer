@@ -40,14 +40,8 @@ def compute_cloud_top(
     cloud_conditions: CloudConditions,
 ) -> float:
     """Grow a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
-    atmosphere = prepare_air.generate_atmosphere(
-        cloud_conditions,
-        domain=DOMAIN,
-    )
-    flow_fields = prepare_air.generate_bubble_in_wind(
-        cloud_conditions,
-        atmosphere=atmosphere,
-    )
+    atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
+    flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
     cloud_top = 0.0
     for end_time_s in numpy.arange(100.0, 1201.0, 100.0):
         flow_fields = move_air.advance_until(
@@ -82,10 +76,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         for name, cloud_conditions in condition_types.CLOUD_TYPES.items():
             with self.subTest(name=name):
-                atmosphere = prepare_air.generate_atmosphere(
-                    cloud_conditions,
-                    domain=DOMAIN,
-                )
+                atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
                     liquid_potential_temperature_k=atmosphere.potential_temperature_k[
                         numpy.newaxis,
@@ -118,14 +109,8 @@ class TestCloudConditions(unittest.TestCase):
             (condition_types.CUMULUS_MEDIOCRIS, True),
             (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, cirrus_layer=None), False),
         ]:
-            atmosphere = prepare_air.generate_atmosphere(
-                cloud_conditions,
-                domain=domain,
-            )
-            flow_fields = prepare_air.generate_perturbed_air(
-                cloud_conditions,
-                atmosphere=atmosphere,
-            )
+            atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=domain)
+            flow_fields = prepare_air.generate_perturbed_air(cloud_conditions, atmosphere=atmosphere)
             is_cloudy = condense_water.compute_cloud_water(
                 liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
                 total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
@@ -199,14 +184,8 @@ class TestCloudConditions(unittest.TestCase):
             cloud_conditions.potential_temperature_gradient_k_per_m,
             condition_types.CUMULUS_CONGESTUS.potential_temperature_gradient_k_per_m,
         )
-        atmosphere = prepare_air.generate_atmosphere(
-            cloud_conditions,
-            domain=DOMAIN,
-        )
-        flow_fields = prepare_air.generate_bubble_in_wind(
-            cloud_conditions,
-            atmosphere=atmosphere,
-        )
+        atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
+        flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
         wind_differences = numpy.diff(flow_fields.velocity_m_per_s.x_faces, axis=2)
         numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
 
@@ -215,10 +194,7 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         cloud_conditions = CloudConditions(surface_water_kg_per_kg=0.025)
         with self.assertRaisesRegex(ValueError, "already cloudy"):
-            prepare_air.generate_atmosphere(
-                cloud_conditions,
-                domain=DOMAIN,
-            )
+            prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
 
     def test_cells_too_tall_for_the_mixed_layer_are_rejected(
         self,

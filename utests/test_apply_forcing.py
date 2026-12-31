@@ -37,19 +37,13 @@ DOMAIN: Domain = Domain(
 
 
 def generate_atmosphere() -> Atmosphere:
-    return prepare_air.generate_atmosphere(
-        condition_types.CUMULUS_MEDIOCRIS,
-        domain=DOMAIN,
-    )
+    return prepare_air.generate_atmosphere(condition_types.CUMULUS_MEDIOCRIS, domain=DOMAIN)
 
 
 def generate_perturbed_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return prepare_air.generate_perturbed_air(
-        condition_types.CUMULUS_MEDIOCRIS,
-        atmosphere=atmosphere,
-    )
+    return prepare_air.generate_perturbed_air(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
 
 
 ##

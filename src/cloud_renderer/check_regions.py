@@ -145,10 +145,8 @@ def describe_all_distortions(
 ) -> list[str]:
     """Do the same for weather that changes between several conditions, without repeating a sentence."""
     distortions = [
-        _distortion for _cloud_conditions in all_conditions for _distortion in describe_distortions(
-            _cloud_conditions,
-            domain=domain,
-        )
+        _distortion for _cloud_conditions in all_conditions
+        for _distortion in describe_distortions(_cloud_conditions, domain=domain)
     ]
     return list(dict.fromkeys(distortions))
 

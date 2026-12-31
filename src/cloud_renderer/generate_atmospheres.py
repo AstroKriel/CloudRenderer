@@ -55,11 +55,7 @@ def compute_density_profile(
     densities_kg_per_m3: AirArray,
 ) -> DensityProfile:
     """Find the densities between the layers; no air crosses the ground and the top, so those just repeat a layer."""
-    padded_densities = numpy.pad(
-        densities_kg_per_m3,
-        1,
-        mode="edge",
-    )
+    padded_densities = numpy.pad(densities_kg_per_m3, 1, mode="edge")
     return DensityProfile(
         cells_kg_per_m3=densities_kg_per_m3,
         faces_kg_per_m3=numpy.asarray(

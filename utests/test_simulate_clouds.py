@@ -137,10 +137,7 @@ class TestCloudSimulation(unittest.TestCase):
             condition_types.CUMULUS_MEDIOCRIS,
             surface_water_kg_per_kg=0.03,
         )
-        with CloudSimulation(
-            cloud_conditions,
-            simulation_settings=SimulationSettings(),
-        ) as cloud_simulation:
+        with CloudSimulation(cloud_conditions, simulation_settings=SimulationSettings()) as cloud_simulation:
             with self.assertRaisesRegex(
                 RuntimeError,
                 r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",

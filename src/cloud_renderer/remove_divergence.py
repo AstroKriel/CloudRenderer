@@ -193,10 +193,7 @@ def remove_divergence(
     Sound crosses a cloud in seconds, while the cloud grows over minutes. So let sound be infinitely fast: the pressure then adjusts at once, and the time step need not follow it.
     """
     potential = _solve_poisson(
-        source=velocity_m_per_s.compute_divergence(
-            cell_widths_m,
-            density_profile=density_profile,
-        ),
+        source=velocity_m_per_s.compute_divergence(cell_widths_m, density_profile=density_profile),
         cell_widths_m=cell_widths_m,
         density_profile=density_profile,
     )

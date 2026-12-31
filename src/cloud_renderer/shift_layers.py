@@ -39,11 +39,7 @@ def compute_layer_winds(
         axis=(0, 1),
         dtype=numpy.float64,
     )
-    return numpy.where(
-        numpy.abs(average_winds_m_per_s) < MIN_LAYER_WIND_M_PER_S,
-        0.0,
-        average_winds_m_per_s,
-    )
+    return numpy.where(numpy.abs(average_winds_m_per_s) < MIN_LAYER_WIND_M_PER_S, 0.0, average_winds_m_per_s)
 
 
 def subtract_layer_winds(

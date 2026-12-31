@@ -140,10 +140,7 @@ def main() -> None:
         file_path=file_path,
         num_seconds=PLAYBACK_FRAME_TIME_S * NUM_FRAMES,
     )
-    manage_log.log_outcome(
-        f"saved {file_path}",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome(f"saved {file_path}", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ##

@@ -84,11 +84,7 @@ def _count_cells(
     cell_width_m: float,
 ) -> int:
     num_cells = max(round(extent_m / cell_width_m), 1)
-    is_whole_number = math.isclose(
-        num_cells * cell_width_m,
-        extent_m,
-        rel_tol=1e-6,
-    )
+    is_whole_number = math.isclose(num_cells * cell_width_m, extent_m, rel_tol=1e-6)
     if not is_whole_number:
         lower_extent_m = max(math.floor(extent_m / cell_width_m), 1) * cell_width_m
         raise ValueError(

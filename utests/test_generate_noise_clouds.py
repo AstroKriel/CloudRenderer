@@ -61,12 +61,7 @@ class TestNoiseClouds(unittest.TestCase):
             seed=4,
         )
         numpy.testing.assert_array_equal(cloud.extinctions_per_m, same_cloud.extinctions_per_m)
-        self.assertFalse(
-            numpy.array_equal(
-                cloud.extinctions_per_m,
-                other_cloud.extinctions_per_m,
-            ),
-        )
+        self.assertFalse(numpy.array_equal(cloud.extinctions_per_m, other_cloud.extinctions_per_m))
 
     def test_jumps_never_cross_cloud(
         self,

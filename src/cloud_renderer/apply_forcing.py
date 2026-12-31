@@ -87,10 +87,7 @@ def _relax_layer_averages(
         axis=(0, 1),
         dtype=numpy.float64,
     )
-    shifts = numpy.asarray(
-        fraction * (target_averages - layer_averages),
-        dtype=values.dtype,
-    )
+    shifts = numpy.asarray(fraction * (target_averages - layer_averages), dtype=values.dtype)
     return values + shifts
 
 
