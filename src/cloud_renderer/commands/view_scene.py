@@ -53,7 +53,7 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_simulation_settings(
+def create_simulation_settings(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
@@ -102,7 +102,7 @@ def view_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
-    simulation_settings = make_simulation_settings(
+    simulation_settings = create_simulation_settings(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
         playback_multiple=playback_multiple,

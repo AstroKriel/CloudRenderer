@@ -94,7 +94,7 @@ def create_rolling_domain(
     )
 
 
-def make_simulation_settings(
+def create_simulation_settings(
     rolling_domain: RollingDomain,
     *,
     playback_multiple: float | None,
@@ -155,7 +155,7 @@ def view_rolling_scene(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
-    simulation_settings = make_simulation_settings(
+    simulation_settings = create_simulation_settings(
         rolling_domain,
         playback_multiple=playback_multiple,
     )

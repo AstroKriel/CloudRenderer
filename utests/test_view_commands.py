@@ -20,7 +20,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
     def test_scene_without_changes_keeps_the_settings(
         self,
     ) -> None:
-        simulation_settings = view_scene.make_simulation_settings(
+        simulation_settings = view_scene.create_simulation_settings(
             region_width_m=None,
             cell_width_m=None,
             playback_multiple=None,
@@ -30,7 +30,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
     def test_scene_takes_every_change(
         self,
     ) -> None:
-        simulation_settings = view_scene.make_simulation_settings(
+        simulation_settings = view_scene.create_simulation_settings(
             region_width_m=3200.0,
             cell_width_m=200.0,
             playback_multiple=4.0,
@@ -47,7 +47,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
         )
         self.assertEqual(rolling_domain, view_rolling_scene.ROLLING_DOMAIN)
         self.assertEqual(
-            view_rolling_scene.make_simulation_settings(rolling_domain, playback_multiple=None),
+            view_rolling_scene.create_simulation_settings(rolling_domain, playback_multiple=None),
             view_rolling_scene.SIMULATION_SETTINGS
         )
         self.assertEqual(
@@ -63,7 +63,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
             region_width_m=4800.0,
             cell_width_m=150.0,
         )
-        simulation_settings = view_rolling_scene.make_simulation_settings(
+        simulation_settings = view_rolling_scene.create_simulation_settings(
             rolling_domain, playback_multiple=2.0
         )
         self.assertEqual(rolling_domain.ghost_length_m, 3300.0)
