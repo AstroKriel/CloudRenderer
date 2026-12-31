@@ -120,7 +120,7 @@ _SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
 )
 
 
-def _make_region_width_arg(
+def _create_region_width_arg(
     *,
     domain: Domain,
     description: str,
@@ -175,7 +175,7 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     args=[
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
-                        _make_region_width_arg(
+                        _create_region_width_arg(
                             domain=view_scene.SIMULATION_SETTINGS.domain,
                             description="how wide the region is, in m, along both sides",
                         ),
@@ -192,7 +192,7 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     args=[
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
-                        _make_region_width_arg(
+                        _create_region_width_arg(
                             domain=view_rolling_scene.ROLLING_DOMAIN.view_domain,
                             description="how long the region in view is, in m; it is half as wide as that",
                         ),
