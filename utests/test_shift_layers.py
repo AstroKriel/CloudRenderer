@@ -13,7 +13,7 @@ import numpy
 
 ## local
 from cloud_renderer import make_atmospheres, move_air, shift_layers, start_bubbles
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -31,7 +31,7 @@ CELL_WIDTH_M: float = 100.0
 
 def start_windy_bubble(
     wind_m_per_s: float,
-) -> tuple[Atmosphere, AirState]:
+) -> tuple[Atmosphere, FlowFields]:
     """Put a warm bubble in air that all moves along x at the same speed."""
     atmosphere = make_atmospheres.make_atmosphere(
         make_atmospheres.FAIR_WEATHER,
@@ -40,7 +40,7 @@ def start_windy_bubble(
             num_cells=(20, 1, 24),
         ),
     )
-    air_state = start_bubbles.start_bubble(
+    flow_fields = start_bubbles.start_bubble(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
@@ -50,11 +50,11 @@ def start_windy_bubble(
         atmosphere=atmosphere,
     )
     return atmosphere, dataclasses.replace(
-        air_state,
+        flow_fields,
         velocity_m_per_s=Velocity(
-            x_faces=air_state.velocity_m_per_s.x_faces + wind_m_per_s,
-            y_faces=air_state.velocity_m_per_s.y_faces,
-            z_faces=air_state.velocity_m_per_s.z_faces,
+            x_faces=flow_fields.velocity_m_per_s.x_faces + wind_m_per_s,
+            y_faces=flow_fields.velocity_m_per_s.y_faces,
+            z_faces=flow_fields.velocity_m_per_s.z_faces,
         ),
     )
 
@@ -120,16 +120,16 @@ class TestWindyAir(unittest.TestCase):
         self,
     ) -> None:
         """At 20 m/s, air crosses 1 cell in a step of 5 s; the cloud grows as in still air, 60 cells further on."""
-        end_states: list[AirState] = []
+        end_states: list[FlowFields] = []
         for wind_m_per_s in [0.0, 20.0]:
-            atmosphere, air_state = start_windy_bubble(wind_m_per_s)
+            atmosphere, flow_fields = start_windy_bubble(wind_m_per_s)
             for _ in range(60):
-                air_state = move_air.advance_air(
-                    air_state,
+                flow_fields = move_air.advance_air(
+                    flow_fields,
                     atmosphere=atmosphere,
                     time_step_s=5.0,
                 )
-            end_states.append(air_state)
+            end_states.append(flow_fields)
         still_state, windy_state = end_states
         self.assertGreater(float(numpy.max(still_state.velocity_m_per_s.z_faces)), 1.0)
         numpy.testing.assert_allclose(
@@ -146,53 +146,53 @@ class TestWindyAir(unittest.TestCase):
     def test_even_wind_does_not_shorten_the_step(
         self,
     ) -> None:
-        atmosphere, air_state = start_windy_bubble(50.0)
+        atmosphere, flow_fields = start_windy_bubble(50.0)
         self.assertEqual(
-            move_air.compute_time_step(air_state, cell_widths_m=atmosphere.domain.cell_widths_m),
+            move_air.compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m),
             move_air.MAX_TIME_STEP_S,
         )
 
     def test_layers_that_move_apart_shorten_the_step(
         self,
     ) -> None:
-        atmosphere, air_state = start_windy_bubble(0.0)
-        x_faces = air_state.velocity_m_per_s.x_faces.copy()
+        atmosphere, flow_fields = start_windy_bubble(0.0)
+        x_faces = flow_fields.velocity_m_per_s.x_faces.copy()
         x_faces[:, :, 12:] += 16.0
-        air_state = dataclasses.replace(
-            air_state,
-            velocity_m_per_s=dataclasses.replace(air_state.velocity_m_per_s, x_faces=x_faces),
+        flow_fields = dataclasses.replace(
+            flow_fields,
+            velocity_m_per_s=dataclasses.replace(flow_fields.velocity_m_per_s, x_faces=x_faces),
         )
         self.assertAlmostEqual(
-            move_air.compute_time_step(air_state, cell_widths_m=atmosphere.domain.cell_widths_m),
+            move_air.compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m),
             move_air.COURANT_NUMBER * CELL_WIDTH_M / 16.0,
         )
 
     def test_sheared_air_keeps_its_water_and_heat_and_piles_up_nowhere(
         self,
     ) -> None:
-        atmosphere, air_state = start_windy_bubble(0.0)
-        start_air_state = dataclasses.replace(
-            air_state,
+        atmosphere, flow_fields = start_windy_bubble(0.0)
+        initial_flow_fields = dataclasses.replace(
+            flow_fields,
             velocity_m_per_s=dataclasses.replace(
-                air_state.velocity_m_per_s,
-                x_faces=air_state.velocity_m_per_s.x_faces + 0.004 * atmosphere.heights_m,
+                flow_fields.velocity_m_per_s,
+                x_faces=flow_fields.velocity_m_per_s.x_faces + 0.004 * atmosphere.heights_m,
             ),
         )
-        end_air_state = move_air.advance_until(
-            start_air_state,
+        final_flow_fields = move_air.advance_until(
+            initial_flow_fields,
             atmosphere=atmosphere,
             end_time_s=300.0,
         )
         densities_kg_per_m3 = atmosphere.densities_kg_per_m3
         for start_values, end_values in [
-            (start_air_state.total_water_kg_per_kg, end_air_state.total_water_kg_per_kg),
-            (start_air_state.liquid_theta_k, end_air_state.liquid_theta_k),
+            (initial_flow_fields.total_water_kg_per_kg, final_flow_fields.total_water_kg_per_kg),
+            (initial_flow_fields.liquid_theta_k, final_flow_fields.liquid_theta_k),
         ]:
             ratio = float(
                 numpy.sum(densities_kg_per_m3 * end_values) / numpy.sum(densities_kg_per_m3 * start_values)
             )
             self.assertAlmostEqual(ratio, 1.0, places=12)
-        divergence = end_air_state.velocity_m_per_s.compute_divergence(
+        divergence = final_flow_fields.velocity_m_per_s.compute_divergence(
             atmosphere.domain.cell_widths_m,
             layer_densities=make_atmospheres.average_densities(densities_kg_per_m3),
         )

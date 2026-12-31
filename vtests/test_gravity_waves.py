@@ -15,7 +15,7 @@ import numpy
 
 ## local
 from cloud_renderer import make_atmospheres, move_air
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -107,7 +107,7 @@ class TestGravityWaves:
         )[:, numpy.newaxis, :] / domain.cell_widths_m[0] / layer_densities.faces_kg_per_m3
         speed_scale = self.start_speed / float(numpy.max(numpy.abs(z_faces)))
         shape = domain.num_cells
-        air_state = AirState(
+        flow_fields = FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=speed_scale * x_faces,
                 y_faces=numpy.zeros(shape),
@@ -120,14 +120,14 @@ class TestGravityWaves:
         times = [0.0]
         wave_sizes = [1.0]
         for end_time_s in numpy.linspace(0.0, 2.0 * numpy.pi / frequency, 61)[1:]:
-            air_state = move_air.advance_until(
-                air_state,
+            flow_fields = move_air.advance_until(
+                flow_fields,
                 atmosphere=atmosphere,
                 end_time_s=float(end_time_s),
             )
-            times.append(air_state.time_s)
+            times.append(flow_fields.time_s)
             overlap = float(
-                numpy.sum(layer_densities.faces_kg_per_m3 * air_state.velocity_m_per_s.z_faces * z_faces)
+                numpy.sum(layer_densities.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
             )
             wave_sizes.append(
                 overlap / speed_scale / float(numpy.sum(layer_densities.faces_kg_per_m3 * z_faces**2))

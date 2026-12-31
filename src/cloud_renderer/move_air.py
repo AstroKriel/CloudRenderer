@@ -25,7 +25,7 @@ from cloud_renderer import (
     remove_divergence,
     shift_layers,
 )
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
@@ -126,34 +126,34 @@ def _compute_velocity_rates(
 
 def _take_euler_step(
     *,
-    air_state: AirState,
+    flow_fields: FlowFields,
     atmosphere: Atmosphere,
     layer_densities: LayerDensities,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
-) -> AirState:
+) -> FlowFields:
     """
     Move the air on by one step, as if its rates of change stayed the same throughout.
 
     This leaves out what the wind of each layer carries, and the push that removes the divergence.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    velocity_m_per_s = air_state.velocity_m_per_s
+    velocity_m_per_s = flow_fields.velocity_m_per_s
     carrying_velocity_m_per_s = shift_layers.subtract_layer_winds(
         velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     )
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-        liquid_theta_k=air_state.liquid_theta_k,
-        total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+        liquid_theta_k=flow_fields.liquid_theta_k,
+        total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
         atmosphere=atmosphere,
     )
     velocity_rates = _compute_velocity_rates(
         velocity_m_per_s=velocity_m_per_s,
         carrying_velocity_m_per_s=carrying_velocity_m_per_s,
         buoyancy=condense_water.compute_buoyancy(
-            liquid_theta_k=air_state.liquid_theta_k,
-            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+            liquid_theta_k=flow_fields.liquid_theta_k,
+            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
             atmosphere=atmosphere,
         ),
@@ -168,15 +168,15 @@ def _take_euler_step(
             face_velocities_z=carrying_velocity_m_per_s.z_faces,
             cell_widths_m=cell_widths_m,
             layer_densities=layer_densities,
-        ) for _values in (air_state.liquid_theta_k, air_state.total_water_kg_per_kg)
+        ) for _values in (flow_fields.liquid_theta_k, flow_fields.total_water_kg_per_kg)
     ]
     falling_rates = drop_ice.compute_falling_rates(
-        liquid_theta_k=air_state.liquid_theta_k,
+        liquid_theta_k=flow_fields.liquid_theta_k,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         atmosphere=atmosphere,
         layer_densities=layer_densities,
     )
-    return AirState(
+    return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=combine_grids.apply_rates(
                 velocity_m_per_s.x_faces,
@@ -195,29 +195,29 @@ def _take_euler_step(
             ),
         ),
         liquid_theta_k=combine_grids.apply_rates(
-            air_state.liquid_theta_k,
+            flow_fields.liquid_theta_k,
             rates=scalar_rates[0] + falling_rates[0],
             time_step_s=time_step_s,
         ),
         total_water_kg_per_kg=combine_grids.apply_rates(
-            air_state.total_water_kg_per_kg,
+            flow_fields.total_water_kg_per_kg,
             rates=scalar_rates[1] + falling_rates[1],
             time_step_s=time_step_s,
         ),
-        time_s=air_state.time_s + time_step_s,
+        time_s=flow_fields.time_s + time_step_s,
     )
 
 
 def _remove_divergence(
     *,
-    air_state: AirState,
+    flow_fields: FlowFields,
     cell_widths_m: Vector,
     layer_densities: LayerDensities,
-) -> AirState:
+) -> FlowFields:
     return dataclasses.replace(
-        air_state,
+        flow_fields,
         velocity_m_per_s=remove_divergence.remove_divergence(
-            air_state.velocity_m_per_s,
+            flow_fields.velocity_m_per_s,
             cell_widths_m=cell_widths_m,
             layer_densities=layer_densities,
         ),
@@ -225,7 +225,7 @@ def _remove_divergence(
 
 
 def compute_time_step(
-    air_state: AirState,
+    flow_fields: FlowFields,
     *,
     cell_widths_m: Vector,
 ) -> float:
@@ -234,9 +234,9 @@ def compute_time_step(
 
     The wind of each layer does not count, because the whole layer moves by the right distance however far that is. Two neighbouring layers may still only move apart by part of a cell.
     """
-    layer_winds_m_per_s = shift_layers.compute_layer_winds(air_state.velocity_m_per_s)
+    layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
     max_speed_x, max_speed_y, max_speed_z = shift_layers.subtract_layer_winds(
-        air_state.velocity_m_per_s,
+        flow_fields.velocity_m_per_s,
         layer_winds_m_per_s=layer_winds_m_per_s,
     ).max_speeds
     max_speed_apart = float(numpy.max(numpy.abs(numpy.diff(layer_winds_m_per_s)), initial=0.0))
@@ -253,11 +253,11 @@ def compute_time_step(
 
 
 def advance_air(
-    air_state: AirState,
+    flow_fields: FlowFields,
     *,
     atmosphere: Atmosphere,
     time_step_s: float,
-) -> AirState:
+) -> FlowFields:
     """
     Average the start with the result of two steps, which is accurate to second order (Heun's method).
 
@@ -265,20 +265,20 @@ def advance_air(
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
     layer_densities = make_atmospheres.average_densities(
-        atmosphere.densities_kg_per_m3.astype(air_state.liquid_theta_k.dtype),
+        atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_theta_k.dtype),
     )
-    layer_winds_m_per_s = shift_layers.compute_layer_winds(air_state.velocity_m_per_s)
-    moved_start_air_state, moved_first_air_state = (
+    layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
+    shifted_initial_flow_fields, shifted_first_step_flow_fields = (
         shift_layers.shift_air(
-            _air_state,
+            _flow_fields,
             layer_winds_m_per_s=layer_winds_m_per_s,
             time_step_s=time_step_s,
             cell_width_x_m=cell_widths_m[0],
             layer_densities=layer_densities,
-        ) for _air_state in (
-            air_state,
+        ) for _flow_fields in (
+            flow_fields,
             _take_euler_step(
-                air_state=air_state,
+                flow_fields=flow_fields,
                 atmosphere=atmosphere,
                 layer_densities=layer_densities,
                 layer_winds_m_per_s=layer_winds_m_per_s,
@@ -286,9 +286,9 @@ def advance_air(
             ),
         )
     )
-    second_air_state = _take_euler_step(
-        air_state=_remove_divergence(
-            air_state=moved_first_air_state,
+    second_step_flow_fields = _take_euler_step(
+        flow_fields=_remove_divergence(
+            flow_fields=shifted_first_step_flow_fields,
             cell_widths_m=cell_widths_m,
             layer_densities=layer_densities,
         ),
@@ -298,30 +298,30 @@ def advance_air(
         time_step_s=time_step_s,
     )
     return _remove_divergence(
-        air_state=AirState(
+        flow_fields=FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=combine_grids.average_grids(
-                    moved_start_air_state.velocity_m_per_s.x_faces,
-                    second_air_state.velocity_m_per_s.x_faces,
+                    shifted_initial_flow_fields.velocity_m_per_s.x_faces,
+                    second_step_flow_fields.velocity_m_per_s.x_faces,
                 ),
                 y_faces=combine_grids.average_grids(
-                    moved_start_air_state.velocity_m_per_s.y_faces,
-                    second_air_state.velocity_m_per_s.y_faces,
+                    shifted_initial_flow_fields.velocity_m_per_s.y_faces,
+                    second_step_flow_fields.velocity_m_per_s.y_faces,
                 ),
                 z_faces=combine_grids.average_grids(
-                    moved_start_air_state.velocity_m_per_s.z_faces,
-                    second_air_state.velocity_m_per_s.z_faces,
+                    shifted_initial_flow_fields.velocity_m_per_s.z_faces,
+                    second_step_flow_fields.velocity_m_per_s.z_faces,
                 ),
             ),
             liquid_theta_k=combine_grids.average_grids(
-                moved_start_air_state.liquid_theta_k,
-                second_air_state.liquid_theta_k,
+                shifted_initial_flow_fields.liquid_theta_k,
+                second_step_flow_fields.liquid_theta_k,
             ),
             total_water_kg_per_kg=combine_grids.average_grids(
-                moved_start_air_state.total_water_kg_per_kg,
-                second_air_state.total_water_kg_per_kg,
+                shifted_initial_flow_fields.total_water_kg_per_kg,
+                second_step_flow_fields.total_water_kg_per_kg,
             ),
-            time_s=air_state.time_s + time_step_s,
+            time_s=flow_fields.time_s + time_step_s,
         ),
         cell_widths_m=cell_widths_m,
         layer_densities=layer_densities,
@@ -329,35 +329,35 @@ def advance_air(
 
 
 def advance_until(
-    air_state: AirState,
+    flow_fields: FlowFields,
     *,
     atmosphere: Atmosphere,
     end_time_s: float,
     drive: Drive | None = None,
-) -> AirState:
+) -> FlowFields:
     """Take as many steps as it takes to land on `end_time_s`; without a `drive`, nothing feeds the air."""
-    while air_state.time_s < end_time_s:
-        time_step_s = compute_time_step(air_state, cell_widths_m=atmosphere.domain.cell_widths_m)
-        remaining_time_s = end_time_s - air_state.time_s
+    while flow_fields.time_s < end_time_s:
+        time_step_s = compute_time_step(flow_fields, cell_widths_m=atmosphere.domain.cell_widths_m)
+        remaining_time_s = end_time_s - flow_fields.time_s
         is_last_step = remaining_time_s <= time_step_s * (1.0 + 1e-9)
         if is_last_step:
             time_step_s = remaining_time_s
-        air_state = advance_air(
-            air_state,
+        flow_fields = advance_air(
+            flow_fields,
             atmosphere=atmosphere,
             time_step_s=time_step_s,
         )
         if drive is not None:
-            air_state = drive_air.apply_drive(
-                air_state,
+            flow_fields = drive_air.apply_drive(
+                flow_fields,
                 drive=drive,
                 atmosphere=atmosphere,
                 time_step_s=time_step_s,
             )
         if is_last_step:
             ## land exactly, whatever rounding did
-            return dataclasses.replace(air_state, time_s=end_time_s)
-    return air_state
+            return dataclasses.replace(flow_fields, time_s=end_time_s)
+    return flow_fields
 
 
 ## } MODULE

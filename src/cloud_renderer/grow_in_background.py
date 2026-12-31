@@ -243,7 +243,7 @@ def _grow_forever(
         has_moving_land = False
     else:
         has_moving_land = plan.land_heating.belt is not None
-    air_state = cloud_conditions.start_uneven_air(
+    flow_fields = cloud_conditions.start_uneven_air(
         conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
@@ -251,7 +251,7 @@ def _grow_forever(
     drive = _make_drive(
         weather=weather,
         plan=plan,
-        time_s=air_state.time_s,
+        time_s=flow_fields.time_s,
     )
     has_started = False
     is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
@@ -261,26 +261,26 @@ def _grow_forever(
         _take_weather_requests(
             weather_requests=weather_requests,
             changing_weather=changing_weather,
-            time_s=air_state.time_s,
+            time_s=flow_fields.time_s,
         )
-        air_state = changing_weather.advance(air_state)
+        flow_fields = changing_weather.advance(flow_fields)
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
         if has_moving_land or has_new_weather:
             drive = _make_drive(
                 weather=weather,
                 plan=plan,
-                time_s=air_state.time_s,
+                time_s=flow_fields.time_s,
             )
-        air_state = move_air.advance_until(
-            air_state,
+        flow_fields = move_air.advance_until(
+            flow_fields,
             atmosphere=weather.atmosphere,
-            end_time_s=air_state.time_s + plan.played_frame_time_s,
+            end_time_s=flow_fields.time_s + plan.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=air_state.liquid_theta_k,
-            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+            liquid_theta_k=flow_fields.liquid_theta_k,
+            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=weather.atmosphere,
         )
         ## hurry through the time before the ground has made its first cloud
@@ -296,7 +296,7 @@ def _grow_forever(
         ready_s = max(ready_s, time.perf_counter())
         cloud_frames.put(
             CloudFrame(
-                time_s=air_state.time_s,
+                time_s=flow_fields.time_s,
                 ## pictures are drawn with 64-bit numbers
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg.astype(numpy.float64),
                 atmosphere=weather.atmosphere,

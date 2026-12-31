@@ -14,7 +14,7 @@ import numpy
 
 ## local
 from cloud_renderer import make_atmospheres, move_air
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -50,10 +50,10 @@ class TestSteadyVortices:
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
-    def _make_air_state(
+    def _make_flow_fields(
         self,
         atmosphere: Atmosphere,
-    ) -> AirState:
+    ) -> FlowFields:
         num_cells = len(atmosphere.heights_m)
         wavenumber = 2.0 * numpy.pi / self.box_width
         face_positions = numpy.arange(num_cells + 1) * atmosphere.domain.cell_widths_m[0]
@@ -69,7 +69,7 @@ class TestSteadyVortices:
         x_faces = numpy.diff(stream_values, axis=1)[:-1] / atmosphere.domain.cell_widths_m[0]
         z_faces = -numpy.diff(stream_values, axis=0) / atmosphere.domain.cell_widths_m[0]
         shape = (num_cells, 1, num_cells)
-        return AirState(
+        return FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=x_faces[:, numpy.newaxis, :],
                 y_faces=numpy.zeros(shape),
@@ -96,13 +96,13 @@ class TestSteadyVortices:
             atmosphere,
             densities_kg_per_m3=numpy.ones(num_cells),
         )
-        start_air_state = self._make_air_state(atmosphere)
-        end_air_state = move_air.advance_until(
-            start_air_state,
+        initial_flow_fields = self._make_flow_fields(atmosphere)
+        final_flow_fields = move_air.advance_until(
+            initial_flow_fields,
             atmosphere=atmosphere,
             end_time_s=self.end_time_s,
         )
-        velocity_change = end_air_state.velocity_m_per_s.x_faces - start_air_state.velocity_m_per_s.x_faces
+        velocity_change = final_flow_fields.velocity_m_per_s.x_faces - initial_flow_fields.velocity_m_per_s.x_faces
         return float(numpy.mean(numpy.abs(velocity_change))) / self.max_speed
 
     def _save_figure(

@@ -42,20 +42,20 @@ def compute_cloud_top(
         conditions,
         domain=DOMAIN,
     )
-    air_state = cloud_conditions.start_air(
+    flow_fields = cloud_conditions.start_air(
         conditions,
         atmosphere=atmosphere,
     )
     cloud_top = 0.0
     for end_time_s in numpy.arange(100.0, 1201.0, 100.0):
-        air_state = move_air.advance_until(
-            air_state,
+        flow_fields = move_air.advance_until(
+            flow_fields,
             atmosphere=atmosphere,
             end_time_s=float(end_time_s),
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=air_state.liquid_theta_k,
-            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+            liquid_theta_k=flow_fields.liquid_theta_k,
+            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         is_cloudy = numpy.any(
@@ -115,13 +115,13 @@ class TestCloudConditions(unittest.TestCase):
                 conditions,
                 domain=domain,
             )
-            air_state = cloud_conditions.start_uneven_air(
+            flow_fields = cloud_conditions.start_uneven_air(
                 conditions,
                 atmosphere=atmosphere,
             )
             is_cloudy = condense_water.compute_cloud_water(
-                liquid_theta_k=air_state.liquid_theta_k,
-                total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+                liquid_theta_k=flow_fields.liquid_theta_k,
+                total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
             ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
             is_layer = (atmosphere.heights_m > high_layer.bottom_height_m -
@@ -190,11 +190,11 @@ class TestCloudConditions(unittest.TestCase):
             conditions,
             domain=DOMAIN,
         )
-        air_state = cloud_conditions.start_air(
+        flow_fields = cloud_conditions.start_air(
             conditions,
             atmosphere=atmosphere,
         )
-        wind_differences = numpy.diff(air_state.velocity_m_per_s.x_faces, axis=2)
+        wind_differences = numpy.diff(flow_fields.velocity_m_per_s.x_faces, axis=2)
         numpy.testing.assert_allclose(wind_differences, 0.004 * CELL_WIDTH, rtol=1e-5)
 
     def test_cloudy_mixed_layer_is_rejected(

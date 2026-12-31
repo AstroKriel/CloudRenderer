@@ -15,7 +15,7 @@ from heimdall import validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
@@ -82,7 +82,7 @@ def start_bubble(
     *,
     atmosphere: Atmosphere,
     seed: int = 0,
-) -> AirState:
+) -> FlowFields:
     """Put a bubble in the middle of still air; with one cell in y, it is a cylinder seen end on."""
     num_cells = atmosphere.domain.num_cells
     num_cells_x, num_cells_y, _ = num_cells
@@ -99,7 +99,7 @@ def start_bubble(
     if bubble.unevenness > 0.0:
         random_generator = numpy.random.default_rng(seed)
         weights *= 1.0 + bubble.unevenness * random_generator.normal(size=num_cells)
-    return AirState(
+    return FlowFields(
         velocity_m_per_s=Velocity(
             x_faces=numpy.zeros(num_cells),
             y_faces=numpy.zeros(num_cells),

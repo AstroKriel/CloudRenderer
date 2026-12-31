@@ -20,7 +20,7 @@ from cloud_renderer import (
     move_air,
     show_grown_clouds,
 )
-from cloud_renderer.air_types import AirState
+from cloud_renderer.air_types import FlowFields
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere
 
@@ -44,7 +44,7 @@ def make_atmosphere() -> Atmosphere:
 
 def start_air(
     atmosphere: Atmosphere,
-) -> AirState:
+) -> FlowFields:
     return cloud_conditions.start_uneven_air(
         cloud_conditions.HEAPS,
         atmosphere=atmosphere,
@@ -62,14 +62,14 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        air_state = start_air(atmosphere).convert_to(numpy.float64)
+        flow_fields = start_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
-            air_state,
+            flow_fields,
             drive=drive,
             atmosphere=atmosphere,
             time_step_s=10.0,
@@ -78,8 +78,8 @@ class TestDriveAir(unittest.TestCase):
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        theta_changes_k = heated_state.liquid_theta_k - air_state.liquid_theta_k
-        water_changes = heated_state.total_water_kg_per_kg - air_state.total_water_kg_per_kg
+        theta_changes_k = heated_state.liquid_theta_k - flow_fields.liquid_theta_k
+        water_changes = heated_state.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
         added_heat = theta_changes_k[
             :,
             :,
@@ -94,8 +94,8 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere = make_atmosphere()
-        air_state = start_air(atmosphere).convert_to(numpy.float64)
-        warm_state = dataclasses.replace(air_state, liquid_theta_k=air_state.liquid_theta_k + 2.0)
+        flow_fields = start_air(atmosphere).convert_to(numpy.float64)
+        warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
             cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
@@ -123,18 +123,18 @@ class TestDriveAir(unittest.TestCase):
         drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
-            air_state = start_air(atmosphere)
+            flow_fields = start_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
-                air_state = move_air.advance_until(
-                    air_state,
+                flow_fields = move_air.advance_until(
+                    flow_fields,
                     atmosphere=atmosphere,
                     end_time_s=float(end_time_s),
                     drive=active_drive,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_theta_k=air_state.liquid_theta_k,
-                    total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+                    liquid_theta_k=flow_fields.liquid_theta_k,
+                    total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                     atmosphere=atmosphere,
                 )
                 is_cloudy = float(

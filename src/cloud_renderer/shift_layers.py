@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 ## local
 from cloud_renderer import combine_grids
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.grid_types import AirArray
 from cloud_renderer.make_atmospheres import LayerDensities
 
@@ -160,13 +160,13 @@ def shift_layers(
 
 
 def shift_air(
-    air_state: AirState,
+    flow_fields: FlowFields,
     *,
     layer_winds_m_per_s: AirArray,
     time_step_s: float,
     cell_width_x_m: float,
     layer_densities: LayerDensities,
-) -> AirState:
+) -> FlowFields:
     """
     Let the wind of each layer carry the air for one step; the clock stays as it is.
 
@@ -180,17 +180,17 @@ def shift_air(
         air_flows,
         has_still_edges=False,
     )[0, 0] / layer_densities.faces_kg_per_m3
-    return AirState(
+    return FlowFields(
         velocity_m_per_s=Velocity(
-            x_faces=shift_layers(air_state.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
-            y_faces=shift_layers(air_state.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
-            z_faces=shift_layers(air_state.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
+            x_faces=shift_layers(flow_fields.velocity_m_per_s.x_faces, distances_in_cells=layer_distances),
+            y_faces=shift_layers(flow_fields.velocity_m_per_s.y_faces, distances_in_cells=layer_distances),
+            z_faces=shift_layers(flow_fields.velocity_m_per_s.z_faces, distances_in_cells=face_distances),
         ),
-        liquid_theta_k=shift_layers(air_state.liquid_theta_k, distances_in_cells=layer_distances),
+        liquid_theta_k=shift_layers(flow_fields.liquid_theta_k, distances_in_cells=layer_distances),
         total_water_kg_per_kg=shift_layers(
-            air_state.total_water_kg_per_kg, distances_in_cells=layer_distances
+            flow_fields.total_water_kg_per_kg, distances_in_cells=layer_distances
         ),
-        time_s=air_state.time_s,
+        time_s=flow_fields.time_s,
     )
 
 

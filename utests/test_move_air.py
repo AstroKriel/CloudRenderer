@@ -24,7 +24,7 @@ from cloud_renderer import (
     remove_divergence,
     start_bubbles,
 )
-from cloud_renderer.air_types import AirState, Velocity
+from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.make_atmospheres import Atmosphere, LayerDensities
 
@@ -59,7 +59,7 @@ def make_random_velocity(
 
 def grow_small_bubble(
     num_cells_y: int,
-) -> tuple[Atmosphere, AirState, AirState]:
+) -> tuple[Atmosphere, FlowFields, FlowFields]:
     """Let a bubble rise for five minutes; return the air before and after."""
     atmosphere = make_atmospheres.make_atmosphere(
         make_atmospheres.FAIR_WEATHER,
@@ -68,7 +68,7 @@ def grow_small_bubble(
             num_cells=(20, num_cells_y, 24),
         ),
     )
-    start_air_state = start_bubbles.start_bubble(
+    initial_flow_fields = start_bubbles.start_bubble(
         start_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
@@ -77,12 +77,12 @@ def grow_small_bubble(
         ),
         atmosphere=atmosphere,
     )
-    end_air_state = move_air.advance_until(
-        start_air_state,
+    final_flow_fields = move_air.advance_until(
+        initial_flow_fields,
         atmosphere=atmosphere,
         end_time_s=300.0,
     )
-    return atmosphere, start_air_state, end_air_state
+    return atmosphere, initial_flow_fields, final_flow_fields
 
 
 ##
@@ -135,7 +135,7 @@ class TestMoveAir(unittest.TestCase):
                 num_cells=(8, 8, 24),
             ),
         )
-        air_state = start_bubbles.start_bubble(
+        flow_fields = start_bubbles.start_bubble(
             start_bubbles.Bubble(
                 center_height_m=500.0,
                 radius_m=450.0,
@@ -144,12 +144,12 @@ class TestMoveAir(unittest.TestCase):
             ),
             atmosphere=atmosphere,
         )
-        end_air_state = move_air.advance_until(
-            air_state,
+        final_flow_fields = move_air.advance_until(
+            flow_fields,
             atmosphere=atmosphere,
             end_time_s=60.0,
         )
-        self.assertLess(max(end_air_state.velocity_m_per_s.max_speeds), 1e-10)
+        self.assertLess(max(final_flow_fields.velocity_m_per_s.max_speeds), 1e-10)
 
     def test_bobbing_air_does_not_speed_up(
         self,
@@ -172,7 +172,7 @@ class TestMoveAir(unittest.TestCase):
         wave_z = numpy.sin(numpy.pi * (numpy.arange(16) + 0.5) / 16)
         ## so weak a wave barely loses speed to the grid, which would hide the effect
         warm_wave = 1e-5 * wave_x[:, None, None] * wave_z
-        air_state = AirState(
+        flow_fields = FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=numpy.zeros(num_cells),
                 y_faces=numpy.zeros(num_cells),
@@ -186,12 +186,12 @@ class TestMoveAir(unittest.TestCase):
         for _ in range(4):
             top_speed = 0.0
             for _ in range(360):
-                air_state = move_air.advance_air(
-                    air_state,
+                flow_fields = move_air.advance_air(
+                    flow_fields,
                     atmosphere=atmosphere,
                     time_step_s=move_air.MAX_TIME_STEP_S,
                 )
-                top_speed = max(top_speed, *air_state.velocity_m_per_s.max_speeds)
+                top_speed = max(top_speed, *flow_fields.velocity_m_per_s.max_speeds)
             top_speeds.append(top_speed)
         self.assertLess(top_speeds[-1], 1.2 * top_speeds[0])
 
@@ -199,17 +199,17 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells_y in [1, 20]:
-            atmosphere, start_air_state, end_air_state = grow_small_bubble(num_cells_y)
+            atmosphere, initial_flow_fields, final_flow_fields = grow_small_bubble(num_cells_y)
             densities_kg_per_m3 = atmosphere.densities_kg_per_m3
-            self.assertEqual(end_air_state.time_s, 300.0)
-            self.assertGreater(float(numpy.max(end_air_state.velocity_m_per_s.z_faces)), 1.0)
+            self.assertEqual(final_flow_fields.time_s, 300.0)
+            self.assertGreater(float(numpy.max(final_flow_fields.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
-                numpy.sum(densities_kg_per_m3 * end_air_state.total_water_kg_per_kg) /
-                numpy.sum(densities_kg_per_m3 * start_air_state.total_water_kg_per_kg)
+                numpy.sum(densities_kg_per_m3 * final_flow_fields.total_water_kg_per_kg) /
+                numpy.sum(densities_kg_per_m3 * initial_flow_fields.total_water_kg_per_kg)
             )
             heat_ratio = float(
-                numpy.sum(densities_kg_per_m3 * end_air_state.liquid_theta_k) /
-                numpy.sum(densities_kg_per_m3 * start_air_state.liquid_theta_k)
+                numpy.sum(densities_kg_per_m3 * final_flow_fields.liquid_theta_k) /
+                numpy.sum(densities_kg_per_m3 * initial_flow_fields.liquid_theta_k)
             )
             self.assertAlmostEqual(water_ratio, 1.0, places=12)
             self.assertAlmostEqual(heat_ratio, 1.0, places=12)
@@ -217,10 +217,10 @@ class TestMoveAir(unittest.TestCase):
     def test_32_bit_numbers_stay_32_bit_and_give_the_same_air(
         self,
     ) -> None:
-        atmosphere, start_air_state, precise_state = grow_small_bubble(20)
+        atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
         drive = cloud_conditions.make_drive(cloud_conditions.HEAPS, atmosphere=atmosphere)
         rounded_state = move_air.advance_until(
-            start_air_state.convert_to(numpy.float32),
+            initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,
             end_time_s=300.0,
         )
@@ -230,24 +230,24 @@ class TestMoveAir(unittest.TestCase):
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
-        for air_state in [rounded_state, driven_state]:
+        for flow_fields in [rounded_state, driven_state]:
             for values in [
-                    air_state.velocity_m_per_s.x_faces,
-                    air_state.velocity_m_per_s.y_faces,
-                    air_state.velocity_m_per_s.z_faces,
-                    air_state.liquid_theta_k,
-                    air_state.total_water_kg_per_kg,
+                    flow_fields.velocity_m_per_s.x_faces,
+                    flow_fields.velocity_m_per_s.y_faces,
+                    flow_fields.velocity_m_per_s.z_faces,
+                    flow_fields.liquid_theta_k,
+                    flow_fields.total_water_kg_per_kg,
             ]:
                 self.assertEqual(values.dtype, numpy.float32)
         ## the air rises at 4 m/s
         numpy.testing.assert_allclose(
             rounded_state.velocity_m_per_s.z_faces,
-            precise_state.velocity_m_per_s.z_faces,
+            precise_flow_fields.velocity_m_per_s.z_faces,
             atol=5e-3,
         )
         numpy.testing.assert_allclose(
             rounded_state.liquid_theta_k,
-            precise_state.liquid_theta_k,
+            precise_flow_fields.liquid_theta_k,
             atol=1e-3,
         )
 
@@ -256,7 +256,7 @@ class TestMoveAir(unittest.TestCase):
     ) -> None:
         """Air at 10 m/s crosses 100 m in 10 s, but air at 8 m/s crosses 50 m sooner."""
         still_faces = numpy.zeros((2, 2, 2))
-        air_state = AirState(
+        flow_fields = FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=still_faces + 10.0,
                 y_faces=still_faces,
@@ -266,21 +266,21 @@ class TestMoveAir(unittest.TestCase):
             total_water_kg_per_kg=still_faces,
             time_s=0.0,
         )
-        time_step_s = move_air.compute_time_step(air_state, cell_widths_m=(100.0, 1.0, 50.0))
+        time_step_s = move_air.compute_time_step(flow_fields, cell_widths_m=(100.0, 1.0, 50.0))
         self.assertAlmostEqual(time_step_s, move_air.COURANT_NUMBER * 50.0 / 8.0)
 
     def test_round_bubble_looks_the_same_from_both_sides(
         self,
     ) -> None:
-        _, _, end_air_state = grow_small_bubble(20)
+        _, _, final_flow_fields = grow_small_bubble(20)
         numpy.testing.assert_allclose(
-            end_air_state.total_water_kg_per_kg,
-            end_air_state.total_water_kg_per_kg.swapaxes(0, 1),
+            final_flow_fields.total_water_kg_per_kg,
+            final_flow_fields.total_water_kg_per_kg.swapaxes(0, 1),
             rtol=1e-10,
         )
         numpy.testing.assert_allclose(
-            end_air_state.total_water_kg_per_kg,
-            end_air_state.total_water_kg_per_kg[::-1],
+            final_flow_fields.total_water_kg_per_kg,
+            final_flow_fields.total_water_kg_per_kg[::-1],
             rtol=1e-10,
         )
 

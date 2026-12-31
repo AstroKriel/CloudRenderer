@@ -71,11 +71,11 @@ class Velocity:
 
 
 @dataclass(frozen=True)
-class AirState:
+class FlowFields:
     """
-    The air at one time, on the cells of a `Domain`; a grid that is one cell deep in y is two-dimensional.
+    The fields that describe the air at one time, on the cells of a `Domain`; a grid that is one cell deep in y is two-dimensional.
 
-    All grids should hold the same type of number. The simulation then computes with that type, and the next state holds it too.
+    All grids should hold the same type of number. The simulation then computes with that type, and the next fields hold it too.
 
     Fields
     ---
@@ -97,9 +97,9 @@ class AirState:
     def convert_to(
         self,
         number_type: type[numpy.float32] | type[numpy.float64],
-    ) -> "AirState":
+    ) -> "FlowFields":
         """Store every grid with 32-bit or 64-bit numbers; `time_s` stays as it is."""
-        return AirState(
+        return FlowFields(
             velocity_m_per_s=Velocity(
                 x_faces=self.velocity_m_per_s.x_faces.astype(number_type),
                 y_faces=self.velocity_m_per_s.y_faces.astype(number_type),

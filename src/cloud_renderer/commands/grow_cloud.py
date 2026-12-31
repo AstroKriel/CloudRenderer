@@ -46,20 +46,20 @@ def grow_and_save_cloud(
         conditions,
         domain=DOMAIN,
     )
-    air_state = cloud_conditions.start_air(
+    flow_fields = cloud_conditions.start_air(
         conditions,
         atmosphere=atmosphere,
     )
     output_dir.mkdir(exist_ok=True)
     for minute in range(1, NUM_MINUTES + 1):
-        air_state = move_air.advance_until(
-            air_state,
+        flow_fields = move_air.advance_until(
+            flow_fields,
             atmosphere=atmosphere,
             end_time_s=60.0 * minute,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_theta_k=air_state.liquid_theta_k,
-            total_water_kg_per_kg=air_state.total_water_kg_per_kg,
+            liquid_theta_k=flow_fields.liquid_theta_k,
+            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
         numpy.savez_compressed(
@@ -71,7 +71,7 @@ def grow_and_save_cloud(
             extents_m=DOMAIN.extents_m,
         )
         manage_log.log_note(
-            f"{minute} min: fastest updraft {float(numpy.max(air_state.velocity_m_per_s.z_faces)):.1f} m/s,"
+            f"{minute} min: fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
             f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg",
         )
 
