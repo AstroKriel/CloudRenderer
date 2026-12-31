@@ -43,10 +43,10 @@ def generate_thinning_densities(
     return make_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
 
 
-def make_random_velocity(
+def generate_random_velocity(
     num_cells: tuple[int, int, int],
 ) -> Velocity:
-    """Make a flow without any pattern, that still stops at the ground and at the top."""
+    """Generate a flow without any pattern, that still stops at the ground and at the top."""
     random_generator = numpy.random.default_rng(1)
     z_faces = random_generator.normal(size=(num_cells[0], num_cells[1], num_cells[2] + 1))
     z_faces[:, :, 0] = 0.0
@@ -99,7 +99,7 @@ class TestMoveAir(unittest.TestCase):
         for num_cells in [(8, 1, 6), (8, 10, 6), (7, 9, 5)]:
             density_profile = generate_thinning_densities(num_cells[2])
             velocity_m_per_s = remove_divergence.remove_divergence(
-                make_random_velocity(num_cells),
+                generate_random_velocity(num_cells),
                 cell_widths_m=CELL_WIDTHS,
                 density_profile=density_profile,
             )
@@ -112,7 +112,7 @@ class TestMoveAir(unittest.TestCase):
     ) -> None:
         density_profile = generate_thinning_densities(6)
         velocity_m_per_s = remove_divergence.remove_divergence(
-            make_random_velocity((8, 10, 6)),
+            generate_random_velocity((8, 10, 6)),
             cell_widths_m=CELL_WIDTHS,
             density_profile=density_profile,
         )
