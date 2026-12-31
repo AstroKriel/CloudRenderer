@@ -12,8 +12,8 @@ from numpy.typing import NDArray
 ## local
 from cloud_renderer import combine_grids
 from cloud_renderer.air_types import FlowFields, Velocity
+from cloud_renderer.generate_atmospheres import DensityProfile
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === GLOBAL PARAMS

@@ -17,7 +17,7 @@ from hlidskjalf.scene_types import FloatArray
 ## local
 from cloud_renderer import (
     condense_water,
-    make_atmospheres,
+    generate_atmospheres,
     remove_divergence,
     start_bubbles,
 )
@@ -25,7 +25,7 @@ from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.condition_types import CloudConditions, HighLayer
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === GLOBAL PARAMS
@@ -61,9 +61,9 @@ def _compute_stratosphere_theta(
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
     ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
-    weight_k_per_m = make_atmospheres.GRAVITY_M_PER_S2 / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
-    surface_exner = (cloud_conditions.surface_pressure_pa / make_atmospheres.REFERENCE_PRESSURE_PA)**(
-        make_atmospheres.GAS_CONSTANT_J_PER_KG_K / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+    weight_k_per_m = generate_atmospheres.GRAVITY_M_PER_S2 / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+    surface_exner = (cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA)**(
+        generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     )
     inverse_theta_integral = cloud_conditions.mixed_layer_depth_m / mixed_theta_k + math.log(
         base_theta_k / mixed_theta_k,
@@ -145,7 +145,7 @@ def generate_atmosphere(
     domain: Domain,
 ) -> Atmosphere:
     """Work out the still air for some conditions; raise if the air would already be cloudy before anything rises."""
-    heights_m = make_atmospheres.compute_layer_heights(domain)
+    heights_m = generate_atmospheres.compute_layer_heights(domain)
     if not heights_m[0] < cloud_conditions.mixed_layer_depth_m:
         raise ValueError(
             f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_layer_depth_m} m; the middle of the lowest one is"
@@ -156,7 +156,7 @@ def generate_atmosphere(
         heights_m=heights_m,
     )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
-    dry_atmosphere = make_atmospheres.balance_atmosphere(
+    dry_atmosphere = generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=numpy.zeros_like(theta_k),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
@@ -183,7 +183,7 @@ def generate_atmosphere(
             "the mixed layer is already cloudy at the top; lower `surface_water_kg_per_kg` or `mixed_layer_depth_m`,"
             " or raise `surface_theta_k`.",
         )
-    return make_atmospheres.balance_atmosphere(
+    return generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
@@ -259,7 +259,7 @@ def generate_bubble_in_wind(
                 z_faces=flow_fields.velocity_m_per_s.z_faces,
             ),
             cell_widths_m=atmosphere.domain.cell_widths_m,
-            density_profile=make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
+            density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
         ),
         liquid_theta_k=flow_fields.liquid_theta_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,

@@ -18,7 +18,7 @@ from hlidskjalf.scene_types import Box, FloatArray
 from cloud_renderer import condense_water
 from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.traced_cloud import TracedCloudScene
 

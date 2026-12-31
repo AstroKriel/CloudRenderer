@@ -16,8 +16,8 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import make_landscapes, show_grown_clouds
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.landscape_scene import LandscapeScene
-from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance

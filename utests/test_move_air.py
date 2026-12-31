@@ -19,7 +19,7 @@ from cloud_renderer import (
     advect_fields,
     condition_types,
     drive_air,
-    make_atmospheres,
+    generate_atmospheres,
     move_air,
     prepare_air,
     remove_divergence,
@@ -27,7 +27,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
+from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 
 ##
 ## === HELPERS
@@ -40,7 +40,7 @@ def generate_thinning_densities(
     num_layers: int,
 ) -> DensityProfile:
     """Let the density halve every three layers, which is far quicker than in real air."""
-    return make_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
+    return generate_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
 
 
 def generate_random_velocity(
@@ -62,8 +62,8 @@ def grow_small_bubble(
     num_cells_y: int,
 ) -> tuple[Atmosphere, FlowFields, FlowFields]:
     """Let a bubble rise for five minutes; return the air before and after."""
-    atmosphere = make_atmospheres.generate_atmosphere(
-        make_atmospheres.FAIR_WEATHER,
+    atmosphere = generate_atmospheres.generate_atmosphere(
+        generate_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(2000.0, 100.0 * num_cells_y, 2400.0),
             num_cells=(20, num_cells_y, 24),
@@ -129,8 +129,8 @@ class TestMoveAir(unittest.TestCase):
     def test_still_air_stays_still(
         self,
     ) -> None:
-        atmosphere = make_atmospheres.generate_atmosphere(
-            make_atmospheres.FAIR_WEATHER,
+        atmosphere = generate_atmospheres.generate_atmosphere(
+            generate_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 800.0, 2400.0),
                 num_cells=(8, 8, 24),
@@ -156,8 +156,8 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         """Steps that are too long add energy to air that bobs up and down; with 20 s this doubles its speed."""
-        fair_atmosphere = make_atmospheres.generate_atmosphere(
-            make_atmospheres.FAIR_WEATHER,
+        fair_atmosphere = generate_atmospheres.generate_atmosphere(
+            generate_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 100.0, 1600.0),
                 num_cells=(8, 1, 16),

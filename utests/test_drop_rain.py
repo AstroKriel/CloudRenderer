@@ -15,12 +15,12 @@ from cloud_renderer import (
     condense_water,
     condition_types,
     drop_rain,
-    make_atmospheres,
+    generate_atmospheres,
     prepare_air,
 )
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
 ## === HELPERS
@@ -46,7 +46,7 @@ def compute_rates(
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :] + cloud_water,
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
-        density_profile=make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
+        density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
     )
     return atmosphere, theta_rates[0, 0], water_rates[0, 0]
 

@@ -19,14 +19,14 @@ from hlidskjalf.scene_types import FloatArray
 from cloud_renderer import (
     condense_water,
     condition_types,
-    make_atmospheres,
+    generate_atmospheres,
     prepare_air,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === DATA TYPES
@@ -142,7 +142,7 @@ def _blend_atmospheres(
     start_fraction = 1.0 - end_fraction
     theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
     ## the water changes the pressure by so little that this mix is close enough for the humidity
-    mixed_atmosphere = make_atmospheres.balance_atmosphere(
+    mixed_atmosphere = generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
         end_fraction * end_atmosphere.total_water_kg_per_kg,
@@ -154,7 +154,7 @@ def _blend_atmospheres(
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
     humidities = start_fraction * start_humidities + end_fraction * end_humidities
-    return make_atmospheres.balance_atmosphere(
+    return generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,

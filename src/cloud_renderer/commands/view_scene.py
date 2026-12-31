@@ -23,7 +23,7 @@ from cloud_renderer import (
     show_grown_clouds,
     weather_viewer,
 )
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings

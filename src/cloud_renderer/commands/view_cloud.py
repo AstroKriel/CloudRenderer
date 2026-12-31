@@ -18,7 +18,7 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import (
-    make_atmospheres,
+    generate_atmospheres,
     shine_light,
     show_grown_clouds,
 )
@@ -45,7 +45,7 @@ def load_scene(
     with numpy.load(file_path) as dataset:
         extent_x_m, extent_y_m, extent_z_m = dataset["extents_m"].tolist()
         num_cells_x, num_cells_y, num_cells_z = dataset["cloud_water_kg_per_kg"].shape
-        atmosphere = make_atmospheres.balance_atmosphere(
+        atmosphere = generate_atmospheres.balance_atmosphere(
             theta_k=dataset["theta_k"],
             total_water_kg_per_kg=dataset["total_water_kg_per_kg"],
             surface_pressure_pa=float(dataset["surface_pressure_pa"]),

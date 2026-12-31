@@ -12,9 +12,9 @@ import numpy
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import make_atmospheres
+from cloud_renderer import generate_atmospheres
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
 ## === GLOBAL PARAMS
@@ -23,8 +23,8 @@ from cloud_renderer.make_atmospheres import Atmosphere
 LATENT_HEAT_J_PER_KG: float = 2.5e6  # released when water vapour condenses, in J/kg
 FREEZING_HEAT_J_PER_KG: float = 3.34e5  # released when droplets freeze, in J/kg
 MASS_RATIO: float = 0.622  # of a water molecule to an average one in dry air
-HEATING_PER_WATER_K: float = LATENT_HEAT_J_PER_KG / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
-HEATING_PER_FROZEN_WATER_K: float = FREEZING_HEAT_J_PER_KG / make_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+HEATING_PER_WATER_K: float = LATENT_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+HEATING_PER_FROZEN_WATER_K: float = FREEZING_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 MELTING_TEMPERATURE_K: float = 273.15
 ## clouds are all ice once it is this much colder; droplets without any dust hold out until about -38 C
 MIXED_RANGE_K: float = 30.0
@@ -180,8 +180,8 @@ def _compute_cell_buoyancy(
                     liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
                 ) / exner[index_z]
-                virtual_factor = 1.0 + make_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
-                buoyancy[index_x, index_y, index_z] = make_atmospheres.GRAVITY_M_PER_S2 * (
+                virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
+                buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
                     theta_k * virtual_factor / virtual_theta_k[index_z] - 1.0
                 )
     return buoyancy

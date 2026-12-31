@@ -16,14 +16,14 @@ from cloud_renderer import (
     condense_water,
     condition_types,
     drive_air,
-    make_atmospheres,
+    generate_atmospheres,
     move_air,
     prepare_air,
     show_grown_clouds,
 )
 from cloud_renderer.air_types import FlowFields
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === HELPERS
@@ -77,7 +77,7 @@ class TestDriveAir(unittest.TestCase):
         )
         temperature_k = atmosphere.theta_k[0] * atmosphere.exner[0]
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
-            make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
+            generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
         theta_changes_k = heated_state.liquid_theta_k - flow_fields.liquid_theta_k
         water_changes = heated_state.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
@@ -85,7 +85,7 @@ class TestDriveAir(unittest.TestCase):
             :,
             :,
             0,
-        ] * atmosphere.exner[0] * make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
+        ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
         added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
         numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation_w_per_m2, rtol=1e-6)

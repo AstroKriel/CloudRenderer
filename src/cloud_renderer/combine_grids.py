@@ -12,8 +12,8 @@ import numpy
 from hlidskjalf.vector_operators import Vector
 
 ## local
+from cloud_renderer.generate_atmospheres import DensityProfile
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import DensityProfile
 
 ## These are one-line sums that numpy could do too. Numpy uses one core, and makes a new grid for every step of a
 ## sum; a compiled loop uses all cores, and goes over the grid once.

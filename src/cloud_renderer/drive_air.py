@@ -15,10 +15,10 @@ from heimdall import validate_arrays, validate_types
 from hlidskjalf.scene_types import FloatArray
 
 ## local
-from cloud_renderer import condense_water, make_atmospheres
+from cloud_renderer import condense_water, generate_atmospheres
 from cloud_renderer.air_types import FlowFields, Velocity
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere
 
 ##
 ## === DATA TYPES
@@ -115,7 +115,7 @@ def apply_drive(
     )
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
-    heat_per_theta = make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
+    heat_per_theta = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
     liquid_theta_k[:, :, 0] += time_step_s * drive.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
     total_water_kg_per_kg[:, :, 0] += time_step_s * drive.ground_evaporation_w_per_m2 / (
         layer_mass * condense_water.LATENT_HEAT_J_PER_KG

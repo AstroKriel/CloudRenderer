@@ -16,7 +16,7 @@ from hlidskjalf.scene_types import FloatArray
 
 ## local
 from cloud_renderer.air_types import FlowFields, Velocity
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === DATA TYPES

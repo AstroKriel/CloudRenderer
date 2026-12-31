@@ -12,10 +12,10 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import make_atmospheres, move_air, shift_layers, start_bubbles
+from cloud_renderer import generate_atmospheres, move_air, shift_layers, start_bubbles
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === GLOBAL PARAMS
@@ -33,8 +33,8 @@ def start_windy_bubble(
     wind_m_per_s: float,
 ) -> tuple[Atmosphere, FlowFields]:
     """Put a warm bubble in air that all moves along x at the same speed."""
-    atmosphere = make_atmospheres.generate_atmosphere(
-        make_atmospheres.FAIR_WEATHER,
+    atmosphere = generate_atmospheres.generate_atmosphere(
+        generate_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(20 * CELL_WIDTH_M, CELL_WIDTH_M, 2400.0),
             num_cells=(20, 1, 24),
@@ -194,7 +194,7 @@ class TestWindyAir(unittest.TestCase):
             self.assertAlmostEqual(ratio, 1.0, places=12)
         divergence = final_flow_fields.velocity_m_per_s.compute_divergence(
             atmosphere.domain.cell_widths_m,
-            density_profile=make_atmospheres.compute_density_profile(densities_kg_per_m3),
+            density_profile=generate_atmospheres.compute_density_profile(densities_kg_per_m3),
         )
         numpy.testing.assert_allclose(divergence, 0.0, atol=1e-14)
 
