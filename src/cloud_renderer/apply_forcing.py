@@ -40,14 +40,14 @@ class Forcing:
     - `relaxation_time_s`:
         How long the relaxation takes to undo most of a change (all but 1/e of it), in s.
 
-    - `mean_wind_m_per_s`:
+    - `average_wind_m_per_s`:
         The average wind along x that the relaxation aims for in each layer of cells, in m/s.
     """
 
     ground_heating_w_per_m2: FloatArray | float
     ground_evaporation_w_per_m2: FloatArray | float
     relaxation_time_s: float
-    mean_wind_m_per_s: FloatArray
+    average_wind_m_per_s: FloatArray
 
     def __post_init__(
         self,
@@ -61,7 +61,7 @@ class Forcing:
         for param_name in (
                 "ground_heating_w_per_m2",
                 "ground_evaporation_w_per_m2",
-                "mean_wind_m_per_s",
+                "average_wind_m_per_s",
         ):
             validate_arrays.ensure_finite_array(
                 array=numpy.asarray(getattr(self, param_name)),
@@ -125,7 +125,7 @@ def apply_forcing(
         velocity_m_per_s=Velocity(
             x_faces=_relax_layer_averages(
                 values=flow_fields.velocity_m_per_s.x_faces,
-                target_averages=forcing.mean_wind_m_per_s,
+                target_averages=forcing.average_wind_m_per_s,
                 fraction=fraction,
             ),
             y_faces=_relax_layer_averages(

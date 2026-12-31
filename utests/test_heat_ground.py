@@ -30,7 +30,7 @@ EVEN_FORCING: Forcing = Forcing(
     ground_heating_w_per_m2=120.0,
     ground_evaporation_w_per_m2=350.0,
     relaxation_time_s=3600.0,
-    mean_wind_m_per_s=numpy.zeros(32),
+    average_wind_m_per_s=numpy.zeros(32),
 )
 DOMAIN: Domain = Domain(
     extents_m=(6400.0, 3200.0, 3200.0),

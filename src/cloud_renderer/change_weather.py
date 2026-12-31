@@ -199,8 +199,8 @@ def blend_weather(
                 end_fraction * end_forcing.ground_evaporation_w_per_m2,
                 relaxation_time_s=start_fraction * start_forcing.relaxation_time_s +
                 end_fraction * end_forcing.relaxation_time_s,
-                mean_wind_m_per_s=start_fraction * start_forcing.mean_wind_m_per_s +
-                end_fraction * end_forcing.mean_wind_m_per_s,
+                average_wind_m_per_s=start_fraction * start_forcing.average_wind_m_per_s +
+                end_fraction * end_forcing.average_wind_m_per_s,
             ),
             surface_pressure_pa=surface_pressure_pa,
         )
@@ -231,7 +231,7 @@ def adjust_air_to_weather(
         where=old_atmosphere.total_water_kg_per_kg > 0.0,
     )
     theta_shifts_k = new_atmosphere.theta_k - old_atmosphere.theta_k
-    wind_shifts_m_per_s = new_weather.forcing.mean_wind_m_per_s - old_weather.forcing.mean_wind_m_per_s
+    wind_shifts_m_per_s = new_weather.forcing.average_wind_m_per_s - old_weather.forcing.average_wind_m_per_s
     return dataclasses.replace(
         flow_fields,
         velocity_m_per_s=Velocity(

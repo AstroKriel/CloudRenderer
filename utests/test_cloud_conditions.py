@@ -144,8 +144,8 @@ class TestCloudConditions(unittest.TestCase):
             ),
         )
         forcing = prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
-        numpy.testing.assert_array_equal(forcing.mean_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
-        self.assertGreater(float(forcing.mean_wind_m_per_s[-1]), 5.0)
+        numpy.testing.assert_array_equal(forcing.average_wind_m_per_s[atmosphere.heights_m < 6900.0], 0.0)
+        self.assertGreater(float(forcing.average_wind_m_per_s[-1]), 5.0)
 
     def test_upside_down_high_layer_is_rejected(
         self,

@@ -38,7 +38,7 @@ GOOD_FORCING: dict[str, Any] = {
     "ground_heating_w_per_m2": 120.0,
     "ground_evaporation_w_per_m2": 350.0,
     "relaxation_time_s": 3600.0,
-    "mean_wind_m_per_s": numpy.zeros(4),
+    "average_wind_m_per_s": numpy.zeros(4),
 }
 ## what to make, the other values it needs, the input to get wrong, and wrong values for it
 BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object, ...]], ...] = (
@@ -53,7 +53,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
     (Bubble, GOOD_BUBBLE, "unevenness", (-0.1, )),
     (Forcing, GOOD_FORCING, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
-    (Forcing, GOOD_FORCING, "mean_wind_m_per_s", (numpy.array([math.nan]), )),
+    (Forcing, GOOD_FORCING, "average_wind_m_per_s", (numpy.array([math.nan]), )),
     (GroundType, {
         "relative_energy": 1.0
     }, "bowen_ratio", (-1.0, )),
