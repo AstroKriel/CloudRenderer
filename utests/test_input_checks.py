@@ -49,7 +49,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (CloudConditions, {}, "relaxation_time_s", (0.0, )),
     (CloudConditions, {}, "wind_shear_per_s", (math.nan, )),
     (HighLayer, {}, "humidity", (-0.1, 1.6)),
-    (HighLayer, {}, "humidity_unevenness", (-0.1, )),
+    (HighLayer, {}, "humidity_perturbation_fraction", (-0.1, )),
     (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
     (Bubble, GOOD_BUBBLE, "perturbation_fraction", (-0.1, )),
     (Forcing, GOOD_FORCING, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),

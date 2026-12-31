@@ -320,7 +320,7 @@ def generate_uneven_air(
         )
         potential_temperature_changes_k += CIRRUS_POTENTIAL_TEMPERATURE_PERTURBATION_K * patches
         total_water_kg_per_kg *= numpy.maximum(
-            1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
+            1.0 + cloud_conditions.high_layer.humidity_perturbation_fraction * patches, 0.0
         )
     wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,

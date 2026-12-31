@@ -31,7 +31,7 @@ class HighLayer:
     - `humidity`:
         The average relative humidity next to ice, where 1 is just enough for cloud. The air is uneven, so some of it makes cloud below 1 as well.
 
-    - `humidity_unevenness`:
+    - `humidity_perturbation_fraction`:
         By which part of itself the water typically differs from place to place at the start.
 
     - `potential_temperature_gradient_k_per_m`:
@@ -44,7 +44,7 @@ class HighLayer:
     bottom_height_m: float = 9600.0
     top_height_m: float = 10_600.0
     humidity: float = 1.02
-    humidity_unevenness: float = 0.08
+    humidity_perturbation_fraction: float = 0.08
     potential_temperature_gradient_k_per_m: float = 1.0e-3
     wind_shear_per_s: float = 3.0e-3
 
@@ -62,8 +62,8 @@ class HighLayer:
                 param_name=param_name,
             )
         validate_types.ensure_finite_scalar(
-            param=self.humidity_unevenness,
-            param_name="humidity_unevenness",
+            param=self.humidity_perturbation_fraction,
+            param_name="humidity_perturbation_fraction",
             require_positive=True,
             allow_zero=True,
         )
