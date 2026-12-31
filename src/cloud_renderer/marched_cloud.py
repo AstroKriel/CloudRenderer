@@ -99,19 +99,19 @@ class MarchedCloudScene:
         return prepare_grids.generate_cloud_grids(self.cloud)
 
     @cached_property
-    def light_depths(
+    def light_optical_depths(
         self,
     ) -> FloatArray:
         return prepare_grids.compute_optical_depths(self.lighting.light_direction, self.cloud_grids)
 
     @cached_property
-    def sky_depths(
+    def sky_optical_depths(
         self,
     ) -> FloatArray:
         return prepare_grids.compute_optical_depths((0.0, 0.0, 1.0), self.cloud_grids)
 
     @cached_property
-    def ground_depths(
+    def ground_optical_depths(
         self,
     ) -> FloatArray:
         return prepare_grids.compute_optical_depths((0.0, 0.0, -1.0), self.cloud_grids)
@@ -124,9 +124,9 @@ class MarchedCloudScene:
         return numpy.stack(
             [
                 self.cloud_grids.extinctions_per_m,
-                self.light_depths,
-                self.sky_depths,
-                self.ground_depths,
+                self.light_optical_depths,
+                self.sky_optical_depths,
+                self.ground_optical_depths,
             ],
             axis=-1,
         )
@@ -204,14 +204,14 @@ def _compute_octave_phases(
 
 @numba.njit(error_model="numpy")
 def _compute_scattered_fraction(
-    light_depth: float,
+    light_optical_depth: float,
     octave_phases: NDArray[numpy.float64],
 ) -> float:
     """Compute the fraction of the light from the source that a point sends along the ray, per steradian."""
     scattered_fraction = 0.0
     octave_factor = 1.0
     for octave_phase in octave_phases:
-        scattered_fraction += octave_phase * numpy.exp(-octave_factor * light_depth)
+        scattered_fraction += octave_phase * numpy.exp(-octave_factor * light_optical_depth)
         octave_factor *= OCTAVE_FALLOFF
     return scattered_fraction
 
@@ -271,7 +271,7 @@ def _interpolate_point_values(
     index_x = min(int(cell_x), num_cells_x - 2)
     index_y = min(int(cell_y), num_cells_y - 2)
     index_z = min(int(cell_z), num_cells_z - 2)
-    extinction, light_depth, sky_depth, ground_depth = 0.0, 0.0, 0.0, 0.0
+    extinction, light_optical_depth, sky_optical_depth, ground_optical_depth = 0.0, 0.0, 0.0, 0.0
     for shift_x in range(2):
         weight_x = abs(1 - shift_x - (cell_x - index_x))
         for shift_y in range(2):
@@ -280,10 +280,10 @@ def _interpolate_point_values(
                 weight = weight_xy * abs(1 - shift_z - (cell_z - index_z))
                 corner = (index_x + shift_x, index_y + shift_y, index_z + shift_z)
                 extinction += weight * grid_values[corner[0], corner[1], corner[2], 0]
-                light_depth += weight * grid_values[corner[0], corner[1], corner[2], 1]
-                sky_depth += weight * grid_values[corner[0], corner[1], corner[2], 2]
-                ground_depth += weight * grid_values[corner[0], corner[1], corner[2], 3]
-    return extinction, light_depth, sky_depth, ground_depth
+                light_optical_depth += weight * grid_values[corner[0], corner[1], corner[2], 1]
+                sky_optical_depth += weight * grid_values[corner[0], corner[1], corner[2], 2]
+                ground_optical_depth += weight * grid_values[corner[0], corner[1], corner[2], 3]
+    return extinction, light_optical_depth, sky_optical_depth, ground_optical_depth
 
 
 @numba.njit(
@@ -346,7 +346,7 @@ def _march_rays(
                 distance += clear_distance
                 continue
             step_size = min(step_length, exit_distances_m[ray_index] - distance)
-            extinction, light_depth, sky_depth, ground_depth = _interpolate_point_values(
+            extinction, light_optical_depth, sky_optical_depth, ground_optical_depth = _interpolate_point_values(
                 grid_values,
                 _count_in_cells(
                     vector_operators.add_scaled_vector(origin, direction, distance + 0.5 * step_size),
@@ -362,17 +362,17 @@ def _march_rays(
                 octave_phases = _compute_octave_phases(cos_light_angle, asymmetry, num_octaves)
             step_opacity = 1.0 - numpy.exp(-extinction * step_size)
             scattered_direct_light += transmittance * step_opacity * _compute_scattered_fraction(
-                light_depth,
+                light_optical_depth,
                 octave_phases,
             )
             if has_skylight:
                 ## seen from inside a cloud, half of all directions lead to the sky, and half to the ground
                 half_opacity = 0.5 * transmittance * step_opacity
                 scattered_skylight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
-                    sky_depth, asymmetry
+                    sky_optical_depth, asymmetry
                 )
                 scattered_groundlight += half_opacity * compute_phase_functions.compute_diffuse_fraction(
-                    ground_depth, asymmetry
+                    ground_optical_depth, asymmetry
                 )
             transmittance *= 1.0 - step_opacity
         for channel_index in range(3):
