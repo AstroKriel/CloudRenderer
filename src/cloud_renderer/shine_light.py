@@ -107,7 +107,7 @@ def compute_background_color(
     parallel=True,
     error_model="numpy",
 )
-def compute_visible_colors(
+def compute_background_colors(
     ray_directions: FloatArray,
     light_params: LightParams,
 ) -> FloatArray:

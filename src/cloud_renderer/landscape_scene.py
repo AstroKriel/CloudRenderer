@@ -145,7 +145,7 @@ class LandscapeScene:
             ray_directions=ray_directions,
         )
         is_land_hit = numpy.isfinite(traced_rays.hit_distances)
-        sky_colors = shine_light.compute_visible_colors(
+        sky_colors = shine_light.compute_background_colors(
             ray_directions,
             shine_light.make_light_params(self.marched_cloud_scene.lighting),
         )

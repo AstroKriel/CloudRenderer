@@ -141,7 +141,7 @@ class MarchedCloudScene:
         return self.draw_in_front(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
-            behind_colors=shine_light.compute_visible_colors(
+            behind_colors=shine_light.compute_background_colors(
                 ray_directions,
                 shine_light.make_light_params(self.lighting),
             ),
