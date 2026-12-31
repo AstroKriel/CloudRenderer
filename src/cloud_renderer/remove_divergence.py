@@ -77,8 +77,8 @@ def _subtract_potential_gradient(
 )
 def _solve_columns(
     source_waves: NDArray[numpy.complexfloating[Any]],
-    factors_x: NDArray[numpy.float64],
-    factors_y: NDArray[numpy.float64],
+    eigenvalues_x: NDArray[numpy.float64],
+    eigenvalues_y: NDArray[numpy.float64],
     density_profile: DensityProfile,
     cell_width_z_m: float,
 ) -> NDArray[numpy.complexfloating[Any]]:
@@ -99,14 +99,14 @@ def _solve_columns(
         factors_above = numpy.empty(num_cells_z)
         partial_solution = numpy.empty(num_cells_z, dtype=numpy.complex128)
         for index_y in range(num_waves_y):
-            wave_factor = factors_x[index_x] + factors_y[index_y]
+            eigenvalue = eigenvalues_x[index_x] + eigenvalues_y[index_y]
             is_average = index_x == 0 and index_y == 0
             factor_above = 0.0
             value_below = 0.0j
             for index_z in range(num_cells_z):
                 link_below, link_above = links[index_z], links[index_z + 1]
-                pivot = wave_factor * cell_densities[index_z
-                                                     ] - link_below - link_above - link_below * factor_above
+                pivot = eigenvalue * cell_densities[index_z
+                                                    ] - link_below - link_above - link_below * factor_above
                 source = cell_densities[index_z] * source_waves[index_x, index_y, index_z]
                 if is_average and index_z == num_cells_z - 1:
                     ## only the differences of the pressure matter, so one value is free to choose
@@ -124,7 +124,7 @@ def _solve_columns(
     return solution_waves
 
 
-def _compute_wave_factors(
+def _compute_laplacian_eigenvalues(
     *,
     num_waves: int,
     num_cells: int,
@@ -157,12 +157,12 @@ def _solve_poisson(
     num_waves_x = num_cells_x // 2 + 1
     solution_waves = _solve_columns(
         source_waves,
-        _compute_wave_factors(
+        _compute_laplacian_eigenvalues(
             num_waves=num_waves_x,
             num_cells=num_cells_x,
             cell_width_m=cell_widths_m[0],
         ),
-        _compute_wave_factors(
+        _compute_laplacian_eigenvalues(
             num_waves=num_cells_y,
             num_cells=num_cells_y,
             cell_width_m=cell_widths_m[1],
