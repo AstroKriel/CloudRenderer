@@ -69,7 +69,7 @@ class TestApplyForcing(unittest.TestCase):
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             relaxation_time_s=1e15,
         )
-        heated_state = apply_forcing.apply_forcing(
+        heated_flow_fields = apply_forcing.apply_forcing(
             flow_fields,
             forcing=forcing,
             atmosphere=atmosphere,
@@ -79,8 +79,8 @@ class TestApplyForcing(unittest.TestCase):
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        theta_changes_k = heated_state.liquid_theta_k - flow_fields.liquid_theta_k
-        water_changes = heated_state.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
+        theta_changes_k = heated_flow_fields.liquid_theta_k - flow_fields.liquid_theta_k
+        water_changes = heated_flow_fields.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
         added_heat = theta_changes_k[
             :,
             :,
@@ -91,29 +91,29 @@ class TestApplyForcing(unittest.TestCase):
         numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(theta_changes_k[:, :, 1:], 0.0, atol=1e-9)
 
-    def test_pull_moves_layer_means_and_keeps_differences(
+    def test_relaxation_moves_layer_averages_and_keeps_differences(
         self,
     ) -> None:
         atmosphere = generate_atmosphere()
         flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
-        warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
+        warm_flow_fields = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         forcing = dataclasses.replace(
             prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
-        pulled_state = apply_forcing.apply_forcing(
-            warm_state,
+        relaxed_flow_fields = apply_forcing.apply_forcing(
+            warm_flow_fields,
             forcing=forcing,
             atmosphere=atmosphere,
             time_step_s=forcing.relaxation_time_s,
         )
-        excess_before = numpy.mean(warm_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
-        excess_after = numpy.mean(pulled_state.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_before = numpy.mean(warm_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_after = numpy.mean(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
-            numpy.ptp(pulled_state.liquid_theta_k, axis=(0, 1)),
-            numpy.ptp(warm_state.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)),
+            numpy.ptp(warm_flow_fields.liquid_theta_k, axis=(0, 1)),
             atol=1e-9,
         )
 

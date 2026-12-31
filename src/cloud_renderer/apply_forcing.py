@@ -74,21 +74,21 @@ class Forcing:
 ##
 
 
-def _pull_layer_means(
+def _relax_layer_averages(
     *,
     values: AirArray,
-    target_means: FloatArray | float,
+    target_averages: FloatArray | float,
     fraction: float,
 ) -> AirArray:
-    """Shift each layer as a whole, so that its mean moves by `fraction` of the way to the target."""
+    """Shift each layer as a whole, so that its average moves by `fraction` of the way to the target."""
     ## add up with 64-bit numbers, because rounding errors pile up in the sum over a whole layer
-    layer_means = numpy.mean(
+    layer_averages = numpy.mean(
         values,
         axis=(0, 1),
         dtype=numpy.float64,
     )
     shifts = numpy.asarray(
-        fraction * (target_means - layer_means),
+        fraction * (target_averages - layer_averages),
         dtype=values.dtype,
     )
     return values + shifts
@@ -103,14 +103,14 @@ def apply_forcing(
 ) -> FlowFields:
     """Heat, moisten, and relax the air for one step; `atmosphere` is the weather that it relaxes towards."""
     fraction = -float(numpy.expm1(-time_step_s / forcing.relaxation_time_s))
-    liquid_theta_k = _pull_layer_means(
+    liquid_theta_k = _relax_layer_averages(
         values=flow_fields.liquid_theta_k,
-        target_means=atmosphere.theta_k,
+        target_averages=atmosphere.theta_k,
         fraction=fraction,
     )
-    total_water_kg_per_kg = _pull_layer_means(
+    total_water_kg_per_kg = _relax_layer_averages(
         values=flow_fields.total_water_kg_per_kg,
-        target_means=atmosphere.total_water_kg_per_kg,
+        target_averages=atmosphere.total_water_kg_per_kg,
         fraction=fraction,
     )
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
@@ -123,14 +123,14 @@ def apply_forcing(
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
     return FlowFields(
         velocity_m_per_s=Velocity(
-            x_faces=_pull_layer_means(
+            x_faces=_relax_layer_averages(
                 values=flow_fields.velocity_m_per_s.x_faces,
-                target_means=forcing.mean_wind_m_per_s,
+                target_averages=forcing.mean_wind_m_per_s,
                 fraction=fraction,
             ),
-            y_faces=_pull_layer_means(
+            y_faces=_relax_layer_averages(
                 values=flow_fields.velocity_m_per_s.y_faces,
-                target_means=0.0,
+                target_averages=0.0,
                 fraction=fraction,
             ),
             z_faces=flow_fields.velocity_m_per_s.z_faces,
