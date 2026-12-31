@@ -118,10 +118,15 @@ class TestLandscapeScene(unittest.TestCase):
             z=300.0,
         )
         light_fraction = compute_phase_functions.compute_diffuse_fraction(
-            4.0, scene.marched_cloud_scene.asymmetry
+            4.0,
+            scene.marched_cloud_scene.asymmetry,
         )
         numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
-        numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
+        numpy.testing.assert_allclose(
+            shaded_color,
+            light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS,
+            rtol=1e-3,
+        )
         ## from above, the cloud dims the ground, and adds the light that it scatters upwards itself
         cloud_only_color = scene.marched_cloud_scene.draw_in_front(
             ray_origin=numpy.array([-500.0, 0.0, 2000.0]),
@@ -143,7 +148,10 @@ class TestLandscapeScene(unittest.TestCase):
         self,
     ) -> None:
         marched_cloud_scene = create_half_cloudy_scene(
-            generate_landscapes.generate_landscape_surface(Landscape(), box=BOX)
+            generate_landscapes.generate_landscape_surface(
+                Landscape(),
+                box=BOX,
+            ),
         ).marched_cloud_scene
         background_colors = numpy.array([[0.2, 0.3, 0.4]])
         colors = marched_cloud_scene.draw_in_front(
@@ -198,7 +206,8 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
     ) -> None:
         """Between two points, the distance to the landscape cannot change by more than how far apart they are."""
         landscape_surface = generate_landscapes.generate_landscape_surface(
-            Landscape(hill_width_m=600.0), box=BOX
+            Landscape(hill_width_m=600.0),
+            box=BOX,
         )
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
@@ -220,8 +229,7 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
             generate_landscapes.generate_landscape_surface(
                 Landscape(seed=_seed),
                 box=BOX,
-            ).signed_distance_params[0]
-            for _seed in (1, 1, 2)
+            ).signed_distance_params[0] for _seed in (1, 1, 2)
         ]
         numpy.testing.assert_array_equal(heights_m[0], heights_m[1])
         self.assertGreater(float(numpy.max(numpy.abs(heights_m[0] - heights_m[2]))), 10.0)
@@ -242,7 +250,12 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
             heights_m.append(
                 [
                     generate_landscapes.interpolate_height(
-                        _x + shift_x, 40.0, samples, first_x, first_y, spacing_m
+                        _x + shift_x,
+                        40.0,
+                        samples,
+                        first_x,
+                        first_y,
+                        spacing_m,
                     ) for _x in numpy.linspace(-600.0, 900.0, 50)
                 ],
             )

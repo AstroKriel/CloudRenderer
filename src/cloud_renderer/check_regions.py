@@ -87,7 +87,12 @@ def estimate_cloud_top(
         ),
         atmosphere=atmosphere,
     )[0, 0]
-    return float(numpy.max(atmosphere.heights_m[buoyancy > 0.0], initial=0.0))
+    return float(
+        numpy.max(
+            atmosphere.heights_m[buoyancy > 0.0],
+            initial=0.0,
+        ),
+    )
 
 
 ##

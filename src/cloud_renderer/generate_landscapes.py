@@ -233,12 +233,19 @@ def find_forest_edge(
 ) -> float:
     """Find the forest value that `forest_fraction` of a large landscape is above."""
     positions = numpy.random.default_rng(0).uniform(
-        -200.0, 200.0, size=(20_000, 2)
+        -200.0,
+        200.0,
+        size=(20_000, 2),
     ) * landscape.forest_width_m
     forest_values = [
         compute_forest_value(_x, _y, landscape.forest_width_m, landscape.seed) for _x, _y in positions
     ]
-    return float(numpy.quantile(forest_values, 1.0 - landscape.forest_fraction))
+    return float(
+        numpy.quantile(
+            forest_values,
+            1.0 - landscape.forest_fraction,
+        ),
+    )
 
 
 @numba.njit(error_model="numpy")
@@ -256,8 +263,10 @@ def interpolate_height(
     index_y = min(int(cell_y), heights_m.shape[1] - 2)
     weight_x, weight_y = cell_x - index_x, cell_y - index_y
     near_height = (1.0 - weight_x) * heights_m[index_x, index_y] + weight_x * heights_m[index_x + 1, index_y]
-    far_height = (1.0 - weight_x) * heights_m[index_x, index_y + 1] + weight_x * heights_m[index_x + 1,
-                                                                                           index_y + 1]
+    far_height = (1.0 - weight_x) * heights_m[index_x, index_y + 1] + weight_x * heights_m[
+        index_x + 1,
+        index_y + 1,
+    ]
     return (1.0 - weight_y) * near_height + weight_y * far_height
 
 
@@ -349,16 +358,28 @@ def _compute_landscape_color(
         return EARTH_COLOR
     elif height <= 0.0:
         return vector_operators.blend_vectors(
-            SHALLOW_WATER_COLOR, DEEP_WATER_COLOR, min(-5.0 * height / hill_height_m, 1.0)
+            SHALLOW_WATER_COLOR,
+            DEEP_WATER_COLOR,
+            min(-5.0 * height / hill_height_m, 1.0),
         )
     elif is_shore:
         return SAND_COLOR
     else:
         slope_x = interpolate_height(
-            x + SLOPE_DISTANCE_M, y, heights_m, lower_x_m, lower_y_m, spacing_m
+            x + SLOPE_DISTANCE_M,
+            y,
+            heights_m,
+            lower_x_m,
+            lower_y_m,
+            spacing_m,
         ) - height
         slope_y = interpolate_height(
-            x, y + SLOPE_DISTANCE_M, heights_m, lower_x_m, lower_y_m, spacing_m
+            x,
+            y + SLOPE_DISTANCE_M,
+            heights_m,
+            lower_x_m,
+            lower_y_m,
+            spacing_m,
         ) - height
         ground_fractions = compute_ground_fractions(
             height,
@@ -368,7 +389,9 @@ def _compute_landscape_color(
             hill_height_m,
         )
         grass_color = vector_operators.blend_vectors(
-            GRASS_COLOR, HILLTOP_COLOR, min(height / hill_height_m, 1.0)
+            GRASS_COLOR,
+            HILLTOP_COLOR,
+            min(height / hill_height_m, 1.0),
         )
         ## no point has two types of plants
         if ground_fractions.broadleaf > 0.0:
@@ -390,8 +413,26 @@ def _compute_height_factor(
 
     Straight down is not the shortest way to a slope. The steepest one decides, so that no ray can jump through a hill.
     """
-    steepest_x = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=0)))) / spacing_m
-    steepest_y = float(numpy.max(numpy.abs(numpy.diff(heights_m, axis=1)))) / spacing_m
+    steepest_x = float(
+        numpy.max(
+            numpy.abs(
+                numpy.diff(
+                    heights_m,
+                    axis=0,
+                ),
+            ),
+        ),
+    ) / spacing_m
+    steepest_y = float(
+        numpy.max(
+            numpy.abs(
+                numpy.diff(
+                    heights_m,
+                    axis=1,
+                ),
+            ),
+        ),
+    ) / spacing_m
     return 1.0 / math.sqrt(1.0 + steepest_x**2 + steepest_y**2)
 
 
@@ -418,7 +459,7 @@ def generate_landscape_surface(
     is_centered_y = math.isclose(lower_y_m, -half_width_y_m)
     if not (is_centered_x and is_centered_y):
         raise ValueError(
-            f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}."
+            f"`box` must be centred on x = 0 and y = 0; got a lower corner of {box.lower_corner}.",
         )
     narrowest_width = 2.0 * min(half_width_x_m, half_width_y_m)
     spacing_m = narrowest_width / NUM_SAMPLES_ACROSS

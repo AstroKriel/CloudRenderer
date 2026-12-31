@@ -198,7 +198,7 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                         ),
                         _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
                         _create_playback_multiple_arg(
-                            simulation_settings=view_rolling_scene.SIMULATION_SETTINGS
+                            simulation_settings=view_rolling_scene.SIMULATION_SETTINGS,
                         ),
                         _SHOW_PERFORMANCE_ARG,
                     ],

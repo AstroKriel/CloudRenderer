@@ -186,7 +186,8 @@ def blend_weather(
         start_fraction = 1.0 - end_fraction
         start_forcing, end_forcing = start_weather.forcing, end_weather.forcing
         surface_pressure_pa = (
-            start_fraction * start_weather.surface_pressure_pa + end_fraction * end_weather.surface_pressure_pa
+            start_fraction * start_weather.surface_pressure_pa +
+            end_fraction * end_weather.surface_pressure_pa
         )
         return Weather(
             atmosphere=_blend_atmospheres(

@@ -42,8 +42,11 @@ def compute_rates(
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, cloud_index] = cloud_water_kg_per_kg
     potential_temperature_rates, water_rates = drop_ice.compute_ice_falling_rates(
-        liquid_potential_temperature_k=atmosphere.potential_temperature_k[numpy.newaxis,
-                                                                          numpy.newaxis, :].copy(),
+        liquid_potential_temperature_k=atmosphere.potential_temperature_k[
+            numpy.newaxis,
+            numpy.newaxis,
+            :,
+        ].copy(),
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,
         density_profile=generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
@@ -71,11 +74,13 @@ class TestDropIce(unittest.TestCase):
         ## what one layer loses, the other gains
         self.assertAlmostEqual(
             float(numpy.sum(densities_kg_per_m3 * water_rates)) /
-            float(densities_kg_per_m3[99] * water_rates[99]), 0.0
+            float(densities_kg_per_m3[99] * water_rates[99]),
+            0.0,
         )
         fall_speed = -water_rates[100] / 1e-4 * DOMAIN.cell_widths_m[2]
         self.assertAlmostEqual(
-            float(fall_speed), drop_ice.compute_fall_speed(float(densities_kg_per_m3[100]) * 1e-4)
+            float(fall_speed),
+            drop_ice.compute_fall_speed(float(densities_kg_per_m3[100]) * 1e-4),
         )
         ## crystals of thin clouds fall at some tens of centimetres per second
         self.assertGreater(fall_speed, 0.3)
@@ -83,7 +88,8 @@ class TestDropIce(unittest.TestCase):
         ## the cloud loses ice, but stays as warm as it was
         heating_per_ice_k = condense_water.compute_heating_per_water(230.0)
         numpy.testing.assert_allclose(
-            potential_temperature_rates * atmosphere.temperature_ratio, -heating_per_ice_k * water_rates
+            potential_temperature_rates * atmosphere.temperature_ratio,
+            -heating_per_ice_k * water_rates,
         )
 
     def test_droplets_do_not_fall(

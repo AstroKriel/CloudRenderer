@@ -130,7 +130,7 @@ def compute_temperature(
     ## how much of the cloud is ice depends on the answer, but only weakly
     for _ in range(NUM_WARMING_STEPS):
         temperature_k = liquid_temperature_k + compute_heating_per_water(
-            temperature_k
+            temperature_k,
         ) * cloud_water_kg_per_kg
     return temperature_k
 
@@ -225,7 +225,7 @@ def compute_buoyancy(
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
         temperature_ratio=atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
         virtual_potential_temperature_k=atmosphere.virtual_potential_temperature_k.astype(
-            liquid_potential_temperature_k.dtype
+            liquid_potential_temperature_k.dtype,
         ),
     )
 

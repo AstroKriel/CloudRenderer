@@ -99,8 +99,9 @@ def _compute_potential_temperature(
         potential_temperature_k -= numpy.interp(
             heights_m,
             (
-                cirrus_layer.bottom_height_m, cirrus_layer.top_height_m,
-                cirrus_layer.top_height_m + CIRRUS_EDGE_M
+                cirrus_layer.bottom_height_m,
+                cirrus_layer.top_height_m,
+                cirrus_layer.top_height_m + CIRRUS_EDGE_M,
             ),
             (0.0, missing_potential_temperature_k, 0.0),
         )
@@ -187,7 +188,8 @@ def generate_atmosphere(
         heights_m < cloud_conditions.mixed_layer_depth_m,
         cloud_conditions.surface_water_kg_per_kg,
         numpy.minimum(
-            relative_humidities * saturation_water_kg_per_kg, cloud_conditions.surface_water_kg_per_kg
+            relative_humidities * saturation_water_kg_per_kg,
+            cloud_conditions.surface_water_kg_per_kg,
         ),
     )
     ## the cirrus layer is allowed to be
@@ -332,7 +334,8 @@ def generate_perturbed_air(
         )
         potential_temperature_changes_k += CIRRUS_POTENTIAL_TEMPERATURE_PERTURBATION_K * patches
         total_water_kg_per_kg *= numpy.maximum(
-            1.0 + cloud_conditions.cirrus_layer.humidity_perturbation_fraction * patches, 0.0
+            1.0 + cloud_conditions.cirrus_layer.humidity_perturbation_fraction * patches,
+            0.0,
         )
     wind_m_per_s = _compute_average_wind(
         cloud_conditions=cloud_conditions,

@@ -71,13 +71,14 @@ class TestCloudSimulation(unittest.TestCase):
         ) as cloud_simulation:
             cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
-            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]), 120.0
+            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]),
+            120.0,
         )
         self.assertEqual(cloud_frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears
         self.assertGreater(
             float(numpy.max(cloud_frames[0].cloud_water_kg_per_kg)),
-            show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+            show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
         )
 
     def test_weather_changes_when_asked_to(
@@ -110,7 +111,8 @@ class TestCloudSimulation(unittest.TestCase):
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.potential_temperature_k,
             prepare_air.generate_atmosphere(
-                condition_types.CUMULUS_CONGESTUS, domain=simulation_settings.domain
+                condition_types.CUMULUS_CONGESTUS,
+                domain=simulation_settings.domain,
             ).potential_temperature_k,
         )
         self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.CUMULUS_CONGESTUS)
@@ -132,7 +134,8 @@ class TestCloudSimulation(unittest.TestCase):
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(
-            condition_types.CUMULUS_MEDIOCRIS, surface_water_kg_per_kg=0.03
+            condition_types.CUMULUS_MEDIOCRIS,
+            surface_water_kg_per_kg=0.03,
         )
         with CloudSimulation(
                 cloud_conditions,

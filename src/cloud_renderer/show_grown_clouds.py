@@ -161,7 +161,9 @@ def generate_cloud(
         WATER_DENSITY_KG_PER_M3 * cloud_appearance.droplet_radius_m
     ) + ice_fractions / (ICE_DENSITY_KG_PER_M3 * cloud_appearance.crystal_radius_m)
     visible_water_kg_per_kg = numpy.where(
-        cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG, cloud_water_kg_per_kg, 0.0
+        cloud_water_kg_per_kg > MIN_CLOUD_WATER_KG_PER_KG,
+        cloud_water_kg_per_kg,
+        0.0,
     )
     if box is None:
         extent_x_m, extent_y_m, extent_z_m = atmosphere.domain.extents_m

@@ -79,7 +79,8 @@ class TestGravityWaves:
             generate_atmospheres.Sounding(
                 heights_m=(0.0, box_width),
                 potential_temperature_k=(
-                    300.0, 300.0 + self.potential_temperature_gradient_k_per_m * box_width
+                    300.0,
+                    300.0 + self.potential_temperature_gradient_k_per_m * box_width,
                 ),
                 total_water_kg_per_kg=(0.0, 0.0),
             ),
@@ -115,8 +116,10 @@ class TestGravityWaves:
                 y_faces=numpy.zeros(shape),
                 z_faces=speed_scale * z_faces,
             ),
-            liquid_potential_temperature_k=numpy.broadcast_to(atmosphere.potential_temperature_k,
-                                                              shape).copy(),
+            liquid_potential_temperature_k=numpy.broadcast_to(
+                atmosphere.potential_temperature_k,
+                shape,
+            ).copy(),
             total_water_kg_per_kg=numpy.zeros(shape),
             sim_time_s=0.0,
         )
@@ -130,10 +133,10 @@ class TestGravityWaves:
             )
             times.append(flow_fields.sim_time_s)
             overlap = float(
-                numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces)
+                numpy.sum(density_profile.faces_kg_per_m3 * flow_fields.velocity_m_per_s.z_faces * z_faces),
             )
             wave_sizes.append(
-                overlap / speed_scale / float(numpy.sum(density_profile.faces_kg_per_m3 * z_faces**2))
+                overlap / speed_scale / float(numpy.sum(density_profile.faces_kg_per_m3 * z_faces**2)),
             )
         return times, wave_sizes
 
@@ -182,7 +185,7 @@ class TestGravityWaves:
         )
         stability = math.sqrt(
             generate_atmospheres.GRAVITY_M_PER_S2 * self.potential_temperature_gradient_k_per_m /
-            average_potential_temperature
+            average_potential_temperature,
         )
         ## the wave is one box wide and half a wave tall
         wavenumber_x = 2.0 * math.pi / self.box_width

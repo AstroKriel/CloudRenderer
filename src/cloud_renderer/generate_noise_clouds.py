@@ -223,7 +223,9 @@ def generate_cumulus(
     cloud_depths = puff_depths - cumulus_shape.raggedness * (1.0 - worley_noise) + 0.35
     ## rising air keeps cooling, so there is more liquid water higher up
     height_fractions = numpy.clip(
-        (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m, 0.0, 1.0
+        (z_positions - cumulus_shape.base_height_m) / cumulus_shape.thickness_m,
+        0.0,
+        1.0,
     )
     edge_factors = numpy.clip(8.0 * cloud_depths, 0.0, 1.0)
     extinctions_per_m = cumulus_shape.max_extinction_per_m * height_fractions**SURFACE_EXPONENT * edge_factors

@@ -72,7 +72,7 @@ class TestUserInterface(unittest.TestCase):
         output = run_tool("grow-cloud", "--cloud-type", "tower")
         self.assertIn(
             "cloud type must be one of cumulus_humilis, cumulus_mediocris, cumulus_congestus; got `tower`.",
-            output
+            output,
         )
 
     def test_sizes_must_be_above_zero(

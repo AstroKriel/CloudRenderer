@@ -90,7 +90,11 @@ def _compute_column_raining_rates(
                     continue
                 air_density = density_profile.cells_kg_per_m3[index_z]
                 layer_mass = air_density * cell_width_z_m
-                rain_density = compute_rain_density(rain_flux, air_density, density_profile.cells_kg_per_m3[0])
+                rain_density = compute_rain_density(
+                    rain_flux,
+                    air_density,
+                    density_profile.cells_kg_per_m3[0],
+                )
                 temperature_k = condense_water.compute_temperature(
                     liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     cloud_water,
@@ -115,8 +119,10 @@ def _compute_column_raining_rates(
                 ## cloud that rains out leaves its heat behind, and rain that evaporates takes it from the air
                 heating_per_water_k = condense_water.compute_heating_per_water(temperature_k)
                 potential_temperature_rates[
-                    index_x, index_y,
-                    index_z] = (heating_per_water_k * raining_rate / temperature_ratio[index_z])
+                    index_x,
+                    index_y,
+                    index_z,
+                ] = (heating_per_water_k * raining_rate / temperature_ratio[index_z])
     return potential_temperature_rates, water_rates
 
 

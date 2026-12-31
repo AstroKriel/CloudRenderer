@@ -208,11 +208,11 @@ class TestMoveAir(unittest.TestCase):
             self.assertGreater(float(numpy.max(final_flow_fields.velocity_m_per_s.z_faces)), 1.0)
             water_ratio = float(
                 numpy.sum(densities_kg_per_m3 * final_flow_fields.total_water_kg_per_kg) /
-                numpy.sum(densities_kg_per_m3 * initial_flow_fields.total_water_kg_per_kg)
+                numpy.sum(densities_kg_per_m3 * initial_flow_fields.total_water_kg_per_kg),
             )
             heat_ratio = float(
                 numpy.sum(densities_kg_per_m3 * final_flow_fields.liquid_potential_temperature_k) /
-                numpy.sum(densities_kg_per_m3 * initial_flow_fields.liquid_potential_temperature_k)
+                numpy.sum(densities_kg_per_m3 * initial_flow_fields.liquid_potential_temperature_k),
             )
             self.assertAlmostEqual(water_ratio, 1.0, places=12)
             self.assertAlmostEqual(heat_ratio, 1.0, places=12)

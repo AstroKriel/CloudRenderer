@@ -64,7 +64,12 @@ class Forcing:
                 "average_wind_m_per_s",
         ):
             validate_arrays.ensure_finite_array(
-                array=numpy.asarray(getattr(self, param_name)),
+                array=numpy.asarray(
+                    getattr(
+                        self,
+                        param_name,
+                    ),
+                ),
                 param_name=param_name,
             )
 

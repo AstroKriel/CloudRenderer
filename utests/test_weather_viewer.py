@@ -83,10 +83,20 @@ class TestWeatherViewer(unittest.TestCase):
     ) -> None:
         cloud_simulation = mock.Mock()
         viewer = create_viewer(cloud_simulation)
-        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.KEYDOWN,
+                key=pygame.K_2,
+            ),
+        )
         cloud_simulation.request_conditions.assert_called_once_with(condition_types.CUMULUS_MEDIOCRIS)
         cloud_simulation.request_random_weather.assert_not_called()
-        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.KEYDOWN,
+                key=pygame.K_0,
+            ),
+        )
         cloud_simulation.request_random_weather.assert_called_once_with()
 
     def test_escape_still_closes_the_window(
@@ -94,7 +104,12 @@ class TestWeatherViewer(unittest.TestCase):
     ) -> None:
         cloud_simulation = mock.Mock()
         viewer = create_viewer(cloud_simulation)
-        viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+        viewer.handle_event(
+            pygame.event.Event(
+                pygame.KEYDOWN,
+                key=pygame.K_ESCAPE,
+            ),
+        )
         self.assertFalse(viewer.is_open)
         self.assertEqual(cloud_simulation.mock_calls, [])
 

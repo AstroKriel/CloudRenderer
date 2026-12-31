@@ -88,7 +88,9 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
         )
         self.assertAlmostEqual(float(numpy.mean(forcing.ground_heating_w_per_m2)) / 120.0, 1.0, delta=0.03)
         self.assertAlmostEqual(
-            float(numpy.mean(forcing.ground_evaporation_w_per_m2)) / 350.0, 1.0, delta=0.03
+            float(numpy.mean(forcing.ground_evaporation_w_per_m2)) / 350.0,
+            1.0,
+            delta=0.03,
         )
 
     def test_heating_follows_the_landscape_that_is_drawn(
@@ -130,7 +132,8 @@ class TestGenerateHeatFromLandscape(unittest.TestCase):
             for _height, _forest_value in ((50.0, -1.0), (50.0, 1.0), (200.0, 1.0), (-1.0, 1.0))
         ]
         self.assertEqual(
-            [_ground_fractions.index(1.0) for _ground_fractions in all_ground_fractions], [1, 2, 3, 0]
+            [_ground_fractions.index(1.0) for _ground_fractions in all_ground_fractions],
+            [1, 2, 3, 0],
         )
         self.assertGreater(heat_ground.BROADLEAF.relative_evaporation, heat_ground.GRASS.relative_evaporation)
         self.assertGreater(heat_ground.CONIFER.relative_heating, 1.5 * heat_ground.GRASS.relative_heating)
