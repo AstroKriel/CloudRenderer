@@ -34,7 +34,7 @@ ROLLING_DOMAIN: RollingDomain = RollingDomain(
 )
 
 
-def make_numbered_ring() -> FloatArray:
+def generate_numbered_ring() -> FloatArray:
     """Give each cell along the ring its own amount of water, namely its place in the ring."""
     num_cells = ROLLING_DOMAIN.air_domain.num_cells
     return numpy.broadcast_to(
@@ -117,7 +117,7 @@ class TestTakeView(unittest.TestCase):
         self,
     ) -> None:
         """Follow one cell of air: in 1 s it moves 5 m towards -x, also while the view crosses from one cell to the next."""
-        ring = make_numbered_ring()
+        ring = generate_numbered_ring()
         for sim_time_s in (0.0, 1.0, 19.0, 21.0, 150.0):
             rolling_view = show_rolling_scenes.extract_view(
                 ring,
@@ -134,7 +134,7 @@ class TestTakeView(unittest.TestCase):
     def test_air_comes_back_after_one_round(
         self,
     ) -> None:
-        ring = make_numbered_ring()
+        ring = generate_numbered_ring()
         views = [
             show_rolling_scenes.extract_view(
                 ring,
@@ -192,7 +192,7 @@ class TestFadeView(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "`side_fade_width_m`"):
             show_rolling_scenes.fade_view(
                 show_rolling_scenes.extract_view(
-                    make_numbered_ring(),
+                    generate_numbered_ring(),
                     rolling_domain=ROLLING_DOMAIN,
                     sim_time_s=0.0,
                 ),
