@@ -54,8 +54,8 @@ def fade_even_water(
             time_s=time_s,
         ),
         rolling_domain=ROLLING_DOMAIN,
-        end_width_m=600.0,
-        edge_width_m=300.0,
+        end_fade_width_m=600.0,
+        side_fade_width_m=300.0,
     )
 
 
@@ -189,7 +189,7 @@ class TestFadeView(unittest.TestCase):
     def test_fade_must_fit_in_view(
         self,
     ) -> None:
-        with self.assertRaisesRegex(ValueError, "`edge_width_m`"):
+        with self.assertRaisesRegex(ValueError, "`side_fade_width_m`"):
             show_rolling_scenes.fade_view(
                 show_rolling_scenes.take_view(
                     make_numbered_ring(),
@@ -197,8 +197,8 @@ class TestFadeView(unittest.TestCase):
                     time_s=0.0,
                 ),
                 rolling_domain=ROLLING_DOMAIN,
-                end_width_m=600.0,
-                edge_width_m=500.0,
+                end_fade_width_m=600.0,
+                side_fade_width_m=500.0,
             )
 
 

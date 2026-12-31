@@ -65,7 +65,7 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (Lighting, {}, "light_elevation_rad", (90.0, )),
     (Lighting, {}, "light_color", ((1.0, 1.0), (1.0, -1.0, 1.0))),
     (CloudAppearance, {}, "droplet_radius_m", (0.0, math.inf)),
-    (RollingSceneAppearance, {}, "end_width_m", (0.0, )),
+    (RollingSceneAppearance, {}, "end_fade_width_m", (0.0, )),
 )
 
 ##

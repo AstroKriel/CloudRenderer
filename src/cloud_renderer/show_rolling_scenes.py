@@ -89,17 +89,17 @@ def fade_view(
     rolling_view: RollingView,
     *,
     rolling_domain: RollingDomain,
-    end_width_m: float,
-    edge_width_m: float,
+    end_fade_width_m: float,
+    side_fade_width_m: float,
 ) -> RollingView:
     """
     Take water away near the outside of the view, so that clouds grow in at one end of the scene and shrink at the other.
 
-    This happens within `end_width_m` of the two ends, and within `edge_width_m` of the two long sides, both in m.
+    This happens within `end_fade_width_m` of the two ends, and within `side_fade_width_m` of the two long sides, both in m.
     """
     side_weights: list[FloatArray] = []
     for axis_index, (param_name, fade_width_m) in enumerate(
-        (("end_width_m", end_width_m), ("edge_width_m", edge_width_m))):
+        (("end_fade_width_m", end_fade_width_m), ("side_fade_width_m", side_fade_width_m))):
         extent = rolling_domain.view_domain.extents_m[axis_index]
         cell_width_m = rolling_domain.view_domain.cell_widths_m[axis_index]
         validate_types.ensure_in_bounds(
@@ -143,21 +143,21 @@ class RollingSceneAppearance:
 
     Fields
     ---
-    - `end_width_m`, `edge_width_m`:
+    - `end_fade_width_m`, `side_fade_width_m`:
         In m; see `fade_view`. The ends are wider, because clouds move through them.
     """
 
     cloud_appearance: CloudAppearance = CloudAppearance()
     landscape: Landscape = Landscape()
-    end_width_m: float = 1800.0
-    edge_width_m: float = 600.0
+    end_fade_width_m: float = 1800.0
+    side_fade_width_m: float = 600.0
 
     def __post_init__(
         self,
     ) -> None:
         for param_name in (
-                "end_width_m",
-                "edge_width_m",
+                "end_fade_width_m",
+                "side_fade_width_m",
         ):
             validate_types.ensure_finite_scalar(
                 param=getattr(self, param_name),
@@ -183,8 +183,8 @@ def make_rolling_scene(
             time_s=time_s,
         ),
         rolling_domain=rolling_domain,
-        end_width_m=rolling_scene_appearance.end_width_m,
-        edge_width_m=rolling_scene_appearance.edge_width_m,
+        end_fade_width_m=rolling_scene_appearance.end_fade_width_m,
+        side_fade_width_m=rolling_scene_appearance.side_fade_width_m,
     )
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     return LandscapeScene(

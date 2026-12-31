@@ -121,8 +121,8 @@ def make_rolling_scene_appearance(
     extent_x_m, extent_y_m, _ = rolling_domain.view_domain.extents_m
     return dataclasses.replace(
         ROLLING_SCENE_APPEARANCE,
-        end_width_m=min(ROLLING_SCENE_APPEARANCE.end_width_m, MAX_FADE_FRACTION * extent_x_m),
-        edge_width_m=min(ROLLING_SCENE_APPEARANCE.edge_width_m, MAX_FADE_FRACTION * extent_y_m),
+        end_fade_width_m=min(ROLLING_SCENE_APPEARANCE.end_fade_width_m, MAX_FADE_FRACTION * extent_x_m),
+        side_fade_width_m=min(ROLLING_SCENE_APPEARANCE.side_fade_width_m, MAX_FADE_FRACTION * extent_y_m),
     )
 
 
