@@ -102,16 +102,16 @@ class TestShiftLayers(unittest.TestCase):
     ) -> None:
         """Move a wave of 20 cells by 30.3 cells, in 101 shifts of 0.3; only its peaks get a little flatter."""
 
-        def make_wave(
+        def generate_wave(
             distance: float,
         ) -> numpy.ndarray:
             wave = numpy.sin(2.0 * numpy.pi * (numpy.arange(20) - distance) / 20.0)
             return numpy.broadcast_to(wave[:, None, None], (20, 1, 1)).copy()
 
-        values = make_wave(0.0)
+        values = generate_wave(0.0)
         for _ in range(101):
             values = shift_layers.shift_layers(values, distances_in_cells=numpy.array([0.3]))
-        numpy.testing.assert_allclose(values, make_wave(30.3), atol=0.07)
+        numpy.testing.assert_allclose(values, generate_wave(30.3), atol=0.07)
 
 
 class TestWindyAir(unittest.TestCase):
