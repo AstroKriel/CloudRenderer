@@ -179,7 +179,7 @@ def _take_weather_requests(
         except queue.Empty:
             return
         if weather_request.cloud_conditions is None:
-            changing_weather.request_random(time_s=time_s)
+            changing_weather.request_random_weather(time_s=time_s)
         else:
             changing_weather.request_conditions(weather_request.cloud_conditions, time_s=time_s)
 
@@ -188,15 +188,15 @@ def _make_changing_weather(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
-    is_random: bool,
+    has_random_weather: bool,
 ) -> ChangingWeather:
     changing_weather = ChangingWeather(
         cloud_conditions,
         domain=simulation_settings.domain,
         weather_changes=simulation_settings.weather_changes,
     )
-    if is_random:
-        changing_weather.request_random(
+    if has_random_weather:
+        changing_weather.request_random_weather(
             time_s=0.0,
             starts_now=False,
         )
@@ -225,7 +225,7 @@ def _grow_forever(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
-    is_random: bool,
+    has_random_weather: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
@@ -236,7 +236,7 @@ def _grow_forever(
     changing_weather = _make_changing_weather(
         cloud_conditions=cloud_conditions,
         simulation_settings=simulation_settings,
-        is_random=is_random,
+        has_random_weather=has_random_weather,
     )
     weather = changing_weather.weather
     if simulation_settings.land_heating is None:
@@ -311,7 +311,7 @@ def _grow_or_report_error(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
-    is_random: bool,
+    has_random_weather: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
@@ -320,7 +320,7 @@ def _grow_or_report_error(
         _grow_forever(
             cloud_conditions=cloud_conditions,
             simulation_settings=simulation_settings,
-            is_random=is_random,
+            has_random_weather=has_random_weather,
             weather_requests=weather_requests,
             cloud_frames=cloud_frames,
         )
@@ -333,7 +333,7 @@ class BackgroundSimulation:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
 
-    Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `is_random` it changes by itself, for the first time after the usual steady time.
+    Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `has_random_weather` it changes by itself, for the first time after the usual steady time.
     """
 
     def __init__(
@@ -341,7 +341,7 @@ class BackgroundSimulation:
         cloud_conditions: CloudConditions,
         *,
         simulation_settings: SimulationSettings,
-        is_random: bool = False,
+        has_random_weather: bool = False,
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
         context = multiprocessing.get_context("spawn")
@@ -352,7 +352,7 @@ class BackgroundSimulation:
             kwargs={
                 "cloud_conditions": cloud_conditions,
                 "simulation_settings": simulation_settings,
-                "is_random": is_random,
+                "has_random_weather": has_random_weather,
                 "weather_requests": self._weather_requests,
                 "cloud_frames": self._cloud_frames,
             },
@@ -381,7 +381,7 @@ class BackgroundSimulation:
         """Let the weather move to some conditions, and stay there."""
         self._weather_requests.put(WeatherRequest(cloud_conditions))
 
-    def request_random(
+    def request_random_weather(
         self,
     ) -> None:
         """Let the weather start changing at random right away, and keep doing so."""

@@ -139,7 +139,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         event: pygame.event.Event,
     ) -> None:
         if event.type == pygame.KEYDOWN and event.key == RANDOM_KEY:
-            self._background_simulation.request_random()
+            self._background_simulation.request_random_weather()
         elif event.type == pygame.KEYDOWN and event.key in CONDITIONS_BY_KEY:
             self._background_simulation.request_conditions(CONDITIONS_BY_KEY[event.key])
         else:

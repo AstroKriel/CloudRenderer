@@ -263,7 +263,7 @@ class ChangingWeather:
         ## where the weather is, or where it is on its way to
         self.cloud_conditions: CloudConditions = cloud_conditions
         self.weather: Weather = make_weather(cloud_conditions, domain=domain)
-        self.is_random: bool = False
+        self.has_random_weather: bool = False
         self._start_weather: Weather = self.weather
         self._end_weather: Weather = self.weather
         ## the first moment of the current stretch of steady weather, which may be in the future
@@ -308,21 +308,21 @@ class ChangingWeather:
         time_s: float,
     ) -> None:
         """Start moving to some conditions at `time_s`, from wherever the weather is by then, and stay there."""
-        self.is_random = False
+        self.has_random_weather = False
         if cloud_conditions != self.cloud_conditions:
             self._start_change(
                 cloud_conditions=cloud_conditions,
                 time_s=time_s,
             )
 
-    def request_random(
+    def request_random_weather(
         self,
         *,
         time_s: float,
         starts_now: bool = True,
     ) -> None:
         """Keep changing at random; the first change starts at `time_s`, or after the usual steady time if not `starts_now`."""
-        self.is_random = True
+        self.has_random_weather = True
         if starts_now:
             self._start_random_change(time_s)
 
@@ -332,7 +332,7 @@ class ChangingWeather:
     ) -> FlowFields:
         """Bring the weather to the time of `flow_fields`, and return the air changed along with it."""
         steady_until_s = self._steady_from_s + self.weather_changes.steady_time_s
-        if self.is_random and not self.is_changing and flow_fields.time_s >= steady_until_s:
+        if self.has_random_weather and not self.is_changing and flow_fields.time_s >= steady_until_s:
             self._start_random_change(flow_fields.time_s)
         if not self.is_changing:
             return flow_fields

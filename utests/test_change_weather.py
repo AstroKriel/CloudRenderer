@@ -62,7 +62,7 @@ def list_random_choices(
         domain=DOMAIN,
         weather_changes=weather_changes,
     )
-    changing_weather.request_random(
+    changing_weather.request_random_weather(
         time_s=0.0,
         starts_now=False,
     )
@@ -224,7 +224,7 @@ class TestChangingWeather(unittest.TestCase):
             domain=DOMAIN,
             weather_changes=WEATHER_CHANGES,
         )
-        changing_weather.request_random(time_s=0.0)
+        changing_weather.request_random_weather(time_s=0.0)
         self.assertNotEqual(changing_weather.cloud_conditions, condition_types.MEDIUM_PUFFS)
         changing_weather.request_conditions(condition_types.MEDIUM_PUFFS, time_s=0.0)
         flow_fields = prepare_air.start_uneven_air(

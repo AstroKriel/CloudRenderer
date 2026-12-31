@@ -135,7 +135,7 @@ def view_scene(
     with BackgroundSimulation(
             cloud_conditions,
             simulation_settings=simulation_settings,
-            is_random=changing_weather,
+            has_random_weather=changing_weather,
     ) as background_simulation:
         viewer = WeatherViewer(
             make_scene(

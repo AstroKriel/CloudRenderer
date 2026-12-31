@@ -91,7 +91,7 @@ class TestBackgroundSimulation(unittest.TestCase):
             first_frame = wait_for_frame(background_simulation)
             background_simulation.request_conditions(condition_types.TOWERS)
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
-            background_simulation.request_random()
+            background_simulation.request_random_weather()
             random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
         self.assertEqual(first_frame.cloud_conditions, condition_types.MEDIUM_PUFFS)
         self.assertFalse(first_frame.is_changing)

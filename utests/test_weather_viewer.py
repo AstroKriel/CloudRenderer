@@ -81,9 +81,9 @@ class TestWeatherViewer(unittest.TestCase):
         viewer = make_viewer(background_simulation)
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_2))
         background_simulation.request_conditions.assert_called_once_with(condition_types.MEDIUM_PUFFS)
-        background_simulation.request_random.assert_not_called()
+        background_simulation.request_random_weather.assert_not_called()
         viewer.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_0))
-        background_simulation.request_random.assert_called_once_with()
+        background_simulation.request_random_weather.assert_called_once_with()
 
     def test_escape_still_closes_the_window(
         self,
