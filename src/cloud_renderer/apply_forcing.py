@@ -115,7 +115,8 @@ def apply_forcing(
     )
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
-    heat_per_potential_temperature = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
+    heat_per_potential_temperature = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.temperature_ratio[
+        0]
     liquid_potential_temperature_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (
         layer_mass * heat_per_potential_temperature
     )

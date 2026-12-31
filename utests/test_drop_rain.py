@@ -84,7 +84,7 @@ class TestDropRain(unittest.TestCase):
         self.assertGreater(float(numpy.sum(layer_rates)), float(numpy.sum(layer_rates[CLOUD_LAYERS])))
         ## it is too warm for ice here, so every kg carries the heat of evaporation
         numpy.testing.assert_allclose(
-            potential_temperature_rates * atmosphere.exner,
+            potential_temperature_rates * atmosphere.temperature_ratio,
             -condense_water.HEATING_PER_WATER_K * water_rates,
         )
 

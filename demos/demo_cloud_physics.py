@@ -85,10 +85,10 @@ def main() -> None:
     ## the slice through the middle
     index_y = DOMAIN.num_cells[1] // 2
     temperatures_k = numpy.vectorize(condense_water.compute_temperature)(
-        flow_fields.liquid_potential_temperature_k[:, index_y] * atmosphere.exner,
+        flow_fields.liquid_potential_temperature_k[:, index_y] * atmosphere.temperature_ratio,
         cloud_water_kg_per_kg[:, index_y],
     )
-    relative_temperatures_k = temperatures_k - atmosphere.potential_temperature_k * atmosphere.exner
+    relative_temperatures_k = temperatures_k - atmosphere.potential_temperature_k * atmosphere.temperature_ratio
     cloud_water_g_per_kg = 1000.0 * cloud_water_kg_per_kg[:, index_y]
     upward_velocities_m_per_s = flow_fields.velocity_m_per_s.z_faces[:, index_y, :-1]
     quantities = (

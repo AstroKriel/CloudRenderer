@@ -83,7 +83,7 @@ class TestDropIce(unittest.TestCase):
         ## the cloud loses ice, but stays as warm as it was
         heating_per_ice_k = condense_water.compute_heating_per_water(230.0)
         numpy.testing.assert_allclose(
-            potential_temperature_rates * atmosphere.exner, -heating_per_ice_k * water_rates
+            potential_temperature_rates * atmosphere.temperature_ratio, -heating_per_ice_k * water_rates
         )
 
     def test_droplets_do_not_fall(

@@ -42,7 +42,7 @@ def compute_fall_speed(
 def _compute_column_ice_falling_rates(
     liquid_potential_temperature_k: AirArray,
     cloud_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     density_profile: DensityProfile,
     cell_width_z_m: float,
 ) -> tuple[AirArray, AirArray]:
@@ -59,7 +59,8 @@ def _compute_column_ice_falling_rates(
                 ## nothing falls through the ground; it is too warm for ice there anyway
                 if cloud_water > 0.0 and index_z > 0:
                     temperature_k = condense_water.compute_temperature(
-                        liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
+                        liquid_potential_temperature_k[index_x, index_y, index_z] *
+                        temperature_ratio[index_z],
                         cloud_water,
                     )
                     ice_density = density_profile.cells_kg_per_m3[
@@ -69,8 +70,9 @@ def _compute_column_ice_falling_rates(
                               flux_below) / (density_profile.cells_kg_per_m3[index_z] * cell_width_z_m)
                 water_rates[index_x, index_y, index_z] = water_rate
                 ## ice arrives without warming the air, so if it all evaporated, the air would be colder than before
-                potential_temperature_rates[index_x, index_y,
-                                            index_z] = (-heating_per_ice_k * water_rate / exner[index_z])
+                potential_temperature_rates[
+                    index_x, index_y,
+                    index_z] = (-heating_per_ice_k * water_rate / temperature_ratio[index_z])
                 flux_above = flux_below
     return potential_temperature_rates, water_rates
 
@@ -90,7 +92,7 @@ def compute_ice_falling_rates(
     return _compute_column_ice_falling_rates(
         liquid_potential_temperature_k,
         cloud_water_kg_per_kg,
-        atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
+        atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
         density_profile,
         atmosphere.domain.cell_widths_m[2],
     )

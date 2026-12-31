@@ -121,7 +121,7 @@ def _compute_saturation_profile(
     atmosphere: Atmosphere,
 ) -> FloatArray:
     return condense_water.compute_saturation_profile(
-        temperatures_k=atmosphere.potential_temperature_k * atmosphere.exner,
+        temperatures_k=atmosphere.potential_temperature_k * atmosphere.temperature_ratio,
         pressures_pa=atmosphere.pressure_pa,
     )
 

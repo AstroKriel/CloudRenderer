@@ -73,7 +73,7 @@ def _compute_column_raining_rates(
     liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     pressure_pa: AirArray,
     density_profile: DensityProfile,
     cell_width_z_m: float,
@@ -92,7 +92,7 @@ def _compute_column_raining_rates(
                 layer_mass = air_density * cell_width_z_m
                 rain_density = compute_rain_density(rain_flux, air_density, density_profile.cells_kg_per_m3[0])
                 temperature_k = condense_water.compute_temperature(
-                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     cloud_water,
                 )
                 if cloud_water > 0.0:
@@ -114,8 +114,9 @@ def _compute_column_raining_rates(
                 water_rates[index_x, index_y, index_z] = -raining_rate
                 ## cloud that rains out leaves its heat behind, and rain that evaporates takes it from the air
                 heating_per_water_k = condense_water.compute_heating_per_water(temperature_k)
-                potential_temperature_rates[index_x, index_y,
-                                            index_z] = (heating_per_water_k * raining_rate / exner[index_z])
+                potential_temperature_rates[
+                    index_x, index_y,
+                    index_z] = (heating_per_water_k * raining_rate / temperature_ratio[index_z])
     return potential_temperature_rates, water_rates
 
 
@@ -137,7 +138,7 @@ def compute_raining_rates(
         liquid_potential_temperature_k,
         total_water_kg_per_kg,
         cloud_water_kg_per_kg,
-        atmosphere.exner.astype(number_type),
+        atmosphere.temperature_ratio.astype(number_type),
         atmosphere.pressure_pa.astype(number_type),
         density_profile,
         atmosphere.domain.cell_widths_m[2],

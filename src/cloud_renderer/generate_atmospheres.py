@@ -85,8 +85,8 @@ class Atmosphere:
     - `total_water_kg_per_kg`:
         Water vapour, in kg per kg of air.
 
-    - `exner`:
-        Multiply a potential temperature by this to get the temperature.
+    - `temperature_ratio`:
+        The temperature divided by the potential temperature, also called the Exner function.
 
     - `pressure_pa`:
         In Pa.
@@ -99,7 +99,7 @@ class Atmosphere:
     heights_m: FloatArray
     potential_temperature_k: FloatArray
     total_water_kg_per_kg: FloatArray
-    exner: FloatArray
+    temperature_ratio: FloatArray
     pressure_pa: FloatArray
     densities_kg_per_m3: FloatArray
 
@@ -155,23 +155,28 @@ def compute_hydrostatic_atmosphere(
     virtual_potential_temperature_k = potential_temperature_k * (
         1.0 + VIRTUAL_TEMPERATURE_FACTOR * total_water_kg_per_kg
     )
-    surface_exner = (surface_pressure_pa /
-                     REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
-    ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual potential temperature)
-    exner_drops = (
+    surface_temperature_ratio = (surface_pressure_pa /
+                                 REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
+    ## balance of weight and pressure: d(temperature ratio)/dz = -gravity / (heat capacity * virtual potential temperature)
+    temperature_ratio_drops = (
         GRAVITY_M_PER_S2 * domain.cell_widths_m[2] / HEAT_CAPACITY_J_PER_KG_K /
         virtual_potential_temperature_k
     )
-    exner = surface_exner - numpy.cumsum(exner_drops) + 0.5 * exner_drops
-    pressure_pa = REFERENCE_PRESSURE_PA * exner**(HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K)
+    temperature_ratio = surface_temperature_ratio - numpy.cumsum(
+        temperature_ratio_drops
+    ) + 0.5 * temperature_ratio_drops
+    pressure_pa = REFERENCE_PRESSURE_PA * temperature_ratio**(
+        HEAT_CAPACITY_J_PER_KG_K / GAS_CONSTANT_J_PER_KG_K
+    )
     return Atmosphere(
         domain=domain,
         heights_m=compute_layer_heights(domain),
         potential_temperature_k=potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        exner=exner,
+        temperature_ratio=temperature_ratio,
         pressure_pa=pressure_pa,
-        densities_kg_per_m3=pressure_pa / (GAS_CONSTANT_J_PER_KG_K * potential_temperature_k * exner),
+        densities_kg_per_m3=pressure_pa /
+        (GAS_CONSTANT_J_PER_KG_K * potential_temperature_k * temperature_ratio),
     )
 
 

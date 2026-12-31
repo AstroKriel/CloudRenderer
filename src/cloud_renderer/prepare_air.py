@@ -60,18 +60,18 @@ def _compute_stratosphere_potential_temperature(
     base_potential_temperature_k = mixed_potential_temperature_k + potential_temperature_gradient_k_per_m * (
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
-    ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / potential temperature
+    ## the weight of the air lowers `temperature_ratio` by this much from the ground up, times the integral of 1 / potential temperature
     weight_k_per_m = generate_atmospheres.GRAVITY_M_PER_S2 / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
-    surface_exner = (cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA)**(
-        generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
-    )
+    surface_temperature_ratio = (
+        cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA
+    )**(generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K)
     inverse_potential_temperature_integral = (
         cloud_conditions.mixed_layer_depth_m / mixed_potential_temperature_k +
         math.log(base_potential_temperature_k / mixed_potential_temperature_k) /
         potential_temperature_gradient_k_per_m
     )
     base_temperature_k = base_potential_temperature_k * (
-        surface_exner - weight_k_per_m * inverse_potential_temperature_integral
+        surface_temperature_ratio - weight_k_per_m * inverse_potential_temperature_integral
     )
     return base_potential_temperature_k * numpy.exp(
         weight_k_per_m * (heights_m - cloud_conditions.tropopause_height_m) / base_temperature_k,
@@ -176,7 +176,7 @@ def generate_atmosphere(
         domain=domain,
     )
     saturation_water_kg_per_kg = condense_water.compute_saturation_profile(
-        temperatures_k=potential_temperature_k * dry_atmosphere.exner,
+        temperatures_k=potential_temperature_k * dry_atmosphere.temperature_ratio,
         pressures_pa=dry_atmosphere.pressure_pa,
     )
     relative_humidities = _compute_relative_humidities(

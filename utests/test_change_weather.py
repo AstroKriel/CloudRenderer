@@ -50,7 +50,7 @@ def compute_relative_humidities(
     atmosphere: Atmosphere,
 ) -> numpy.ndarray:
     return atmosphere.total_water_kg_per_kg / condense_water.compute_saturation_profile(
-        temperatures_k=atmosphere.potential_temperature_k * atmosphere.exner,
+        temperatures_k=atmosphere.potential_temperature_k * atmosphere.temperature_ratio,
         pressures_pa=atmosphere.pressure_pa,
     )
 

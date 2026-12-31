@@ -75,7 +75,7 @@ class TestApplyForcing(unittest.TestCase):
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
-        temperature_k = atmosphere.potential_temperature_k[0] * atmosphere.exner[0]
+        temperature_k = atmosphere.potential_temperature_k[0] * atmosphere.temperature_ratio[0]
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
@@ -87,7 +87,7 @@ class TestApplyForcing(unittest.TestCase):
             :,
             :,
             0,
-        ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
+        ] * atmosphere.temperature_ratio[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
         added_water = water_changes[:, :, 0] * condense_water.EVAPORATION_HEAT_J_PER_KG * layer_mass
         numpy.testing.assert_allclose(added_heat, 10.0 * forcing.ground_heating_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)

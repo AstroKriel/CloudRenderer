@@ -142,7 +142,7 @@ def compute_temperature(
 def _compute_cell_cloud_water(
     liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     pressure_pa: AirArray,
 ) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
@@ -151,7 +151,7 @@ def _compute_cell_cloud_water(
         for index_y in range(num_cells_y):
             for index_z in range(num_cells_z):
                 cloud_water_kg_per_kg[index_x, index_y, index_z] = compute_condensed_water(
-                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     total_water_kg_per_kg[index_x, index_y, index_z],
                     pressure_pa[index_z],
                 )
@@ -166,7 +166,7 @@ def _compute_cell_buoyancy(
     liquid_potential_temperature_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
-    exner: AirArray,
+    temperature_ratio: AirArray,
     virtual_potential_temperature_k: AirArray,
 ) -> AirArray:
     num_cells_x, num_cells_y, num_cells_z = liquid_potential_temperature_k.shape
@@ -177,9 +177,9 @@ def _compute_cell_buoyancy(
                 cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
                 vapour = total_water_kg_per_kg[index_x, index_y, index_z] - cloud_water
                 potential_temperature_k = compute_temperature(
-                    liquid_potential_temperature_k[index_x, index_y, index_z] * exner[index_z],
+                    liquid_potential_temperature_k[index_x, index_y, index_z] * temperature_ratio[index_z],
                     cloud_water,
-                ) / exner[index_z]
+                ) / temperature_ratio[index_z]
                 virtual_factor = 1.0 + generate_atmospheres.VIRTUAL_TEMPERATURE_FACTOR * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
                     potential_temperature_k * virtual_factor / virtual_potential_temperature_k[index_z] - 1.0
@@ -202,7 +202,7 @@ def compute_cloud_water(
     return _compute_cell_cloud_water(
         liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
+        temperature_ratio=atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
         pressure_pa=atmosphere.pressure_pa.astype(liquid_potential_temperature_k.dtype),
     )
 
@@ -223,7 +223,7 @@ def compute_buoyancy(
         liquid_potential_temperature_k=liquid_potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-        exner=atmosphere.exner.astype(liquid_potential_temperature_k.dtype),
+        temperature_ratio=atmosphere.temperature_ratio.astype(liquid_potential_temperature_k.dtype),
         virtual_potential_temperature_k=atmosphere.virtual_potential_temperature_k.astype(
             liquid_potential_temperature_k.dtype
         ),

@@ -153,7 +153,7 @@ def generate_cloud(
     ice_fractions = numpy.array(
         [
             condense_water.compute_ice_fraction(_temperature_k)
-            for _temperature_k in atmosphere.potential_temperature_k * atmosphere.exner
+            for _temperature_k in atmosphere.potential_temperature_k * atmosphere.temperature_ratio
         ],
     )
     ## the area that a kg of droplets, and a kg of crystals, puts in the way of light

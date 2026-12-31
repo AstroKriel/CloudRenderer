@@ -181,7 +181,7 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(1, 1, 160),
             ),
         )
-        temperatures_k = atmosphere.potential_temperature_k * atmosphere.exner
+        temperatures_k = atmosphere.potential_temperature_k * atmosphere.temperature_ratio
         is_high = atmosphere.heights_m > condition_types.CUMULUS_MEDIOCRIS.tropopause_height_m
         self.assertGreater(float(temperatures_k[0]), 290.0)
         numpy.testing.assert_allclose(temperatures_k[is_high], temperatures_k[~is_high][-1], atol=0.5)
