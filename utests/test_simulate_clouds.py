@@ -93,21 +93,22 @@ class TestCloudSimulation(unittest.TestCase):
                 simulation_settings=simulation_settings,
         ) as cloud_simulation:
             first_frame = wait_for_frame(cloud_simulation)
-            cloud_simulation.request_conditions(condition_types.TOWERS)
+            cloud_simulation.request_conditions(condition_types.CUMULUS_CONGESTUS)
             cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(12)]
             cloud_simulation.request_random_weather()
             random_frames = [wait_for_frame(cloud_simulation) for _ in range(6)]
         self.assertEqual(first_frame.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
-        self.assertEqual(cloud_frames[-1].cloud_conditions, condition_types.TOWERS)
+        self.assertEqual(cloud_frames[-1].cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         self.assertFalse(cloud_frames[-1].is_changing)
         ## the pictures need the air as it is by then
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.theta_k,
-            prepare_air.make_atmosphere(condition_types.TOWERS, domain=simulation_settings.domain).theta_k,
+            prepare_air.make_atmosphere(condition_types.CUMULUS_CONGESTUS,
+                                        domain=simulation_settings.domain).theta_k,
         )
-        self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.TOWERS)
+        self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.CUMULUS_CONGESTUS)
 
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,

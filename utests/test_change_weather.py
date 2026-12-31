@@ -41,7 +41,9 @@ WEATHER_PATTERN: WeatherPattern = WeatherPattern(
     seed=3,
 )
 HUMILIS_WEATHER: Weather = change_weather.make_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
-TOWERS_WEATHER: Weather = change_weather.make_weather(condition_types.TOWERS, domain=DOMAIN)
+CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.make_weather(
+    condition_types.CUMULUS_CONGESTUS, domain=DOMAIN
+)
 
 
 def compute_humidities(
@@ -108,10 +110,10 @@ class TestBlendWeather(unittest.TestCase):
     def test_ends_are_approached_smoothly(
         self,
     ) -> None:
-        for end_fraction, weather in ((1e-9, HUMILIS_WEATHER), (1.0 - 1e-9, TOWERS_WEATHER)):
+        for end_fraction, weather in ((1e-9, HUMILIS_WEATHER), (1.0 - 1e-9, CUMULUS_CONGESTUS_WEATHER)):
             blended_weather = change_weather.blend_weather(
                 start_weather=HUMILIS_WEATHER,
-                end_weather=TOWERS_WEATHER,
+                end_weather=CUMULUS_CONGESTUS_WEATHER,
                 end_fraction=end_fraction,
             )
             for name in ("theta_k", "total_water_kg_per_kg", "pressure_pa", "densities_kg_per_m3"):
@@ -130,10 +132,10 @@ class TestBlendWeather(unittest.TestCase):
                 HUMILIS_WEATHER,
                 change_weather.blend_weather(
                     start_weather=HUMILIS_WEATHER,
-                    end_weather=TOWERS_WEATHER,
+                    end_weather=CUMULUS_CONGESTUS_WEATHER,
                     end_fraction=0.5,
                 ),
-                TOWERS_WEATHER,
+                CUMULUS_CONGESTUS_WEATHER,
             )
         ]
         largest_humidities = numpy.maximum(all_humidities[0], all_humidities[2])
@@ -176,12 +178,12 @@ class TestChangingWeather(unittest.TestCase):
             atmosphere=start_atmosphere,
         )
         start_unevenness_k = flow_fields.liquid_theta_k - start_atmosphere.theta_k
-        changing_weather.request_conditions(condition_types.TOWERS, sim_time_s=0.0)
-        self.assertEqual(changing_weather.cloud_conditions, condition_types.TOWERS)
+        changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
+        self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
             self.assertEqual(changing_weather.is_changing, sim_time_s < 600.0)
-        end_atmosphere = prepare_air.make_atmosphere(condition_types.TOWERS, domain=DOMAIN)
+        end_atmosphere = prepare_air.make_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
         numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, end_atmosphere.theta_k)
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
@@ -204,7 +206,7 @@ class TestChangingWeather(unittest.TestCase):
             condition_types.CUMULUS_HUMILIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
-        changing_weather.request_conditions(condition_types.TOWERS, sim_time_s=0.0)
+        changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=300.0))
         theta_k = changing_weather.weather.atmosphere.theta_k
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=300.0)

@@ -26,7 +26,7 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 ## === GLOBAL PARAMS
 ##
 
-## more than a cloud holds, in kg per kg of air: the thickest cloud in 3 hours of `CUMULUS_MEDIOCRIS` and of `TOWERS` had
+## more than a cloud holds, in kg per kg of air: the thickest cloud in 3 hours of `CUMULUS_MEDIOCRIS` and of `CUMULUS_CONGESTUS` had
 ## 5.8e-3. The most in the clouds of the moment would do too, but it jumps, and then the ends of the view flicker
 MAX_CLOUD_WATER_KG_PER_KG: float = 7e-3
 

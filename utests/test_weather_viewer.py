@@ -43,7 +43,7 @@ def make_viewer(
             num_pixels_x=4,
             num_pixels_z=4,
         ),
-        title="towers",
+        title="cumulus_congestus",
     )
 
 

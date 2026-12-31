@@ -32,7 +32,7 @@ from cloud_renderer.simulate_clouds import SimulationSettings
 ## === INPUT VALUE TYPES
 ##
 
-DEFAULT_CLOUD_TYPE: str = "towers"
+DEFAULT_CLOUD_TYPE: str = "cumulus_congestus"
 CLOUD_TYPES_TEXT: str = ", ".join(condition_types.CLOUD_TYPES)
 
 

@@ -96,7 +96,7 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         self.assertGreater(
-            compute_cloud_top(condition_types.TOWERS),
+            compute_cloud_top(condition_types.CUMULUS_CONGESTUS),
             compute_cloud_top(condition_types.CUMULUS_HUMILIS) + 500.0,
         )
 
@@ -161,12 +161,14 @@ class TestCloudConditions(unittest.TestCase):
     ) -> None:
         """In more stable air, clouds stop lower down; none gets far into the stratosphere."""
         cloud_tops_m = [
-            check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in
-            (condition_types.CUMULUS_HUMILIS, condition_types.CUMULUS_MEDIOCRIS, condition_types.TOWERS)
+            check_regions.estimate_cloud_top(_cloud_conditions) for _cloud_conditions in (
+                condition_types.CUMULUS_HUMILIS, condition_types.CUMULUS_MEDIOCRIS,
+                condition_types.CUMULUS_CONGESTUS
+            )
         ]
         self.assertEqual(cloud_tops_m, sorted(cloud_tops_m))
         self.assertGreater(cloud_tops_m[1], cloud_tops_m[0] + 3000.0)
-        self.assertLess(cloud_tops_m[2], condition_types.TOWERS.tropopause_height_m + 1000.0)
+        self.assertLess(cloud_tops_m[2], condition_types.CUMULUS_CONGESTUS.tropopause_height_m + 1000.0)
 
     def test_stratosphere_is_as_cold_as_the_tropopause(
         self,
@@ -186,9 +188,9 @@ class TestCloudConditions(unittest.TestCase):
     def test_one_condition_can_be_changed(
         self,
     ) -> None:
-        cloud_conditions = dataclasses.replace(condition_types.TOWERS, wind_shear_per_s=0.004)
+        cloud_conditions = dataclasses.replace(condition_types.CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
         self.assertEqual(
-            cloud_conditions.theta_gradient_k_per_m, condition_types.TOWERS.theta_gradient_k_per_m
+            cloud_conditions.theta_gradient_k_per_m, condition_types.CUMULUS_CONGESTUS.theta_gradient_k_per_m
         )
         atmosphere = prepare_air.make_atmosphere(
             cloud_conditions,
