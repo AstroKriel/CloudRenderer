@@ -10,8 +10,8 @@ import numpy
 
 ## local
 from cloud_renderer import condense_water
+from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
 
 ##
 ## === GLOBAL PARAMS

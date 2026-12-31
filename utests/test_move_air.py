@@ -19,15 +19,15 @@ from cloud_renderer import (
     advect_fields,
     condition_types,
     drive_air,
-    make_atmospheres,
+    generate_atmospheres,
+    generate_bubbles,
     move_air,
     prepare_air,
     remove_divergence,
-    start_bubbles,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
+from cloud_renderer.generate_atmospheres import Atmosphere, DensityProfile
 
 ##
 ## === HELPERS
@@ -36,17 +36,17 @@ from cloud_renderer.make_atmospheres import Atmosphere, DensityProfile
 CELL_WIDTHS: Vector = (100.0, 80.0, 50.0)
 
 
-def make_thinning_densities(
+def generate_thinning_densities(
     num_layers: int,
 ) -> DensityProfile:
     """Let the density halve every three layers, which is far quicker than in real air."""
-    return make_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
+    return generate_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
 
 
-def make_random_velocity(
+def generate_random_velocity(
     num_cells: tuple[int, int, int],
 ) -> Velocity:
-    """Make a flow without any pattern, that still stops at the ground and at the top."""
+    """Generate a flow without any pattern, that still stops at the ground and at the top."""
     random_generator = numpy.random.default_rng(1)
     z_faces = random_generator.normal(size=(num_cells[0], num_cells[1], num_cells[2] + 1))
     z_faces[:, :, 0] = 0.0
@@ -62,15 +62,15 @@ def grow_small_bubble(
     num_cells_y: int,
 ) -> tuple[Atmosphere, FlowFields, FlowFields]:
     """Let a bubble rise for five minutes; return the air before and after."""
-    atmosphere = make_atmospheres.make_atmosphere(
-        make_atmospheres.FAIR_WEATHER,
+    atmosphere = generate_atmospheres.generate_atmosphere(
+        generate_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(2000.0, 100.0 * num_cells_y, 2400.0),
             num_cells=(20, num_cells_y, 24),
         ),
     )
-    initial_flow_fields = start_bubbles.make_bubble_in_still_air(
-        start_bubbles.Bubble(
+    initial_flow_fields = generate_bubbles.generate_bubble_in_still_air(
+        generate_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
             extra_theta_k=1.0,
@@ -97,9 +97,9 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells in [(8, 1, 6), (8, 10, 6), (7, 9, 5)]:
-            density_profile = make_thinning_densities(num_cells[2])
+            density_profile = generate_thinning_densities(num_cells[2])
             velocity_m_per_s = remove_divergence.remove_divergence(
-                make_random_velocity(num_cells),
+                generate_random_velocity(num_cells),
                 cell_widths_m=CELL_WIDTHS,
                 density_profile=density_profile,
             )
@@ -110,9 +110,9 @@ class TestMoveAir(unittest.TestCase):
     def test_even_field_stays_even(
         self,
     ) -> None:
-        density_profile = make_thinning_densities(6)
+        density_profile = generate_thinning_densities(6)
         velocity_m_per_s = remove_divergence.remove_divergence(
-            make_random_velocity((8, 10, 6)),
+            generate_random_velocity((8, 10, 6)),
             cell_widths_m=CELL_WIDTHS,
             density_profile=density_profile,
         )
@@ -129,15 +129,15 @@ class TestMoveAir(unittest.TestCase):
     def test_still_air_stays_still(
         self,
     ) -> None:
-        atmosphere = make_atmospheres.make_atmosphere(
-            make_atmospheres.FAIR_WEATHER,
+        atmosphere = generate_atmospheres.generate_atmosphere(
+            generate_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 800.0, 2400.0),
                 num_cells=(8, 8, 24),
             ),
         )
-        flow_fields = start_bubbles.make_bubble_in_still_air(
-            start_bubbles.Bubble(
+        flow_fields = generate_bubbles.generate_bubble_in_still_air(
+            generate_bubbles.Bubble(
                 center_height_m=500.0,
                 radius_m=450.0,
                 extra_theta_k=0.0,
@@ -156,8 +156,8 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         """Steps that are too long add energy to air that bobs up and down; with 20 s this doubles its speed."""
-        fair_atmosphere = make_atmospheres.make_atmosphere(
-            make_atmospheres.FAIR_WEATHER,
+        fair_atmosphere = generate_atmospheres.generate_atmosphere(
+            generate_atmospheres.FAIR_WEATHER,
             domain=Domain(
                 extents_m=(800.0, 100.0, 1600.0),
                 num_cells=(8, 1, 16),
@@ -220,7 +220,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
-        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         rounded_state = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
             atmosphere=atmosphere,

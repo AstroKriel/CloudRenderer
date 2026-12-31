@@ -20,11 +20,11 @@ from hlidskjalf.scene_types import FloatArray
 from hlidskjalf.vector_operators import Vector
 
 ## local
-from cloud_renderer import make_landscapes
+from cloud_renderer import generate_landscapes
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
@@ -114,14 +114,14 @@ ROCK: GroundType = GroundType(
     relative_energy=0.8,
     bowen_ratio=3.0,
 )
-## in the order of `make_landscapes.GroundShares`
+## in the order of `generate_landscapes.GroundFractions`
 GROUND_TYPES: tuple[GroundType, ...] = (WATER, GRASS, BROADLEAF, CONIFER, ROCK)
 
 
 @dataclass(frozen=True)
-class LandHeating:
+class LandscapeHeating:
     """
-    Land that warms and moistens the air unevenly.
+    A landscape that warms and moistens the air unevenly.
 
     Fields
     ---
@@ -132,7 +132,7 @@ class LandHeating:
         How much of the difference between types of ground and between slopes the air feels: 0 warms it evenly, and 1 takes the values of `GROUND_TYPES` as they are. Those are for sunny weather without wind. Real wind, and shadows of clouds on the ground, neither of which is simulated, even things out, so the default is in between.
 
     - `rolling_domain`:
-        If the land passes by, this says how. Leave it out for land that stays where it is.
+        If the landscape passes by, this says how. Leave it out for a landscape that stays where it is.
     """
 
     landscape: Landscape
@@ -161,7 +161,7 @@ class LandHeating:
 
 
 ##
-## === LAND TO RELATIVE RATES
+## === LANDSCAPE TO RELATIVE RATES
 ##
 
 
@@ -179,21 +179,21 @@ def _compute_point_rates(
     relative_evaporations: tuple[float, ...],
 ) -> tuple[float, float]:
     """Compute how much heat and how much vapour one point gives off."""
-    height = make_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
+    height = generate_landscapes.compute_height(x, y, hill_width_m, hill_height_m, seed)
     if height <= 0.0:
         return relative_heatings[0], relative_evaporations[0]
     else:
-        step = make_landscapes.SLOPE_DISTANCE_M
+        step = generate_landscapes.SLOPE_DISTANCE_M
         slope_x = (
-            make_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height
+            generate_landscapes.compute_height(x + step, y, hill_width_m, hill_height_m, seed) - height
         ) / step
         slope_y = (
-            make_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
+            generate_landscapes.compute_height(x, y + step, hill_width_m, hill_height_m, seed) - height
         ) / step
-        ground_fractions = make_landscapes.compute_ground_fractions(
+        ground_fractions = generate_landscapes.compute_ground_fractions(
             height,
             numpy.sqrt(slope_x**2 + slope_y**2),
-            make_landscapes.compute_forest_value(x, y, forest_width_m, seed),
+            generate_landscapes.compute_forest_value(x, y, forest_width_m, seed),
             forest_edge,
             hill_height_m,
         )
@@ -273,7 +273,7 @@ def _compute_relative_rates(
         landscape.hill_height_m,
         landscape.forest_width_m,
         landscape.seed,
-        make_landscapes.find_forest_edge(landscape),
+        generate_landscapes.find_forest_edge(landscape),
         light_direction,
         tuple(_ground_type.relative_heating for _ground_type in GROUND_TYPES),
         tuple(_ground_type.relative_evaporation for _ground_type in GROUND_TYPES),
@@ -286,7 +286,7 @@ def _compute_reference_rates(
     landscape: Landscape,
     light_direction: Vector,
 ) -> tuple[float, float]:
-    """Average the heat and the vapour over a piece of land that is much larger than any region."""
+    """Average the heat and the vapour over a landscape that is much larger than any region."""
     positions = numpy.random.default_rng(0).uniform(
         -0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
         0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
@@ -309,44 +309,46 @@ def _compute_reference_rates(
 ##
 
 
-def _compute_land_positions(
+def _compute_landscape_positions(
     *,
-    land_heating: LandHeating,
+    landscape_heating: LandscapeHeating,
     domain: Domain,
     sim_time_s: float,
 ) -> FloatArray:
     """
-    Compute which place on the land is below each column of cells along x.
+    Compute which place in the landscape is below each column of cells along x.
 
-    In a rolling scene, a column that leaves the view goes on to the land that comes into view next. So it has all of the ghost zone to get used to that land before it can be seen.
+    In a rolling scene, a column that leaves the view goes on to the landscape that comes into view next. So it has all of the ghost zone to get used to that landscape before it can be seen.
     """
     cell_width_m = domain.cell_widths_m[0]
     positions = cell_width_m * (numpy.arange(domain.num_cells[0], dtype=numpy.float64) + 0.5)
-    rolling_domain = land_heating.rolling_domain
+    rolling_domain = landscape_heating.rolling_domain
     if rolling_domain is None:
         return positions - 0.5 * domain.extents_m[0]
     else:
         if domain != rolling_domain.air_domain:
-            raise ValueError("`domain` must be the `air_domain` of the rolling domain that the land is in.")
+            raise ValueError(
+                "`domain` must be the `air_domain` of the rolling domain that the landscape is in."
+            )
         passed_distance_m = rolling_domain.speed_m_per_s * sim_time_s
         num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
         return positions + num_rounds * domain.extents_m[0] - 0.5 * rolling_domain.view_domain.extents_m[0]
 
 
-def make_uneven_drive(
+def generate_heat_from_landscape(
     drive: Drive,
     *,
-    land_heating: LandHeating,
+    landscape_heating: LandscapeHeating,
     domain: Domain,
     sim_time_s: float = 0.0,
 ) -> Drive:
     """
-    Spread the heat and the vapour of `drive` unevenly, as the land below each cell asks for.
+    Generate the heat and the vapour that rise from the landscape below each cell; the rest of `drive` stays the same.
 
-    Averaged over a very large piece of land, they stay what they were. A region with many lakes gets less heat than that, and one with many forests and rocks more.
+    Averaged over a very large landscape, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
-    land_positions = _compute_land_positions(
-        land_heating=land_heating,
+    landscape_positions = _compute_landscape_positions(
+        landscape_heating=landscape_heating,
         domain=domain,
         sim_time_s=sim_time_s,
     )
@@ -355,19 +357,19 @@ def make_uneven_drive(
     y_centers = cell_width_y_m * (numpy.arange(num_cells_y, dtype=numpy.float64) +
                                   0.5) - 0.5 * domain.extents_m[1]
     relative_rates = _compute_relative_rates(
-        x_values=numpy.repeat(land_positions, num_cells_y),
+        x_values=numpy.repeat(landscape_positions, num_cells_y),
         y_values=numpy.tile(y_centers, num_cells_x),
         cell_width_x_m=cell_width_x_m,
         cell_width_y_m=cell_width_y_m,
         num_points_per_cell=NUM_POINTS_PER_CELL,
-        landscape=land_heating.landscape,
-        light_direction=land_heating.light_direction,
+        landscape=landscape_heating.landscape,
+        light_direction=landscape_heating.light_direction,
     ).reshape(2, num_cells_x, num_cells_y)
     mean_heating, mean_evaporation = _compute_reference_rates(
-        landscape=land_heating.landscape,
-        light_direction=land_heating.light_direction,
+        landscape=landscape_heating.landscape,
+        light_direction=landscape_heating.light_direction,
     )
-    contrast = land_heating.contrast
+    contrast = landscape_heating.contrast
     heating_factors = 1.0 + contrast * (relative_rates[0] / mean_heating - 1.0)
     evaporation_factors = 1.0 + contrast * (relative_rates[1] / mean_evaporation - 1.0)
     return dataclasses.replace(

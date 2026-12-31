@@ -49,7 +49,7 @@ HORIZON_ROW: int = 2
 GROUND_ROW: int = 3
 
 
-def make_light_params(
+def create_light_params(
     lighting: Lighting,
 ) -> LightParams:
     light_x, light_y, light_z = lighting.light_direction

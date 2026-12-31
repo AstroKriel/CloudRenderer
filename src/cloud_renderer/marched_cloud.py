@@ -96,7 +96,7 @@ class MarchedCloudScene:
     def cloud_grids(
         self,
     ) -> CloudGrids:
-        return prepare_grids.make_cloud_grids(self.cloud)
+        return prepare_grids.generate_cloud_grids(self.cloud)
 
     @cached_property
     def light_depths(
@@ -143,7 +143,7 @@ class MarchedCloudScene:
             ray_directions=ray_directions,
             background_colors=shine_light.compute_background_colors(
                 ray_directions,
-                shine_light.make_light_params(self.lighting),
+                shine_light.create_light_params(self.lighting),
             ),
             background_distances_m=numpy.full(ray_directions.shape[0], numpy.inf),
         )
@@ -170,7 +170,7 @@ class MarchedCloudScene:
             background_colors=background_colors,
             cloud_grids=self.cloud_grids,
             grid_values=self.grid_values,
-            light_params=shine_light.make_light_params(self.lighting),
+            light_params=shine_light.create_light_params(self.lighting),
             asymmetry=self.asymmetry,
             num_octaves=self.num_octaves,
             has_skylight=self.has_skylight,

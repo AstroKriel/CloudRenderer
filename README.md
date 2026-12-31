@@ -159,11 +159,11 @@ Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The
 uv run cloud_renderer view-rolling-scene --cloud-type cumulus_mediocris
 ```
 
-Here the land and the clouds roll past together, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
+Here the landscape and the clouds roll past together, and the landscape never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow a change in the landscape, so they fit it better near the end where they leave.
 
 About 10 minutes out of sight is enough, and the command warns when it is less. `ROLLING_DOMAIN` in `commands/view_rolling_scene.py` sets the region in view, the length of the ghost zone and the speed.
 
-Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
+Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandscapeHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
 
 ### Changing the picture
 
@@ -216,7 +216,7 @@ CloudRenderer/
 - Wilson, K. B. et al. (2002), Water Resour. Res. 38(12), doi:10.1029/2001WR000989: how grass and forest share heat and moisture, in `heat_ground`.
 - Woodcock, E. R. et al. (1965), Argonne National Laboratory report ANL-7050, 557: finding the next droplet along a path in `traced_cloud`.
 - Woolway, R. I. et al. (2018), Limnol. Oceanogr. 63, 2436, doi:10.1002/lno.10950: how lakes share heat and moisture, in `heat_ground`.
-- Worley, S. (1996), Proc. SIGGRAPH '96, 291, doi:10.1145/237170.237267: the billows in `make_noise_clouds`.
+- Worley, S. (1996), Proc. SIGGRAPH '96, 291, doi:10.1145/237170.237267: the billows in `generate_noise_clouds`.
 - Wrenninge, M., Kulla, C. & Lundqvist, V. (2013), ACM SIGGRAPH 2013 Talks, doi:10.1145/2504459.2504518: the summed octaves in `marched_cloud`, which approximate light that scatters many times.
 
 ---

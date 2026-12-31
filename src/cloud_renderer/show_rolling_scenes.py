@@ -15,10 +15,10 @@ from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import make_landscapes, show_grown_clouds
+from cloud_renderer import generate_landscapes, show_grown_clouds
+from cloud_renderer.generate_atmospheres import Atmosphere
+from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.landscape_scene import LandscapeScene
-from cloud_renderer.make_atmospheres import Atmosphere
-from cloud_renderer.make_landscapes import Landscape
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 
@@ -167,7 +167,7 @@ class RollingSceneAppearance:
             )
 
 
-def make_rolling_scene(
+def create_rolling_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     rolling_domain: RollingDomain,
@@ -175,7 +175,7 @@ def make_rolling_scene(
     atmosphere: Atmosphere,
     rolling_scene_appearance: RollingSceneAppearance,
 ) -> LandscapeScene:
-    """Show the part of the ring that is in view at `sim_time_s`, above the land that has come into view by then."""
+    """Show the part of the ring that is in view at `sim_time_s`, above the landscape that has come into view by then."""
     rolling_view = fade_view(
         extract_view(
             cloud_water_kg_per_kg,
@@ -188,13 +188,13 @@ def make_rolling_scene(
     )
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     return LandscapeScene(
-        marched_cloud_scene=show_grown_clouds.make_marched_scene(
+        marched_cloud_scene=show_grown_clouds.create_marched_scene(
             rolling_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=rolling_scene_appearance.cloud_appearance,
             box=rolling_view.box,
         ),
-        land_surface=make_landscapes.make_land(
+        landscape_surface=generate_landscapes.generate_landscape_surface(
             rolling_scene_appearance.landscape,
             box=Box(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),

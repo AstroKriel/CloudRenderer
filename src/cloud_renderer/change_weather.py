@@ -19,14 +19,14 @@ from hlidskjalf.scene_types import FloatArray
 from cloud_renderer import (
     condense_water,
     condition_types,
-    make_atmospheres,
+    generate_atmospheres,
     prepare_air,
 )
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === DATA TYPES
@@ -101,18 +101,18 @@ class Weather:
 ##
 
 
-def make_weather(
+def generate_weather(
     cloud_conditions: CloudConditions,
     *,
     domain: Domain,
 ) -> Weather:
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=domain,
     )
     return Weather(
         atmosphere=atmosphere,
-        drive=prepare_air.make_drive(cloud_conditions, atmosphere=atmosphere),
+        drive=prepare_air.create_drive(cloud_conditions, atmosphere=atmosphere),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
     )
 
@@ -142,7 +142,7 @@ def _blend_atmospheres(
     start_fraction = 1.0 - end_fraction
     theta_k = start_fraction * start_atmosphere.theta_k + end_fraction * end_atmosphere.theta_k
     ## the water changes the pressure by so little that this mix is close enough for the humidity
-    mixed_atmosphere = make_atmospheres.balance_atmosphere(
+    mixed_atmosphere = generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=start_fraction * start_atmosphere.total_water_kg_per_kg +
         end_fraction * end_atmosphere.total_water_kg_per_kg,
@@ -154,7 +154,7 @@ def _blend_atmospheres(
         for _atmosphere in (start_atmosphere, end_atmosphere)
     )
     humidities = start_fraction * start_humidities + end_fraction * end_humidities
-    return make_atmospheres.balance_atmosphere(
+    return generate_atmospheres.balance_atmosphere(
         theta_k=theta_k,
         total_water_kg_per_kg=humidities * _compute_saturation_profile(mixed_atmosphere),
         surface_pressure_pa=surface_pressure_pa,
@@ -262,7 +262,7 @@ class ChangingWeather:
         self.domain: Domain = domain
         ## where the weather is, or where it is on its way to
         self.cloud_conditions: CloudConditions = cloud_conditions
-        self.weather: Weather = make_weather(cloud_conditions, domain=domain)
+        self.weather: Weather = generate_weather(cloud_conditions, domain=domain)
         self.has_random_weather: bool = False
         self._start_weather: Weather = self.weather
         self._end_weather: Weather = self.weather
@@ -284,7 +284,7 @@ class ChangingWeather:
     ) -> None:
         self.cloud_conditions = cloud_conditions
         self._start_weather = self.weather
-        self._end_weather = make_weather(cloud_conditions, domain=self.domain)
+        self._end_weather = generate_weather(cloud_conditions, domain=self.domain)
         self._steady_from_s = sim_time_s + self.weather_pattern.change_time_s
 
     def _start_random_change(

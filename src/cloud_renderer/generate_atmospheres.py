@@ -178,7 +178,7 @@ def compute_layer_heights(
     return numpy.linspace(0.5, num_cells_z - 0.5, num_cells_z) * domain.cell_widths_m[2]
 
 
-def make_atmosphere(
+def generate_atmosphere(
     sounding: Sounding,
     *,
     domain: Domain,

@@ -71,9 +71,9 @@ WATER: add_color.PaletteConfig = add_color.SequentialPaletteConfig(palette_name=
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(f"growing a tower until it is {NUM_MINUTES} minutes old")
-    atmosphere = prepare_air.make_atmosphere(CLOUD_CONDITIONS, domain=DOMAIN)
+    atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=DOMAIN)
     flow_fields = move_air.advance_until(
-        prepare_air.make_bubble_in_wind(CLOUD_CONDITIONS, atmosphere=atmosphere),
+        prepare_air.generate_bubble_in_wind(CLOUD_CONDITIONS, atmosphere=atmosphere),
         atmosphere=atmosphere,
         end_time_s=60.0 * NUM_MINUTES,
     )

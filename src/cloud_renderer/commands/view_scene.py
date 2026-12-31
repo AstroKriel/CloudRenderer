@@ -23,7 +23,7 @@ from cloud_renderer import (
     show_grown_clouds,
     weather_viewer,
 )
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings
@@ -53,7 +53,7 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_simulation_settings(
+def create_simulation_settings(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
@@ -73,12 +73,12 @@ def make_simulation_settings(
     )
 
 
-def make_scene(
+def create_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
-    return show_grown_clouds.make_marched_scene(
+    return show_grown_clouds.create_marched_scene(
         show_grown_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
@@ -102,7 +102,7 @@ def view_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
-    simulation_settings = make_simulation_settings(
+    simulation_settings = create_simulation_settings(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
         playback_multiple=playback_multiple,
@@ -123,7 +123,7 @@ def view_scene(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=simulation_settings.domain,
     )
@@ -140,14 +140,14 @@ def view_scene(
             has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
-            make_scene(
+            create_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 atmosphere=atmosphere,
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame:
-            make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
+            create_scene_fn=lambda _cloud_frame:
+            create_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(
                 target=(0.0, 0.0, 0.4 * view_height_m),
                 distance=2.1 * view_height_m * width_ratio,

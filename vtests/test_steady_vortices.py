@@ -13,17 +13,17 @@ import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## local
-from cloud_renderer import make_atmospheres, move_air
+from cloud_renderer import generate_atmospheres, move_air
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === STILL ATMOSPHERE
 ##
 
 ## dry, with the same potential temperature everywhere, so buoyancy is zero
-NEUTRAL: make_atmospheres.Sounding = make_atmospheres.Sounding(
+NEUTRAL: generate_atmospheres.Sounding = generate_atmospheres.Sounding(
     heights_m=(0.0, 10_000.0),
     theta_k=(300.0, 300.0),
     total_water_kg_per_kg=(0.0, 0.0),
@@ -50,7 +50,7 @@ class TestSteadyVortices:
         self.cell_counts: list[int] = [16, 32, 64, 128]
         self.min_order: float = 1.8
 
-    def _make_flow_fields(
+    def _generate_flow_fields(
         self,
         atmosphere: Atmosphere,
     ) -> FlowFields:
@@ -84,7 +84,7 @@ class TestSteadyVortices:
         self,
         num_cells: int,
     ) -> float:
-        atmosphere = make_atmospheres.make_atmosphere(
+        atmosphere = generate_atmospheres.generate_atmosphere(
             NEUTRAL,
             domain=Domain(
                 extents_m=(self.box_width, self.box_width / num_cells, self.box_width),
@@ -96,7 +96,7 @@ class TestSteadyVortices:
             atmosphere,
             densities_kg_per_m3=numpy.ones(num_cells),
         )
-        initial_flow_fields = self._make_flow_fields(atmosphere)
+        initial_flow_fields = self._generate_flow_fields(atmosphere)
         final_flow_fields = move_air.advance_until(
             initial_flow_fields,
             atmosphere=atmosphere,

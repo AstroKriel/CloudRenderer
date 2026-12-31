@@ -12,10 +12,10 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import make_atmospheres, move_air, shift_layers, start_bubbles
+from cloud_renderer import generate_atmospheres, generate_bubbles, move_air, shift_layers
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === GLOBAL PARAMS
@@ -33,15 +33,15 @@ def start_windy_bubble(
     wind_m_per_s: float,
 ) -> tuple[Atmosphere, FlowFields]:
     """Put a warm bubble in air that all moves along x at the same speed."""
-    atmosphere = make_atmospheres.make_atmosphere(
-        make_atmospheres.FAIR_WEATHER,
+    atmosphere = generate_atmospheres.generate_atmosphere(
+        generate_atmospheres.FAIR_WEATHER,
         domain=Domain(
             extents_m=(20 * CELL_WIDTH_M, CELL_WIDTH_M, 2400.0),
             num_cells=(20, 1, 24),
         ),
     )
-    flow_fields = start_bubbles.make_bubble_in_still_air(
-        start_bubbles.Bubble(
+    flow_fields = generate_bubbles.generate_bubble_in_still_air(
+        generate_bubbles.Bubble(
             center_height_m=500.0,
             radius_m=450.0,
             extra_theta_k=1.0,
@@ -102,16 +102,16 @@ class TestShiftLayers(unittest.TestCase):
     ) -> None:
         """Move a wave of 20 cells by 30.3 cells, in 101 shifts of 0.3; only its peaks get a little flatter."""
 
-        def make_wave(
+        def generate_wave(
             distance: float,
         ) -> numpy.ndarray:
             wave = numpy.sin(2.0 * numpy.pi * (numpy.arange(20) - distance) / 20.0)
             return numpy.broadcast_to(wave[:, None, None], (20, 1, 1)).copy()
 
-        values = make_wave(0.0)
+        values = generate_wave(0.0)
         for _ in range(101):
             values = shift_layers.shift_layers(values, distances_in_cells=numpy.array([0.3]))
-        numpy.testing.assert_allclose(values, make_wave(30.3), atol=0.07)
+        numpy.testing.assert_allclose(values, generate_wave(30.3), atol=0.07)
 
 
 class TestWindyAir(unittest.TestCase):
@@ -194,7 +194,7 @@ class TestWindyAir(unittest.TestCase):
             self.assertAlmostEqual(ratio, 1.0, places=12)
         divergence = final_flow_fields.velocity_m_per_s.compute_divergence(
             atmosphere.domain.cell_widths_m,
-            density_profile=make_atmospheres.compute_density_profile(densities_kg_per_m3),
+            density_profile=generate_atmospheres.compute_density_profile(densities_kg_per_m3),
         )
         numpy.testing.assert_allclose(divergence, 0.0, atol=1e-14)
 

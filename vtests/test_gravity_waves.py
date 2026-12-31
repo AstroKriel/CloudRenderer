@@ -14,7 +14,7 @@ import matplotlib.pyplot as mpl_plot
 import numpy
 
 ## local
-from cloud_renderer import make_atmospheres, move_air
+from cloud_renderer import generate_atmospheres, move_air
 from cloud_renderer.air_types import FlowFields, Velocity
 from cloud_renderer.domain_types import Domain
 
@@ -75,8 +75,8 @@ class TestGravityWaves:
             extents_m=(box_width, box_width / self.num_cells_x, box_width),
             num_cells=(self.num_cells_x, 1, num_cells_z),
         )
-        atmosphere = make_atmospheres.make_atmosphere(
-            make_atmospheres.Sounding(
+        atmosphere = generate_atmospheres.generate_atmosphere(
+            generate_atmospheres.Sounding(
                 heights_m=(0.0, box_width),
                 theta_k=(300.0, 300.0 + self.theta_gradient_k_per_m * box_width),
                 total_water_kg_per_kg=(0.0, 0.0),
@@ -96,7 +96,7 @@ class TestGravityWaves:
             numpy.pi * z_corners / box_width,
         ) * numpy.exp(-0.5 * z_corners / density_height_m)
         ## this is a flow of mass, so divide by the density to get the speed
-        density_profile = make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3)
+        density_profile = generate_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3)
         x_faces = numpy.diff(
             stream_values,
             axis=1,
@@ -175,7 +175,9 @@ class TestGravityWaves:
         density_height_m: float,
     ) -> float:
         mean_theta = 300.0 + 0.5 * self.theta_gradient_k_per_m * self.box_width
-        stability = math.sqrt(make_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta)
+        stability = math.sqrt(
+            generate_atmospheres.GRAVITY_M_PER_S2 * self.theta_gradient_k_per_m / mean_theta
+        )
         ## the wave is one box wide and half a wave tall
         wavenumber_x = 2.0 * math.pi / self.box_width
         wavenumber_z = math.pi / self.box_width

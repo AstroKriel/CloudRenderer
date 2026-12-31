@@ -16,14 +16,14 @@ from cloud_renderer import (
     condense_water,
     condition_types,
     drive_air,
-    make_atmospheres,
+    generate_atmospheres,
     move_air,
     prepare_air,
     show_grown_clouds,
 )
 from cloud_renderer.air_types import FlowFields
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === HELPERS
@@ -36,17 +36,17 @@ DOMAIN: Domain = Domain(
 )
 
 
-def make_atmosphere() -> Atmosphere:
-    return prepare_air.make_atmosphere(
+def generate_atmosphere() -> Atmosphere:
+    return prepare_air.generate_atmosphere(
         condition_types.CUMULUS_MEDIOCRIS,
         domain=DOMAIN,
     )
 
 
-def make_uneven_air(
+def generate_uneven_air(
     atmosphere: Atmosphere,
 ) -> FlowFields:
-    return prepare_air.make_uneven_air(
+    return prepare_air.generate_uneven_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=atmosphere,
     )
@@ -62,11 +62,11 @@ class TestDriveAir(unittest.TestCase):
     def test_ground_adds_the_power_it_is_given(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
-        flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
+        atmosphere = generate_atmosphere()
+        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         ## a recovery this slow leaves only the ground
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             recovery_time_s=1e15,
         )
         heated_state = drive_air.apply_drive(
@@ -77,7 +77,7 @@ class TestDriveAir(unittest.TestCase):
         )
         temperature_k = atmosphere.theta_k[0] * atmosphere.exner[0]
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
-            make_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
+            generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
         theta_changes_k = heated_state.liquid_theta_k - flow_fields.liquid_theta_k
         water_changes = heated_state.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
@@ -85,7 +85,7 @@ class TestDriveAir(unittest.TestCase):
             :,
             :,
             0,
-        ] * atmosphere.exner[0] * make_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
+        ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
         added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
         numpy.testing.assert_allclose(added_heat, 10.0 * drive.ground_heating_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(added_water, 10.0 * drive.ground_evaporation_w_per_m2, rtol=1e-6)
@@ -94,11 +94,11 @@ class TestDriveAir(unittest.TestCase):
     def test_pull_moves_layer_means_and_keeps_differences(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
-        flow_fields = make_uneven_air(atmosphere).convert_to(numpy.float64)
+        atmosphere = generate_atmosphere()
+        flow_fields = generate_uneven_air(atmosphere).convert_to(numpy.float64)
         warm_state = dataclasses.replace(flow_fields, liquid_theta_k=flow_fields.liquid_theta_k + 2.0)
         drive = dataclasses.replace(
-            prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
+            prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere),
             ground_heating_w_per_m2=0.0,
             ground_evaporation_w_per_m2=0.0,
         )
@@ -120,11 +120,11 @@ class TestDriveAir(unittest.TestCase):
     def test_heated_ground_makes_clouds_without_a_bubble(
         self,
     ) -> None:
-        atmosphere = make_atmosphere()
-        drive = prepare_air.make_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
+        atmosphere = generate_atmosphere()
+        drive = prepare_air.create_drive(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         cloudy_times = []
         for active_drive in (None, drive):
-            flow_fields = make_uneven_air(atmosphere)
+            flow_fields = generate_uneven_air(atmosphere)
             num_cloudy_times = 0
             for end_time_s in numpy.arange(600.0, 7201.0, 600.0):
                 flow_fields = move_air.advance_until(
@@ -152,9 +152,9 @@ class TestDriveAir(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "recovery_time_s"):
-            prepare_air.make_drive(
+            prepare_air.create_drive(
                 dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, recovery_time_s=0.0),
-                atmosphere=make_atmosphere(),
+                atmosphere=generate_atmosphere(),
             )
 
 

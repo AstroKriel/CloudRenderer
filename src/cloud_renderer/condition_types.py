@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from heimdall import validate_types
 
 ## local
-from cloud_renderer.start_bubbles import Bubble
+from cloud_renderer.generate_bubbles import Bubble
 
 ##
 ## === DATA TYPES
@@ -114,7 +114,7 @@ class CloudConditions:
         In Pa.
 
     - `ground_heating_w_per_m2`, `ground_evaporation_w_per_m2`, `recovery_time_s`:
-        What keeps clouds coming, once `make_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
+        What keeps clouds coming, once `create_drive` puts it to work, in W/m^2, W/m^2, and s; see `Drive`.
 
     - `bubble`:
         The warm air that sets off a single cloud.

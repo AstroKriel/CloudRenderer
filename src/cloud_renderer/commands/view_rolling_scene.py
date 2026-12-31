@@ -27,7 +27,7 @@ from cloud_renderer import (
 )
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.heat_ground import LandHeating
+from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
@@ -53,8 +53,8 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     real_time_multiple=30.0,
     ## raise this to fast forward
     playback_multiple=1.0,
-    ## the land that is drawn, in the light that it is drawn in
-    land_heating=LandHeating(
+    ## the landscape that is drawn, in the light that it is drawn in
+    landscape_heating=LandscapeHeating(
         landscape=ROLLING_SCENE_APPEARANCE.landscape,
         light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
         rolling_domain=ROLLING_DOMAIN,
@@ -62,7 +62,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
 )
 ## clouds fade near a side over no more than this part of the distance to the other side
 MAX_FADE_FRACTION: float = 0.25
-## land takes longer to draw than clouds, so the window is smaller than that of `view-scene`
+## a landscape takes longer to draw than clouds, so the window is smaller than that of `view-scene`
 NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
 ## write the view in the top left corner
@@ -73,7 +73,7 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_rolling_domain(
+def create_rolling_domain(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
@@ -94,7 +94,7 @@ def make_rolling_domain(
     )
 
 
-def make_simulation_settings(
+def create_simulation_settings(
     rolling_domain: RollingDomain,
     *,
     playback_multiple: float | None,
@@ -102,19 +102,21 @@ def make_simulation_settings(
     """Let `SIMULATION_SETTINGS` grow the air of `rolling_domain`, at its own pace if `playback_multiple` is `None`."""
     if playback_multiple is None:
         playback_multiple = SIMULATION_SETTINGS.playback_multiple
-    if SIMULATION_SETTINGS.land_heating is None:
-        land_heating = None
+    if SIMULATION_SETTINGS.landscape_heating is None:
+        landscape_heating = None
     else:
-        land_heating = dataclasses.replace(SIMULATION_SETTINGS.land_heating, rolling_domain=rolling_domain)
+        landscape_heating = dataclasses.replace(
+            SIMULATION_SETTINGS.landscape_heating, rolling_domain=rolling_domain
+        )
     return dataclasses.replace(
         SIMULATION_SETTINGS,
         domain=rolling_domain.air_domain,
         playback_multiple=playback_multiple,
-        land_heating=land_heating,
+        landscape_heating=landscape_heating,
     )
 
 
-def make_rolling_scene_appearance(
+def create_rolling_scene_appearance(
     rolling_domain: RollingDomain,
 ) -> RollingSceneAppearance:
     """Let clouds fade over a shorter distance than `ROLLING_SCENE_APPEARANCE` says if `rolling_domain` is too short or narrow for it."""
@@ -126,7 +128,7 @@ def make_rolling_scene_appearance(
     )
 
 
-def make_orbital_camera(
+def create_orbital_camera(
     rolling_domain: RollingDomain,
 ) -> OrbitalCamera:
     """Step far enough back to see the ice clouds, about 10 km up, however short the view is."""
@@ -151,15 +153,15 @@ def view_rolling_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that pass by above a landscape without end, and wait until it is closed."""
-    rolling_domain = make_rolling_domain(
+    rolling_domain = create_rolling_domain(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
-    simulation_settings = make_simulation_settings(
+    simulation_settings = create_simulation_settings(
         rolling_domain,
         playback_multiple=playback_multiple,
     )
-    rolling_scene_appearance = make_rolling_scene_appearance(rolling_domain)
+    rolling_scene_appearance = create_rolling_scene_appearance(rolling_domain)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
@@ -178,7 +180,7 @@ def view_rolling_scene(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=simulation_settings.domain,
     )
@@ -188,7 +190,7 @@ def view_rolling_scene(
             has_random_weather=changing_weather,
     ) as cloud_simulation:
         viewer = WeatherViewer(
-            show_rolling_scenes.make_rolling_scene(
+            show_rolling_scenes.create_rolling_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
                 rolling_domain=rolling_domain,
                 sim_time_s=0.0,
@@ -197,14 +199,14 @@ def view_rolling_scene(
             ),
             cloud_simulation=cloud_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame: show_rolling_scenes.make_rolling_scene(
+            create_scene_fn=lambda _cloud_frame: show_rolling_scenes.create_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
                 rolling_domain=rolling_domain,
                 sim_time_s=_cloud_frame.sim_time_s,
                 atmosphere=_cloud_frame.atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
-            orbital_camera=make_orbital_camera(rolling_domain),
+            orbital_camera=create_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
             title=f"{cloud_type.replace('_', ' ')} rolling past",

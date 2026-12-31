@@ -39,8 +39,8 @@ from cloud_renderer.change_weather import (
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
-from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
+from cloud_renderer.heat_ground import LandscapeHeating
 
 ##
 ## === GLOBAL PARAMS
@@ -73,8 +73,8 @@ class SimulationSettings:
     - `playback_multiple`:
         How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The clouds grow in the same small steps as ever, so they stay as accurate; once the computer cannot take those any faster, pictures come less often instead.
 
-    - `land_heating`:
-        The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
+    - `landscape_heating`:
+        The landscape that warms and moistens the air. Leave it out for ground that is the same everywhere.
 
     - `weather_pattern`:
         How quickly the weather changes, once it is asked to.
@@ -87,7 +87,7 @@ class SimulationSettings:
     frame_time_s: float = 10.0
     real_time_multiple: float = 60.0
     playback_multiple: float = 1.0
-    land_heating: LandHeating | None = None
+    landscape_heating: LandscapeHeating | None = None
     weather_pattern: WeatherPattern = WeatherPattern()
 
     def __post_init__(
@@ -184,7 +184,7 @@ def _take_weather_requests(
             changing_weather.request_conditions(weather_request.cloud_conditions, sim_time_s=sim_time_s)
 
 
-def _make_changing_weather(
+def _create_changing_weather(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
@@ -203,19 +203,19 @@ def _make_changing_weather(
     return changing_weather
 
 
-def _make_drive(
+def _create_drive(
     *,
     weather: Weather,
     simulation_settings: SimulationSettings,
     sim_time_s: float,
 ) -> Drive:
-    """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
-    if simulation_settings.land_heating is None:
+    """Let the landscape of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
+    if simulation_settings.landscape_heating is None:
         return weather.drive
     else:
-        return heat_ground.make_uneven_drive(
+        return heat_ground.generate_heat_from_landscape(
             weather.drive,
-            land_heating=simulation_settings.land_heating,
+            landscape_heating=simulation_settings.landscape_heating,
             domain=simulation_settings.domain,
             sim_time_s=sim_time_s,
         )
@@ -233,22 +233,22 @@ def _grow_forever(
     ## leave half of the computer to whoever draws the pictures
     num_threads = max(numba.get_num_threads() // 2, 1)
     numba.set_num_threads(num_threads)
-    changing_weather = _make_changing_weather(
+    changing_weather = _create_changing_weather(
         cloud_conditions=cloud_conditions,
         simulation_settings=simulation_settings,
         has_random_weather=has_random_weather,
     )
     weather = changing_weather.weather
-    if simulation_settings.land_heating is None:
-        has_moving_land = False
+    if simulation_settings.landscape_heating is None:
+        has_moving_landscape = False
     else:
-        has_moving_land = simulation_settings.land_heating.rolling_domain is not None
-    flow_fields = prepare_air.make_uneven_air(
+        has_moving_landscape = simulation_settings.landscape_heating.rolling_domain is not None
+    flow_fields = prepare_air.generate_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
-    drive = _make_drive(
+    drive = _create_drive(
         weather=weather,
         simulation_settings=simulation_settings,
         sim_time_s=flow_fields.sim_time_s,
@@ -266,8 +266,8 @@ def _grow_forever(
         flow_fields = changing_weather.advance(flow_fields)
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
-        if has_moving_land or has_new_weather:
-            drive = _make_drive(
+        if has_moving_landscape or has_new_weather:
+            drive = _create_drive(
                 weather=weather,
                 simulation_settings=simulation_settings,
                 sim_time_s=flow_fields.sim_time_s,

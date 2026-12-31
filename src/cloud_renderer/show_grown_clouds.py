@@ -18,7 +18,7 @@ from hlidskjalf.scene_types import Box, FloatArray
 from cloud_renderer import condense_water
 from cloud_renderer.cloud_types import Cloud, Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.traced_cloud import TracedCloudScene
 
@@ -138,7 +138,7 @@ def round_off_sides(
     )
 
 
-def make_cloud(
+def generate_cloud(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
@@ -175,14 +175,14 @@ def make_cloud(
     )
 
 
-def make_traced_scene(
+def create_traced_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
     cloud_appearance: CloudAppearance,
 ) -> TracedCloudScene:
     return TracedCloudScene(
-        cloud=make_cloud(
+        cloud=generate_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,
@@ -191,16 +191,16 @@ def make_traced_scene(
     )
 
 
-def make_marched_scene(
+def create_marched_scene(
     cloud_water_kg_per_kg: FloatArray,
     *,
     atmosphere: Atmosphere,
     cloud_appearance: CloudAppearance,
     box: Box | None = None,
 ) -> MarchedCloudScene:
-    """Make a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `make_cloud`."""
+    """Create a scene without noise that is quick to draw, for clouds that change while you watch; the light is imitated. For `box`, see `generate_cloud`."""
     return MarchedCloudScene(
-        cloud=make_cloud(
+        cloud=generate_cloud(
             cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,

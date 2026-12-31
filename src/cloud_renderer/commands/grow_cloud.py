@@ -44,11 +44,11 @@ def grow_and_save_cloud(
     output_dir: Path,
 ) -> None:
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
-    atmosphere = prepare_air.make_atmosphere(
+    atmosphere = prepare_air.generate_atmosphere(
         cloud_conditions,
         domain=DOMAIN,
     )
-    flow_fields = prepare_air.make_bubble_in_wind(
+    flow_fields = prepare_air.generate_bubble_in_wind(
         cloud_conditions,
         atmosphere=atmosphere,
     )

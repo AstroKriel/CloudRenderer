@@ -12,8 +12,8 @@ import numpy
 from hlidskjalf.vector_operators import Vector
 
 ## local
+from cloud_renderer.generate_atmospheres import DensityProfile
 from cloud_renderer.grid_types import AirArray
-from cloud_renderer.make_atmospheres import DensityProfile
 
 ##
 ## === FLUXES

@@ -120,7 +120,7 @@ _SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
 )
 
 
-def _make_region_width_arg(
+def _create_region_width_arg(
     *,
     domain: Domain,
     description: str,
@@ -132,7 +132,7 @@ def _make_region_width_arg(
     )
 
 
-def _make_cell_width_arg(
+def _create_cell_width_arg(
     *,
     domain: Domain,
 ) -> cmd_args.NamedArgument:
@@ -144,7 +144,7 @@ def _make_cell_width_arg(
     )
 
 
-def _make_playback_multiple_arg(
+def _create_playback_multiple_arg(
     *,
     simulation_settings: SimulationSettings,
 ) -> cmd_args.NamedArgument:
@@ -175,12 +175,12 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     args=[
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
-                        _make_region_width_arg(
+                        _create_region_width_arg(
                             domain=view_scene.SIMULATION_SETTINGS.domain,
                             description="how wide the region is, in m, along both sides",
                         ),
-                        _make_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
-                        _make_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
+                        _create_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
+                        _create_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
                         _SHOW_PERFORMANCE_ARG,
                     ],
                 ),
@@ -192,12 +192,12 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     args=[
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
-                        _make_region_width_arg(
+                        _create_region_width_arg(
                             domain=view_rolling_scene.ROLLING_DOMAIN.view_domain,
                             description="how long the region in view is, in m; it is half as wide as that",
                         ),
-                        _make_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
-                        _make_playback_multiple_arg(
+                        _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
+                        _create_playback_multiple_arg(
                             simulation_settings=view_rolling_scene.SIMULATION_SETTINGS
                         ),
                         _SHOW_PERFORMANCE_ARG,

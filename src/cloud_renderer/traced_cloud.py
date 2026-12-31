@@ -79,7 +79,7 @@ class TracedCloudScene:
     def cloud_grids(
         self,
     ) -> CloudGrids:
-        return prepare_grids.make_cloud_grids(self.cloud)
+        return prepare_grids.generate_cloud_grids(self.cloud)
 
     @cached_property
     def light_depths(
@@ -111,7 +111,7 @@ class TracedCloudScene:
             ),
             cloud_grids=self.cloud_grids,
             light_depths=self.light_depths,
-            light_params=shine_light.make_light_params(self.lighting),
+            light_params=shine_light.create_light_params(self.lighting),
             asymmetry=self.asymmetry,
             max_extinction_per_m=float(numpy.max(self.cloud.extinctions_per_m)),
             max_scatterings=self.max_scatterings,

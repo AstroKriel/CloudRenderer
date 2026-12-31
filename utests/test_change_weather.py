@@ -25,7 +25,7 @@ from cloud_renderer.change_weather import (
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.make_atmospheres import Atmosphere
+from cloud_renderer.generate_atmospheres import Atmosphere
 
 ##
 ## === HELPERS
@@ -40,8 +40,8 @@ WEATHER_PATTERN: WeatherPattern = WeatherPattern(
     steady_time_s=1200.0,
     seed=3,
 )
-HUMILIS_WEATHER: Weather = change_weather.make_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
-CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.make_weather(
+HUMILIS_WEATHER: Weather = change_weather.generate_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
+CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.generate_weather(
     condition_types.CUMULUS_CONGESTUS, domain=DOMAIN
 )
 
@@ -68,7 +68,7 @@ def list_random_choices(
         sim_time_s=0.0,
         starts_now=False,
     )
-    flow_fields = prepare_air.make_uneven_air(
+    flow_fields = prepare_air.generate_uneven_air(
         condition_types.CUMULUS_MEDIOCRIS,
         atmosphere=changing_weather.weather.atmosphere,
     )
@@ -146,7 +146,7 @@ class TestBlendWeather(unittest.TestCase):
     def test_high_layer_can_fade_in(
         self,
     ) -> None:
-        dry_weather = change_weather.make_weather(
+        dry_weather = change_weather.generate_weather(
             dataclasses.replace(condition_types.CUMULUS_HUMILIS, high_layer=None),
             domain=DOMAIN,
         )
@@ -173,7 +173,7 @@ class TestChangingWeather(unittest.TestCase):
             weather_pattern=WEATHER_PATTERN,
         )
         start_atmosphere = changing_weather.weather.atmosphere
-        flow_fields = prepare_air.make_uneven_air(
+        flow_fields = prepare_air.generate_uneven_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
@@ -183,7 +183,7 @@ class TestChangingWeather(unittest.TestCase):
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
             flow_fields = changing_weather.advance(dataclasses.replace(flow_fields, sim_time_s=sim_time_s))
             self.assertEqual(changing_weather.is_changing, sim_time_s < 600.0)
-        end_atmosphere = prepare_air.make_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
+        end_atmosphere = prepare_air.generate_atmosphere(condition_types.CUMULUS_CONGESTUS, domain=DOMAIN)
         numpy.testing.assert_allclose(changing_weather.weather.atmosphere.theta_k, end_atmosphere.theta_k)
         ## what sets clouds apart from the air around them is left alone
         numpy.testing.assert_allclose(
@@ -202,7 +202,7 @@ class TestChangingWeather(unittest.TestCase):
             domain=DOMAIN,
             weather_pattern=WEATHER_PATTERN,
         )
-        flow_fields = prepare_air.make_uneven_air(
+        flow_fields = prepare_air.generate_uneven_air(
             condition_types.CUMULUS_HUMILIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
@@ -233,7 +233,7 @@ class TestChangingWeather(unittest.TestCase):
         changing_weather.request_random_weather(sim_time_s=0.0)
         self.assertNotEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
         changing_weather.request_conditions(condition_types.CUMULUS_MEDIOCRIS, sim_time_s=0.0)
-        flow_fields = prepare_air.make_uneven_air(
+        flow_fields = prepare_air.generate_uneven_air(
             condition_types.CUMULUS_MEDIOCRIS,
             atmosphere=changing_weather.weather.atmosphere,
         )
