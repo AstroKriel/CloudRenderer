@@ -299,7 +299,7 @@ def compute_ground_fractions(
 
 
 @numba.njit(error_model="numpy")
-def _compute_land_distance(
+def _compute_landscape_distance(
     x: float,
     y: float,
     z: float,
@@ -438,7 +438,7 @@ def generate_landscape_surface(
     )
     largest_height = max(float(numpy.max(heights_m)), depth)
     return Surface(
-        signed_distance_fn=_compute_land_distance,
+        signed_distance_fn=_compute_landscape_distance,
         signed_distance_params=(*block_params, depth, height_factor),
         color_fn=_compute_land_color,
         color_params=(
