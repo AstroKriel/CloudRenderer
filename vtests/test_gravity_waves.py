@@ -96,7 +96,7 @@ class TestGravityWaves:
             numpy.pi * z_corners / box_width,
         ) * numpy.exp(-0.5 * z_corners / density_height_m)
         ## this is a flow of mass, so divide by the density to get the speed
-        density_profile = make_atmospheres.average_densities(atmosphere.densities_kg_per_m3)
+        density_profile = make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3)
         x_faces = numpy.diff(
             stream_values,
             axis=1,

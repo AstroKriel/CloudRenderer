@@ -259,7 +259,7 @@ def make_bubble_in_wind(
                 z_faces=flow_fields.velocity_m_per_s.z_faces,
             ),
             cell_widths_m=atmosphere.domain.cell_widths_m,
-            density_profile=make_atmospheres.average_densities(atmosphere.densities_kg_per_m3),
+            density_profile=make_atmospheres.compute_density_profile(atmosphere.densities_kg_per_m3),
         ),
         liquid_theta_k=flow_fields.liquid_theta_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,

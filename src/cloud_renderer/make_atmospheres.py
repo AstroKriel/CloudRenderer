@@ -51,7 +51,7 @@ class DensityProfile(NamedTuple):
     faces_kg_per_m3: AirArray
 
 
-def average_densities(
+def compute_density_profile(
     densities_kg_per_m3: AirArray,
 ) -> DensityProfile:
     """Find the densities between the layers; no air crosses the ground and the top, so those just repeat a layer."""

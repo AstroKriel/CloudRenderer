@@ -40,7 +40,7 @@ def make_thinning_densities(
     num_layers: int,
 ) -> DensityProfile:
     """Let the density halve every three layers, which is far quicker than in real air."""
-    return make_atmospheres.average_densities(0.5**(numpy.arange(num_layers) / 3.0))
+    return make_atmospheres.compute_density_profile(0.5**(numpy.arange(num_layers) / 3.0))
 
 
 def make_random_velocity(

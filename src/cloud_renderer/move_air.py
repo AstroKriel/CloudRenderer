@@ -97,7 +97,7 @@ def _compute_velocity_rates(
     ## up here, carry the air itself rather than its speed from the layers to the faces between them, so that as much
     ## air enters these cells as leaves them
     cell_densities, face_densities = density_profile
-    face_centered_density_profile = make_atmospheres.average_densities(face_densities)
+    face_centered_density_profile = make_atmospheres.compute_density_profile(face_densities)
     z_rates = carry_fields.compute_carrying_rates(
         values=velocity_m_per_s.z_faces,
         face_velocities_x=combine_grids.average_neighbouring_layers(
@@ -272,7 +272,7 @@ def advance_air(
     Meanwhile, the average wind of each layer moves the whole layer, as FARGO does for the rings of a disc around a star; see Masset (2000), A&AS 141, 165. The two steps only follow how the flow differs from that wind, which is much slower high up. The start and the first step are moved to where the layers are at the end, so that everything is added up in the same place.
     """
     cell_widths_m = atmosphere.domain.cell_widths_m
-    density_profile = make_atmospheres.average_densities(
+    density_profile = make_atmospheres.compute_density_profile(
         atmosphere.densities_kg_per_m3.astype(flow_fields.liquid_theta_k.dtype),
     )
     layer_winds_m_per_s = shift_layers.compute_layer_winds(flow_fields.velocity_m_per_s)
