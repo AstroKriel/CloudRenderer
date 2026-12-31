@@ -242,7 +242,7 @@ def _grow_forever(
     if simulation_settings.land_heating is None:
         has_moving_land = False
     else:
-        has_moving_land = simulation_settings.land_heating.belt is not None
+        has_moving_land = simulation_settings.land_heating.rolling_domain is not None
     flow_fields = prepare_air.start_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,

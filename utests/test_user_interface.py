@@ -61,7 +61,7 @@ class TestUserInterface(unittest.TestCase):
     def test_help_lists_every_cloud_type(
         self,
     ) -> None:
-        for cmd_name in ("view-scene", "view-belt", "grow-cloud"):
+        for cmd_name in ("view-scene", "view-rolling-scene", "grow-cloud"):
             help_text = run_tool(cmd_name, "--help")
             for cloud_type in condition_types.CLOUD_TYPES:
                 self.assertIn(cloud_type, help_text)

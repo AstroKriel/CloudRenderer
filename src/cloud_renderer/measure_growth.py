@@ -105,7 +105,7 @@ class GrowthTimes:
 def describe_size(
     simulation_settings: SimulationSettings,
 ) -> dict[str, str]:
-    """Write the size of the simulated region, and of its cells, as text, by name; for a belt, that includes the part out of sight."""
+    """Write the size of the simulated region, and of its cells, as text, by name; for a rolling scene, that includes the part out of sight."""
     extent_x_m, extent_y_m, _ = simulation_settings.domain.extents_m
     num_cells_x, num_cells_y, num_cells_z = simulation_settings.domain.num_cells
     return {

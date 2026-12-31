@@ -21,7 +21,7 @@ from huginn import (
 from cloud_renderer import condition_types
 from cloud_renderer.commands import (
     grow_cloud,
-    view_belt,
+    view_rolling_scene,
     view_cloud,
     view_scene,
 )
@@ -170,20 +170,21 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     ],
                 ),
                 manage_cli.Command(
-                    name="view-belt",
+                    name="view-rolling-scene",
                     description=
                     "open a window on clouds that pass by above a landscape without end; the mouse and keys work as in `view-scene`",
-                    fn=view_belt.view_belt,
+                    fn=view_rolling_scene.view_rolling_scene,
                     args=[
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
                         _make_region_width_arg(
-                            domain=view_belt.BELT.view_domain,
-                            description=
-                            "how long the part of the belt in view is, in m; it is half as wide as that",
+                            domain=view_rolling_scene.ROLLING_DOMAIN.view_domain,
+                            description="how long the region in view is, in m; it is half as wide as that",
                         ),
-                        _make_cell_width_arg(domain=view_belt.BELT.view_domain),
-                        _make_playback_multiple_arg(simulation_settings=view_belt.SIMULATION_SETTINGS),
+                        _make_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
+                        _make_playback_multiple_arg(
+                            simulation_settings=view_rolling_scene.SIMULATION_SETTINGS
+                        ),
                         _SHOW_PERFORMANCE_ARG,
                     ],
                 ),

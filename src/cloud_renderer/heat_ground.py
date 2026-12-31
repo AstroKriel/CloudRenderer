@@ -21,11 +21,11 @@ from hlidskjalf.vector_operators import Vector
 
 ## local
 from cloud_renderer import make_landscapes
-from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
 ## === GLOBAL PARAMS
@@ -131,14 +131,14 @@ class LandHeating:
     - `contrast`:
         How much of the difference between types of ground and between slopes the air feels: 0 warms it evenly, and 1 takes the values of `GROUND_TYPES` as they are. Those are for sunny weather without wind. Real wind, and shadows of clouds on the ground, neither of which is simulated, even things out, so the default is in between.
 
-    - `belt`:
+    - `rolling_domain`:
         If the land passes by, this says how. Leave it out for land that stays where it is.
     """
 
     landscape: Landscape
     light_direction: Vector = Lighting().light_direction
     contrast: float = 0.5
-    belt: Belt | None = None
+    rolling_domain: RollingDomain | None = None
 
     def __post_init__(
         self,
@@ -318,19 +318,19 @@ def _compute_land_positions(
     """
     Compute which place on the land is below each column of cells along x.
 
-    On a belt, a column that leaves the view goes on to the land that comes into view next. So it has all of the ghost zone to get used to that land before it can be seen.
+    In a rolling scene, a column that leaves the view goes on to the land that comes into view next. So it has all of the ghost zone to get used to that land before it can be seen.
     """
     cell_width_m = domain.cell_widths_m[0]
     positions = cell_width_m * (numpy.arange(domain.num_cells[0], dtype=numpy.float64) + 0.5)
-    belt = land_heating.belt
-    if belt is None:
+    rolling_domain = land_heating.rolling_domain
+    if rolling_domain is None:
         return positions - 0.5 * domain.extents_m[0]
     else:
-        if domain != belt.air_domain:
-            raise ValueError("`domain` must be the `air_domain` of the belt that the land is on.")
-        passed_distance_m = belt.speed_m_per_s * time_s
+        if domain != rolling_domain.air_domain:
+            raise ValueError("`domain` must be the `air_domain` of the rolling domain that the land is in.")
+        passed_distance_m = rolling_domain.speed_m_per_s * time_s
         num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
-        return positions + num_rounds * domain.extents_m[0] - 0.5 * belt.view_domain.extents_m[0]
+        return positions + num_rounds * domain.extents_m[0] - 0.5 * rolling_domain.view_domain.extents_m[0]
 
 
 def heat_from_land(

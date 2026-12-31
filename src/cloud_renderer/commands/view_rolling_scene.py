@@ -17,28 +17,28 @@ from huginn import manage_log
 
 ## local
 from cloud_renderer import (
-    belt_types,
     check_regions,
     condition_types,
     domain_types,
     prepare_air,
-    show_belts,
+    rolling_domain_types,
+    show_rolling_scenes,
     weather_viewer,
 )
-from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
 from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.show_belts import RollingSceneAppearance
+from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 from cloud_renderer.weather_viewer import WeatherViewer
 
 ##
 ## === GLOBAL PARAMS
 ##
 
-BELT: Belt = Belt(
+ROLLING_DOMAIN: RollingDomain = RollingDomain(
     view_domain=Domain(
         extents_m=(9600.0, 4800.0, 12_800.0),
         num_cells=(96, 48, 128),
@@ -49,7 +49,7 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
     cloud_appearance=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
 SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
-    domain=BELT.air_domain,
+    domain=ROLLING_DOMAIN.air_domain,
     speed_up=30.0,
     ## raise this to fast forward
     playback_multiple=1.0,
@@ -57,7 +57,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     land_heating=LandHeating(
         landscape=ROLLING_SCENE_APPEARANCE.landscape,
         light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
-        belt=BELT,
+        rolling_domain=ROLLING_DOMAIN,
     ),
 )
 ## clouds fade near a side over no more than this part of the distance to the other side
@@ -73,52 +73,52 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_belt(
+def make_rolling_domain(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
-) -> Belt:
-    """Change `BELT` in whatever is not `None`; the ghost zone grows to a whole number of cells."""
+) -> RollingDomain:
+    """Change `ROLLING_DOMAIN` in whatever is not `None`; the ghost zone grows to a whole number of cells."""
     view_domain = domain_types.resize_domain(
-        BELT.view_domain,
+        ROLLING_DOMAIN.view_domain,
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
     cell_width_x_m = view_domain.cell_widths_m[0]
     ## less than a thousandth of a cell is a rounding error, not another cell
-    num_ghost_cells = math.ceil(BELT.ghost_length_m / cell_width_x_m - 1e-3)
+    num_ghost_cells = math.ceil(ROLLING_DOMAIN.ghost_length_m / cell_width_x_m - 1e-3)
     return dataclasses.replace(
-        BELT,
+        ROLLING_DOMAIN,
         view_domain=view_domain,
         ghost_length_m=num_ghost_cells * cell_width_x_m,
     )
 
 
 def make_simulation_settings(
-    belt: Belt,
+    rolling_domain: RollingDomain,
     *,
     playback_multiple: float | None,
 ) -> SimulationSettings:
-    """Let `SIMULATION_SETTINGS` grow the air of `belt`, at its own pace if `playback_multiple` is `None`."""
+    """Let `SIMULATION_SETTINGS` grow the air of `rolling_domain`, at its own pace if `playback_multiple` is `None`."""
     if playback_multiple is None:
         playback_multiple = SIMULATION_SETTINGS.playback_multiple
     if SIMULATION_SETTINGS.land_heating is None:
         land_heating = None
     else:
-        land_heating = dataclasses.replace(SIMULATION_SETTINGS.land_heating, belt=belt)
+        land_heating = dataclasses.replace(SIMULATION_SETTINGS.land_heating, rolling_domain=rolling_domain)
     return dataclasses.replace(
         SIMULATION_SETTINGS,
-        domain=belt.air_domain,
+        domain=rolling_domain.air_domain,
         playback_multiple=playback_multiple,
         land_heating=land_heating,
     )
 
 
 def make_rolling_scene_appearance(
-    belt: Belt,
+    rolling_domain: RollingDomain,
 ) -> RollingSceneAppearance:
-    """Let clouds fade over a shorter distance than `ROLLING_SCENE_APPEARANCE` says if `belt` is too short or narrow for it."""
-    extent_x_m, extent_y_m, _ = belt.view_domain.extents_m
+    """Let clouds fade over a shorter distance than `ROLLING_SCENE_APPEARANCE` says if `rolling_domain` is too short or narrow for it."""
+    extent_x_m, extent_y_m, _ = rolling_domain.view_domain.extents_m
     return dataclasses.replace(
         ROLLING_SCENE_APPEARANCE,
         end_width_m=min(ROLLING_SCENE_APPEARANCE.end_width_m, MAX_FADE_FRACTION * extent_x_m),
@@ -127,12 +127,12 @@ def make_rolling_scene_appearance(
 
 
 def make_orbital_camera(
-    belt: Belt,
+    rolling_domain: RollingDomain,
 ) -> OrbitalCamera:
-    """Step far enough back to see the ice clouds, about 10 km up, however short the belt is."""
+    """Step far enough back to see the ice clouds, about 10 km up, however short the view is."""
     return OrbitalCamera(
         target=(0.0, 0.0, 5100.0),
-        distance=3.2 * max(belt.view_domain.extents_m[0], BELT.view_domain.extents_m[0]),
+        distance=3.2 * max(rolling_domain.view_domain.extents_m[0], ROLLING_DOMAIN.view_domain.extents_m[0]),
         azimuth=0.42,
         elevation=0.12,
         field_of_view=0.45,
@@ -141,7 +141,7 @@ def make_orbital_camera(
     )
 
 
-def view_belt(
+def view_rolling_scene(
     *,
     cloud_type: str,
     changing_weather: bool,
@@ -151,15 +151,15 @@ def view_belt(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that pass by above a landscape without end, and wait until it is closed."""
-    belt = make_belt(
+    rolling_domain = make_rolling_domain(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
     simulation_settings = make_simulation_settings(
-        belt,
+        rolling_domain,
         playback_multiple=playback_multiple,
     )
-    rolling_scene_appearance = make_rolling_scene_appearance(belt)
+    rolling_scene_appearance = make_rolling_scene_appearance(rolling_domain)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
@@ -171,7 +171,7 @@ def view_belt(
     ## the part in view may be narrower than the ring, but the air only feels the ring
     distortions = [
         *check_regions.describe_all_distortions(expected_conditions, domain=simulation_settings.domain),
-        *belt_types.describe_repetition(belt),
+        *rolling_domain_types.describe_repetition(rolling_domain),
     ]
     for distortion in distortions:
         manage_log.log_outcome(
@@ -188,26 +188,26 @@ def view_belt(
             is_random=changing_weather,
     ) as background_simulation:
         viewer = WeatherViewer(
-            show_belts.make_belt_scene(
+            show_rolling_scenes.make_rolling_scene(
                 numpy.zeros(simulation_settings.domain.num_cells),
-                belt=belt,
+                rolling_domain=rolling_domain,
                 time_s=0.0,
                 atmosphere=atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
             background_simulation=background_simulation,
             simulation_settings=simulation_settings,
-            make_scene_fn=lambda _cloud_frame: show_belts.make_belt_scene(
+            make_scene_fn=lambda _cloud_frame: show_rolling_scenes.make_rolling_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
-                belt=belt,
+                rolling_domain=rolling_domain,
                 time_s=_cloud_frame.time_s,
                 atmosphere=_cloud_frame.atmosphere,
                 rolling_scene_appearance=rolling_scene_appearance,
             ),
-            orbital_camera=make_orbital_camera(belt),
+            orbital_camera=make_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
-            title=f"{cloud_type.replace('_', ' ')} on a belt",
+            title=f"{cloud_type.replace('_', ' ')} rolling past",
         )
         viewer.run()
     if show_performance:

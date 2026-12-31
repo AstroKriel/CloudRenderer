@@ -2,7 +2,7 @@
 """
 Let land and clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
 
-Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about eight minutes. To watch it live instead, use `uv run cloud_renderer view-belt`.
+Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about eight minutes. To watch it live instead, use `uv run cloud_renderer view-rolling-scene`.
 """
 
 ##
@@ -28,14 +28,14 @@ from cloud_renderer import (
     move_air,
     prepare_air,
     shine_light,
-    show_belts,
+    show_rolling_scenes,
 )
-from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandHeating
-from cloud_renderer.show_belts import RollingSceneAppearance
+from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 
 ##
 ## === GLOBAL PARAMS
@@ -45,7 +45,7 @@ from cloud_renderer.show_grown_clouds import CloudAppearance
 SAVE_TO_GALLERY: bool = False
 OUTPUT_DIR: Path = Path(__file__).parent.parent / "gallery" if SAVE_TO_GALLERY else Path(__file__).parent
 CLOUD_CONDITIONS: condition_types.CloudConditions = condition_types.HEAPS
-BELT: Belt = Belt(
+ROLLING_DOMAIN: RollingDomain = RollingDomain(
     view_domain=Domain(
         extents_m=(12_800.0, 6400.0, 12_800.0),
         num_cells=(128, 64, 128),
@@ -59,7 +59,7 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
 LAND_HEATING: LandHeating = LandHeating(
     landscape=ROLLING_SCENE_APPEARANCE.landscape,
     light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
-    belt=BELT,
+    rolling_domain=ROLLING_DOMAIN,
 )
 ## the ground needs about an hour to make the first clouds
 START_TIME_S: float = 90.0 * 60.0
@@ -85,7 +85,7 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 
 
 def render_pictures_over_time() -> list[FloatArray]:
-    atmosphere = prepare_air.make_atmosphere(CLOUD_CONDITIONS, domain=BELT.air_domain)
+    atmosphere = prepare_air.make_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
     drive = prepare_air.make_drive(CLOUD_CONDITIONS, atmosphere=atmosphere)
     flow_fields = prepare_air.start_uneven_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
     pictures: list[FloatArray] = []
@@ -99,7 +99,7 @@ def render_pictures_over_time() -> list[FloatArray]:
                 drive=heat_ground.heat_from_land(
                     drive,
                     land_heating=LAND_HEATING,
-                    domain=BELT.air_domain,
+                    domain=ROLLING_DOMAIN.air_domain,
                     time_s=flow_fields.time_s,
                 ),
             )
@@ -109,9 +109,9 @@ def render_pictures_over_time() -> list[FloatArray]:
             atmosphere=atmosphere,
         )
         light = render_pictures.render_picture(
-            show_belts.make_belt_scene(
+            show_rolling_scenes.make_rolling_scene(
                 cloud_water_kg_per_kg.astype(numpy.float64),
-                belt=BELT,
+                rolling_domain=ROLLING_DOMAIN,
                 time_s=flow_fields.time_s,
                 atmosphere=atmosphere,
                 rolling_scene_appearance=ROLLING_SCENE_APPEARANCE,
@@ -131,8 +131,8 @@ def render_pictures_over_time() -> list[FloatArray]:
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task(
-        f"moving a belt along {BELT.air_domain.extents_m[0]:.0f} m of air,"
-        f" of which {BELT.ghost_length_m:.0f} m are out of sight",
+        f"rolling along {ROLLING_DOMAIN.air_domain.extents_m[0]:.0f} m of air,"
+        f" of which {ROLLING_DOMAIN.ghost_length_m:.0f} m are out of sight",
     )
     file_path = OUTPUT_DIR / "rolling_scene.gif"
     render_pictures.save_animation(

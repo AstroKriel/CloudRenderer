@@ -16,11 +16,11 @@ from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
 from cloud_renderer import heat_ground, make_landscapes
-from cloud_renderer.belt_types import Belt
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.drive_air import Drive
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.make_landscapes import Landscape
+from cloud_renderer.rolling_domain_types import RollingDomain
 
 ##
 ## === HELPERS
@@ -168,7 +168,7 @@ class TestHeatFromLand(unittest.TestCase):
         numpy.testing.assert_allclose(drive.ground_heating_w_per_m2, 120.0)
         numpy.testing.assert_allclose(drive.ground_evaporation_w_per_m2, 350.0)
 
-    def test_belt_heats_with_the_land_in_view(
+    def test_rolling_scene_heats_with_the_land_in_view(
         self,
     ) -> None:
         """After any time, the part of the ring in view feels the land that is drawn there."""
@@ -176,7 +176,7 @@ class TestHeatFromLand(unittest.TestCase):
             extents_m=(3200.0, 1600.0, 3200.0),
             num_cells=(32, 16, 32),
         )
-        belt = Belt(
+        rolling_domain = RollingDomain(
             view_domain=view_domain,
             ghost_length_m=1600.0,
         )
@@ -186,10 +186,10 @@ class TestHeatFromLand(unittest.TestCase):
             EVEN_DRIVE,
             land_heating=LandHeating(
                 landscape=landscape,
-                belt=belt,
+                rolling_domain=rolling_domain,
             ),
-            domain=belt.air_domain,
-            time_s=num_passed_cells * 100.0 / belt.speed_m_per_s,
+            domain=rolling_domain.air_domain,
+            time_s=num_passed_cells * 100.0 / rolling_domain.speed_m_per_s,
         )
         ## the same land, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32
@@ -227,7 +227,7 @@ class TestHeatFromLand(unittest.TestCase):
                 EVEN_DRIVE,
                 land_heating=LandHeating(
                     landscape=Landscape(),
-                    belt=Belt(view_domain=DOMAIN),
+                    rolling_domain=RollingDomain(view_domain=DOMAIN),
                 ),
                 domain=DOMAIN,
             )

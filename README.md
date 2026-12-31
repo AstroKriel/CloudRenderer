@@ -66,9 +66,9 @@ uv run cloud_renderer view-scene --cloud-type heaps --region-width-m 3200 --cell
 
 Three options change how much work there is:
 
-| Option | What it sets | Default in `view-scene` | Default in `view-belt` |
+| Option | What it sets | Default in `view-scene` | Default in `view-rolling-scene` |
 |---|---|---|---|
-| `--region-width-m` | how far the region reaches | 6400 | 9600, along the belt |
+| `--region-width-m` | how far the region reaches | 6400 | 9600, along the direction of travel |
 | `--cell-width-m` | how fine the detail is | 100 | 100 |
 | `--playback-multiple` | how fast time passes | 1 | 1 |
 
@@ -76,7 +76,7 @@ The region must be a whole number of cells wide. To find your best settings, mak
 
 Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
 
-To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `BELT` and `SIMULATION_SETTINGS` in `commands/view_belt.py`.
+To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `ROLLING_DOMAIN` and `SIMULATION_SETTINGS` in `commands/view_rolling_scene.py`.
 
 ### Fast forwarding
 
@@ -90,7 +90,7 @@ Each picture skips further ahead, while the clouds still grow in the same small 
 uv run cloud_renderer view-scene --cloud-type heaps --changing-weather
 ```
 
-This starts with heaps, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, heaps, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-belt` works the same way.
+This starts with heaps, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, heaps, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
 
 `WeatherChanges` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 
@@ -150,12 +150,12 @@ Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The
 ### Watching clouds pass by
 
 ```bash
-uv run cloud_renderer view-belt --cloud-type heaps
+uv run cloud_renderer view-rolling-scene --cloud-type heaps
 ```
 
-Here the land and the clouds move past together, like on a conveyor belt, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
+Here the land and the clouds roll past together, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
 
-About 10 minutes out of sight is enough, and the command warns when it is less. `BELT` in `commands/view_belt.py` sets the region in view, the length of the ghost zone and the speed.
+About 10 minutes out of sight is enough, and the command warns when it is less. `ROLLING_DOMAIN` in `commands/view_rolling_scene.py` sets the region in view, the length of the ghost zone and the speed.
 
 Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
 
