@@ -24,7 +24,7 @@ from cloud_renderer.domain_types import Domain
 ## replaced by the air around them per metre. Few clouds mix as little as this; the clouds of every type stayed below
 ## the estimate, or below `MIN_CLOUD_ROOM_M` above the mixed layer, in 3 hours
 EXCESS_POTENTIAL_TEMPERATURE_K: float = 0.5
-MIXING_PER_M: float = 1.0e-4
+ENTRAINMENT_RATE_PER_M: float = 1.0e-4
 PARCEL_STEP_M: float = 100.0
 MIN_CLOUD_ROOM_M: float = 2000.0
 ## in a narrower region, the sides visibly hold clouds back: at 1600 m, `CUMULUS_MEDIOCRIS` only reach two thirds of
@@ -55,20 +55,20 @@ def estimate_cloud_top(
             num_cells=(1, 1, num_layers),
         ),
     )
-    mixing_fractions = numpy.where(
+    entrained_fractions = numpy.where(
         atmosphere.heights_m > cloud_conditions.mixed_layer_depth_m,
-        MIXING_PER_M * PARCEL_STEP_M,
+        ENTRAINMENT_RATE_PER_M * PARCEL_STEP_M,
         0.0,
     )
     potential_temperature_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
     layer_potential_temperature_k = cloud_conditions.surface_potential_temperature_k + EXCESS_POTENTIAL_TEMPERATURE_K
     layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
-    for index_z, mixing_fraction in enumerate(mixing_fractions):
-        layer_potential_temperature_k += mixing_fraction * (
+    for index_z, entrained_fraction in enumerate(entrained_fractions):
+        layer_potential_temperature_k += entrained_fraction * (
             atmosphere.potential_temperature_k[index_z] - layer_potential_temperature_k
         )
-        layer_water_kg_per_kg += mixing_fraction * (
+        layer_water_kg_per_kg += entrained_fraction * (
             atmosphere.total_water_kg_per_kg[index_z] - layer_water_kg_per_kg
         )
         potential_temperature_k[index_z] = layer_potential_temperature_k
