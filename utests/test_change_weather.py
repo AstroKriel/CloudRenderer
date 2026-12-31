@@ -40,8 +40,8 @@ WEATHER_PATTERN: WeatherPattern = WeatherPattern(
     steady_time_s=1200.0,
     seed=3,
 )
-HUMILIS_WEATHER: Weather = change_weather.make_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
-CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.make_weather(
+HUMILIS_WEATHER: Weather = change_weather.generate_weather(condition_types.CUMULUS_HUMILIS, domain=DOMAIN)
+CUMULUS_CONGESTUS_WEATHER: Weather = change_weather.generate_weather(
     condition_types.CUMULUS_CONGESTUS, domain=DOMAIN
 )
 
@@ -146,7 +146,7 @@ class TestBlendWeather(unittest.TestCase):
     def test_high_layer_can_fade_in(
         self,
     ) -> None:
-        dry_weather = change_weather.make_weather(
+        dry_weather = change_weather.generate_weather(
             dataclasses.replace(condition_types.CUMULUS_HUMILIS, high_layer=None),
             domain=DOMAIN,
         )

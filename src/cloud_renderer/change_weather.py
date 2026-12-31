@@ -101,7 +101,7 @@ class Weather:
 ##
 
 
-def make_weather(
+def generate_weather(
     cloud_conditions: CloudConditions,
     *,
     domain: Domain,
@@ -262,7 +262,7 @@ class ChangingWeather:
         self.domain: Domain = domain
         ## where the weather is, or where it is on its way to
         self.cloud_conditions: CloudConditions = cloud_conditions
-        self.weather: Weather = make_weather(cloud_conditions, domain=domain)
+        self.weather: Weather = generate_weather(cloud_conditions, domain=domain)
         self.has_random_weather: bool = False
         self._start_weather: Weather = self.weather
         self._end_weather: Weather = self.weather
@@ -284,7 +284,7 @@ class ChangingWeather:
     ) -> None:
         self.cloud_conditions = cloud_conditions
         self._start_weather = self.weather
-        self._end_weather = make_weather(cloud_conditions, domain=self.domain)
+        self._end_weather = generate_weather(cloud_conditions, domain=self.domain)
         self._steady_from_s = sim_time_s + self.weather_pattern.change_time_s
 
     def _start_random_change(
