@@ -188,13 +188,13 @@ def make_rolling_scene(
     )
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     return LandscapeScene(
-        clouds=show_grown_clouds.make_quick_scene(
+        marched_cloud_scene=show_grown_clouds.make_quick_scene(
             rolling_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=rolling_scene_appearance.cloud_appearance,
             box=rolling_view.box,
         ),
-        land=make_landscapes.make_land(
+        land_surface=make_landscapes.make_land(
             rolling_scene_appearance.landscape,
             box=Box(
                 lower_corner=(-0.5 * extent_x_m, -0.5 * extent_y_m, 0.0),

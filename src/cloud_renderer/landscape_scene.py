@@ -81,8 +81,8 @@ class LandscapeScene:
         See `make_landscapes.make_land`.
     """
 
-    clouds: MarchedCloudScene
-    land: Surface
+    marched_cloud_scene: MarchedCloudScene
+    land_surface: Surface
 
     def _compute_light_transmittances(
         self,
@@ -97,8 +97,8 @@ class LandscapeScene:
                 light_position[1] / light_distance,
                 light_position[2] / light_distance,
             ),
-            self.clouds.cloud_grids,
-            self.clouds.asymmetry,
+            self.marched_cloud_scene.cloud_grids,
+            self.marched_cloud_scene.asymmetry,
         )
 
     @cached_property
@@ -106,10 +106,10 @@ class LandscapeScene:
         self,
     ) -> SurfaceScene:
         """The land by itself, under the shadows of the clouds."""
-        lighting = self.clouds.lighting
+        lighting = self.marched_cloud_scene.lighting
         light_red, light_green, light_blue = lighting.light_color
         return SurfaceScene(
-            surfaces=[self.land],
+            surfaces=[self.land_surface],
             light_sources=[
                 _make_light_source(
                     azimuth=lighting.light_azimuth_rad + 0.5 * math.pi,  # measured from -y there, and from +x here
@@ -126,7 +126,7 @@ class LandscapeScene:
             ],
             lighting=light_types.Lighting(
                 ambient_brightness=AMBIENT_BRIGHTNESS,
-                occlusion_distance=OCCLUSION_FRACTION * self.land.bounding_ball.radius,
+                occlusion_distance=OCCLUSION_FRACTION * self.land_surface.bounding_ball.radius,
                 max_reflections=0,
             ),
             light_transmittance_fn=self._compute_light_transmittances,
@@ -147,9 +147,9 @@ class LandscapeScene:
         is_land_hit = numpy.isfinite(traced_rays.hit_distances)
         sky_colors = shine_light.compute_visible_colors(
             ray_directions,
-            shine_light.make_light_params(self.clouds.lighting),
+            shine_light.make_light_params(self.marched_cloud_scene.lighting),
         )
-        return self.clouds.draw_in_front(
+        return self.marched_cloud_scene.draw_in_front(
             ray_origin=ray_origin,
             ray_directions=ray_directions,
             behind_colors=numpy.where(is_land_hit[:, numpy.newaxis], traced_rays.colors, sky_colors),

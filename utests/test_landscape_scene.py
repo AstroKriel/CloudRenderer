@@ -46,20 +46,20 @@ OVERHEAD_LIGHT: Lighting = Lighting(
 
 
 def make_half_cloudy_scene(
-    land: Surface,
+    land_surface: Surface,
 ) -> LandscapeScene:
     """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
     extinctions_per_m = numpy.zeros((20, 20, 20))
     extinctions_per_m[:10, :, 10:] = 4.0 / 500.0
     return LandscapeScene(
-        clouds=MarchedCloudScene(
+        marched_cloud_scene=MarchedCloudScene(
             cloud=Cloud(
                 extinctions_per_m=extinctions_per_m,
                 box=BOX,
             ),
             lighting=OVERHEAD_LIGHT,
         ),
-        land=land,
+        land_surface=land_surface,
     )
 
 
@@ -113,11 +113,11 @@ class TestLandscapeScene(unittest.TestCase):
             x=-500.0,
             z=300.0,
         )
-        light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.clouds.asymmetry)
+        light_fraction = compute_phases.compute_diffuse_fraction(4.0, scene.marched_cloud_scene.asymmetry)
         numpy.testing.assert_allclose(sunny_color, 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         numpy.testing.assert_allclose(shaded_color, light_fraction * 3.0 / math.pi + AMBIENT_BRIGHTNESS, rtol=1e-3)
         ## from above, the cloud dims the ground, and adds the light that it scatters upwards itself
-        cloud_only_color = scene.clouds.draw_in_front(
+        cloud_only_color = scene.marched_cloud_scene.draw_in_front(
             ray_origin=numpy.array([-500.0, 0.0, 2000.0]),
             ray_directions=numpy.array([[0.0, 0.0, -1.0]]),
             behind_colors=numpy.zeros((1, 3)),
@@ -136,9 +136,11 @@ class TestLandscapeScene(unittest.TestCase):
     def test_land_hides_clouds_behind_it(
         self,
     ) -> None:
-        clouds = make_half_cloudy_scene(make_landscapes.make_land(Landscape(), box=BOX)).clouds
+        marched_cloud_scene = make_half_cloudy_scene(
+            make_landscapes.make_land(Landscape(), box=BOX)
+        ).marched_cloud_scene
         behind_colors = numpy.array([[0.2, 0.3, 0.4]])
-        colors = clouds.draw_in_front(
+        colors = marched_cloud_scene.draw_in_front(
             ray_origin=numpy.array([500.0, 0.0, 750.0]),
             ray_directions=numpy.array([[-1.0, 0.0, 0.0]]),
             behind_colors=behind_colors,
@@ -189,7 +191,7 @@ class TestMakeLand(unittest.TestCase):
         self,
     ) -> None:
         """Between two points, the distance to the land cannot change by more than how far apart they are."""
-        land = make_landscapes.make_land(Landscape(hill_width_m=600.0), box=BOX)
+        land_surface = make_landscapes.make_land(Landscape(hill_width_m=600.0), box=BOX)
         random_generator = numpy.random.default_rng(1)
         points = random_generator.uniform(-900.0, 900.0, size=(4000, 3)) * (1.0, 1.0, 0.3)
         shifts = random_generator.normal(
@@ -198,7 +200,7 @@ class TestMakeLand(unittest.TestCase):
         )
         for point, shift in zip(points, shifts, strict=True):
             distances = [
-                land.signed_distance_fn(*_point, *land.signed_distance_params)
+                land_surface.signed_distance_fn(*_point, *land_surface.signed_distance_params)
                 for _point in (point, point + shift)
             ]
             self.assertLessEqual(abs(distances[1] - distances[0]), 1.0001 * math.hypot(*shift))
@@ -220,12 +222,12 @@ class TestMakeLand(unittest.TestCase):
         landscape = Landscape(hill_width_m=600.0)
         heights_m: list[list[float]] = []
         for passed_distance_m, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
-            land = make_landscapes.make_land(
+            land_surface = make_landscapes.make_land(
                 landscape,
                 box=BOX,
                 passed_distance_m=passed_distance_m,
             )
-            samples, first_x, first_y, spacing_m = land.signed_distance_params[:4]
+            samples, first_x, first_y, spacing_m = land_surface.signed_distance_params[:4]
             heights_m.append(
                 [
                     make_landscapes.interpolate_height(
