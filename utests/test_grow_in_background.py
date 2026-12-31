@@ -20,7 +20,7 @@ from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
     BackgroundSimulation,
     CloudFrame,
-    GrowthPlan,
+    SimulationSettings,
 )
 
 ##
@@ -52,7 +52,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_background_clouds_arrive_in_order(
         self,
     ) -> None:
-        plan = GrowthPlan(
+        simulation_settings = SimulationSettings(
             domain=Domain(
                 extents_m=(2400.0, 2400.0, 4200.0),
                 num_cells=(16, 16, 28),
@@ -61,7 +61,8 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundSimulation(condition_types.HEAPS, plan=plan) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS,
+                                  simulation_settings=simulation_settings) as background_simulation:
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
             numpy.diff([_cloud_frame.time_s for _cloud_frame in cloud_frames]), 120.0
@@ -76,7 +77,7 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_weather_changes_when_asked_to(
         self,
     ) -> None:
-        plan = GrowthPlan(
+        simulation_settings = SimulationSettings(
             domain=Domain(
                 extents_m=(2400.0, 2400.0, 4200.0),
                 num_cells=(16, 16, 28),
@@ -85,7 +86,8 @@ class TestBackgroundSimulation(unittest.TestCase):
             speed_up=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundSimulation(condition_types.HEAPS, plan=plan) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS,
+                                  simulation_settings=simulation_settings) as background_simulation:
             first_frame = wait_for_frame(background_simulation)
             background_simulation.request_conditions(condition_types.TOWERS)
             cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
@@ -99,28 +101,29 @@ class TestBackgroundSimulation(unittest.TestCase):
         ## the pictures need the air as it is by then
         numpy.testing.assert_allclose(
             cloud_frames[-1].atmosphere.theta_k,
-            prepare_air.make_atmosphere(condition_types.TOWERS, domain=plan.domain).theta_k,
+            prepare_air.make_atmosphere(condition_types.TOWERS, domain=simulation_settings.domain).theta_k,
         )
         self.assertNotEqual(random_frames[-1].cloud_conditions, condition_types.TOWERS)
 
     def test_fast_forward_moves_frames_apart_without_rushing_them(
         self,
     ) -> None:
-        plan = GrowthPlan(playback_multiple=4.0)
-        self.assertEqual(plan.played_frame_time_s, 4.0 * plan.frame_time_s)
-        self.assertEqual(plan.frame_wait_s, GrowthPlan().frame_wait_s)
+        simulation_settings = SimulationSettings(playback_multiple=4.0)
+        self.assertEqual(simulation_settings.played_frame_time_s, 4.0 * simulation_settings.frame_time_s)
+        self.assertEqual(simulation_settings.frame_wait_s, SimulationSettings().frame_wait_s)
 
     def test_standing_still_is_rejected(
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`playback_multiple`"):
-            GrowthPlan(playback_multiple=0.0)
+            SimulationSettings(playback_multiple=0.0)
 
     def test_failed_growth_is_reported(
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(condition_types.HEAPS, surface_water_kg_per_kg=0.03)
-        with BackgroundSimulation(cloud_conditions, plan=GrowthPlan()) as background_simulation:
+        with BackgroundSimulation(cloud_conditions,
+                                  simulation_settings=SimulationSettings()) as background_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
                     r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
@@ -130,7 +133,8 @@ class TestBackgroundSimulation(unittest.TestCase):
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundSimulation(condition_types.HEAPS, plan=GrowthPlan()) as background_simulation:
+        with BackgroundSimulation(condition_types.HEAPS,
+                                  simulation_settings=SimulationSettings()) as background_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
             with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):

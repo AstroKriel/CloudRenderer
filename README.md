@@ -76,7 +76,7 @@ The region must be a whole number of cells wide. To find your best settings, mak
 
 Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
 
-To keep the settings, put them in `PLAN` in `commands/view_scene.py`, or in `BELT` and `PLAN` in `commands/view_belt.py`.
+To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `BELT` and `SIMULATION_SETTINGS` in `commands/view_belt.py`.
 
 ### Fast forwarding
 
@@ -92,10 +92,10 @@ uv run cloud_renderer view-scene --cloud-type heaps --changing-weather
 
 This starts with heaps, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to small puffs, heaps, or towers and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-belt` works the same way.
 
-`WeatherChanges` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `PLAN`:
+`WeatherChanges` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 
 ```python
-GrowthPlan(
+SimulationSettings(
     weather_changes=WeatherChanges(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
 )
 ```
@@ -128,7 +128,7 @@ Lengths are in metres, and everything else is in SI units too, with angles in ra
 
 ### Changing the region
 
-A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `PLAN` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
+A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `SIMULATION_SETTINGS` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
 
 ```python
 Domain(

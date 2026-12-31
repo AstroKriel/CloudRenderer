@@ -23,7 +23,7 @@ from cloud_renderer import (
     show_grown_clouds,
     weather_viewer,
 )
-from cloud_renderer.grow_in_background import BackgroundSimulation, GrowthPlan
+from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
 from cloud_renderer.make_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -33,7 +33,7 @@ from cloud_renderer.weather_viewer import WeatherViewer
 ## === GLOBAL PARAMS
 ##
 
-PLAN: GrowthPlan = GrowthPlan(
+SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     ## raise this to fast forward
     playback_multiple=1.0,
 )
@@ -53,19 +53,19 @@ SHOW_CAMERA_INFO: bool = False
 ##
 
 
-def make_plan(
+def make_simulation_settings(
     *,
     region_width_m: float | None,
     cell_width_m: float | None,
     playback_multiple: float | None,
-) -> GrowthPlan:
-    """Change `PLAN` in whatever is not `None`."""
+) -> SimulationSettings:
+    """Change `SIMULATION_SETTINGS` in whatever is not `None`."""
     if playback_multiple is None:
-        playback_multiple = PLAN.playback_multiple
+        playback_multiple = SIMULATION_SETTINGS.playback_multiple
     return dataclasses.replace(
-        PLAN,
+        SIMULATION_SETTINGS,
         domain=domain_types.resize_domain(
-            PLAN.domain,
+            SIMULATION_SETTINGS.domain,
             region_width_m=region_width_m,
             cell_width_m=cell_width_m,
         ),
@@ -102,7 +102,7 @@ def view_scene(
     show_performance: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
-    plan = make_plan(
+    simulation_settings = make_simulation_settings(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
         playback_multiple=playback_multiple,
@@ -112,17 +112,18 @@ def view_scene(
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (cloud_conditions, *plan.weather_changes.options)
+        expected_conditions = (cloud_conditions, *simulation_settings.weather_changes.options)
     else:
         expected_conditions = (cloud_conditions, )
-    for distortion in check_regions.describe_all_distortions(expected_conditions, domain=plan.domain):
+    for distortion in check_regions.describe_all_distortions(expected_conditions,
+                                                             domain=simulation_settings.domain):
         manage_log.log_outcome(
             distortion,
             status=manage_log.OutcomeStatus.WARNING,
         )
     atmosphere = prepare_air.make_atmosphere(
         cloud_conditions,
-        domain=plan.domain,
+        domain=simulation_settings.domain,
     )
     ## step back for clouds that can grow tall
     cloud_tops_m = [
@@ -130,19 +131,19 @@ def view_scene(
     ]
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
-    width_ratio = max(1.0, plan.domain.extents_m[0] / GrowthPlan().domain.extents_m[0])
+    width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
     with BackgroundSimulation(
             cloud_conditions,
-            plan=plan,
+            simulation_settings=simulation_settings,
             is_random=changing_weather,
     ) as background_simulation:
         viewer = WeatherViewer(
             make_scene(
-                numpy.zeros(plan.domain.num_cells),
+                numpy.zeros(simulation_settings.domain.num_cells),
                 atmosphere=atmosphere,
             ),
             background_simulation=background_simulation,
-            plan=plan,
+            simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame:
             make_scene(_cloud_frame.cloud_water_kg_per_kg, atmosphere=_cloud_frame.atmosphere),
             orbital_camera=OrbitalCamera(

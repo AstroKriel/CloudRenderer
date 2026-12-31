@@ -26,7 +26,7 @@ from cloud_renderer.commands import (
     view_scene,
 )
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import GrowthPlan
+from cloud_renderer.grow_in_background import SimulationSettings
 
 ##
 ## === INPUT VALUE TYPES
@@ -131,12 +131,12 @@ def _make_cell_width_arg(
 
 def _make_playback_multiple_arg(
     *,
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
 ) -> cmd_args.NamedArgument:
     return cmd_args.NamedArgument(
         long_arg_name="playback-multiple",
         description=
-        f"how fast time passes: 1 is the pace we recommend, 4 is four times as fast, 0.5 is slow motion (default: {plan.playback_multiple:g})",
+        f"how fast time passes: 1 is the pace we recommend, 4 is four times as fast, 0.5 is slow motion (default: {simulation_settings.playback_multiple:g})",
         input_value_type=InputValueTypes.POSITIVE_NUMBER,
     )
 
@@ -161,11 +161,11 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                         _CLOUD_TYPE_ARG,
                         _CHANGING_WEATHER_ARG,
                         _make_region_width_arg(
-                            domain=view_scene.PLAN.domain,
+                            domain=view_scene.SIMULATION_SETTINGS.domain,
                             description="how wide the region is, in m, along both sides",
                         ),
-                        _make_cell_width_arg(domain=view_scene.PLAN.domain),
-                        _make_playback_multiple_arg(plan=view_scene.PLAN),
+                        _make_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
+                        _make_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
                         _SHOW_PERFORMANCE_ARG,
                     ],
                 ),
@@ -179,10 +179,11 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                         _CHANGING_WEATHER_ARG,
                         _make_region_width_arg(
                             domain=view_belt.BELT.view_domain,
-                            description="how long the part of the belt in view is, in m; it is half as wide as that",
+                            description=
+                            "how long the part of the belt in view is, in m; it is half as wide as that",
                         ),
                         _make_cell_width_arg(domain=view_belt.BELT.view_domain),
-                        _make_playback_multiple_arg(plan=view_belt.PLAN),
+                        _make_playback_multiple_arg(simulation_settings=view_belt.SIMULATION_SETTINGS),
                         _SHOW_PERFORMANCE_ARG,
                     ],
                 ),

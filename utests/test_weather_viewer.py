@@ -18,7 +18,7 @@ from hlidskjalf.scene_types import OrbitalCamera
 ## local
 from cloud_renderer import condition_types, prepare_air, weather_viewer
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
+from cloud_renderer.grow_in_background import CloudFrame, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer
 
 ##
@@ -32,7 +32,7 @@ def make_viewer(
     return WeatherViewer(
         mock.Mock(),
         background_simulation=background_simulation,
-        plan=GrowthPlan(),
+        simulation_settings=SimulationSettings(),
         make_scene_fn=mock.Mock(),
         orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.0),

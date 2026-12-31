@@ -55,9 +55,9 @@ MAX_WAITING_FRAMES: int = 2
 
 
 @dataclass(frozen=True)
-class GrowthPlan:
+class SimulationSettings:
     """
-    The region that clouds grow in, and how quickly time passes in it. To fast forward, change only `playback_multiple`.
+    How to simulate the clouds: the region that they grow in, and how quickly time passes in it. To fast forward, change only `playback_multiple`.
 
     Fields
     ---
@@ -187,13 +187,13 @@ def _take_weather_requests(
 def _make_changing_weather(
     *,
     cloud_conditions: CloudConditions,
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
     is_random: bool,
 ) -> ChangingWeather:
     changing_weather = ChangingWeather(
         cloud_conditions,
-        domain=plan.domain,
-        weather_changes=plan.weather_changes,
+        domain=simulation_settings.domain,
+        weather_changes=simulation_settings.weather_changes,
     )
     if is_random:
         changing_weather.request_random(
@@ -206,17 +206,17 @@ def _make_changing_weather(
 def _make_drive(
     *,
     weather: Weather,
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
     time_s: float,
 ) -> Drive:
-    """Let the land of `plan`, if it has any, spread the heat and the vapour of the weather unevenly."""
-    if plan.land_heating is None:
+    """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
+    if simulation_settings.land_heating is None:
         return weather.drive
     else:
         return heat_ground.heat_from_land(
             weather.drive,
-            land_heating=plan.land_heating,
-            domain=plan.domain,
+            land_heating=simulation_settings.land_heating,
+            domain=simulation_settings.domain,
             time_s=time_s,
         )
 
@@ -224,7 +224,7 @@ def _make_drive(
 def _grow_forever(
     *,
     cloud_conditions: CloudConditions,
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
@@ -235,14 +235,14 @@ def _grow_forever(
     numba.set_num_threads(num_threads)
     changing_weather = _make_changing_weather(
         cloud_conditions=cloud_conditions,
-        plan=plan,
+        simulation_settings=simulation_settings,
         is_random=is_random,
     )
     weather = changing_weather.weather
-    if plan.land_heating is None:
+    if simulation_settings.land_heating is None:
         has_moving_land = False
     else:
-        has_moving_land = plan.land_heating.belt is not None
+        has_moving_land = simulation_settings.land_heating.belt is not None
     flow_fields = prepare_air.start_uneven_air(
         cloud_conditions,
         atmosphere=weather.atmosphere,
@@ -250,7 +250,7 @@ def _grow_forever(
     )
     drive = _make_drive(
         weather=weather,
-        plan=plan,
+        simulation_settings=simulation_settings,
         time_s=flow_fields.time_s,
     )
     has_started = False
@@ -269,13 +269,13 @@ def _grow_forever(
         if has_moving_land or has_new_weather:
             drive = _make_drive(
                 weather=weather,
-                plan=plan,
+                simulation_settings=simulation_settings,
                 time_s=flow_fields.time_s,
             )
         flow_fields = move_air.advance_until(
             flow_fields,
             atmosphere=weather.atmosphere,
-            end_time_s=flow_fields.time_s + plan.played_frame_time_s,
+            end_time_s=flow_fields.time_s + simulation_settings.played_frame_time_s,
             drive=drive,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -289,7 +289,7 @@ def _grow_forever(
         if not has_started:
             continue
         growing_time_s = time.perf_counter() - start_s
-        ready_s += plan.frame_wait_s
+        ready_s += simulation_settings.frame_wait_s
         wait_time_s = max(ready_s - time.perf_counter(), 0.0)
         time.sleep(wait_time_s)
         ## when running late, do not rush the next frames to catch up
@@ -310,7 +310,7 @@ def _grow_forever(
 def _grow_or_report_error(
     *,
     cloud_conditions: CloudConditions,
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
     is_random: bool,
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
@@ -319,7 +319,7 @@ def _grow_or_report_error(
     try:
         _grow_forever(
             cloud_conditions=cloud_conditions,
-            plan=plan,
+            simulation_settings=simulation_settings,
             is_random=is_random,
             weather_requests=weather_requests,
             cloud_frames=cloud_frames,
@@ -340,7 +340,7 @@ class BackgroundSimulation:
         self,
         cloud_conditions: CloudConditions,
         *,
-        plan: GrowthPlan,
+        simulation_settings: SimulationSettings,
         is_random: bool = False,
     ) -> None:
         ## a fresh process, because copying one that has already opened a window or started threads can hang
@@ -351,7 +351,7 @@ class BackgroundSimulation:
             target=_grow_or_report_error,
             kwargs={
                 "cloud_conditions": cloud_conditions,
-                "plan": plan,
+                "simulation_settings": simulation_settings,
                 "is_random": is_random,
                 "weather_requests": self._weather_requests,
                 "cloud_frames": self._cloud_frames,

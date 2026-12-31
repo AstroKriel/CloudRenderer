@@ -28,7 +28,7 @@ from cloud_renderer import (
 from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import BackgroundSimulation, GrowthPlan
+from cloud_renderer.grow_in_background import BackgroundSimulation, SimulationSettings
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -48,7 +48,7 @@ APPEARANCE: BeltAppearance = BeltAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
     clouds=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
-PLAN: GrowthPlan = GrowthPlan(
+SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     domain=BELT.air_domain,
     speed_up=30.0,
     ## raise this to fast forward
@@ -94,20 +94,20 @@ def make_belt(
     )
 
 
-def make_plan(
+def make_simulation_settings(
     belt: Belt,
     *,
     playback_multiple: float | None,
-) -> GrowthPlan:
-    """Let `PLAN` grow the air of `belt`, at its own pace if `playback_multiple` is `None`."""
+) -> SimulationSettings:
+    """Let `SIMULATION_SETTINGS` grow the air of `belt`, at its own pace if `playback_multiple` is `None`."""
     if playback_multiple is None:
-        playback_multiple = PLAN.playback_multiple
-    if PLAN.land_heating is None:
+        playback_multiple = SIMULATION_SETTINGS.playback_multiple
+    if SIMULATION_SETTINGS.land_heating is None:
         land_heating = None
     else:
-        land_heating = dataclasses.replace(PLAN.land_heating, belt=belt)
+        land_heating = dataclasses.replace(SIMULATION_SETTINGS.land_heating, belt=belt)
     return dataclasses.replace(
-        PLAN,
+        SIMULATION_SETTINGS,
         domain=belt.air_domain,
         playback_multiple=playback_multiple,
         land_heating=land_heating,
@@ -155,7 +155,7 @@ def view_belt(
         region_width_m=region_width_m,
         cell_width_m=cell_width_m,
     )
-    plan = make_plan(
+    simulation_settings = make_simulation_settings(
         belt,
         playback_multiple=playback_multiple,
     )
@@ -165,12 +165,12 @@ def view_belt(
     manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
-        expected_conditions = (cloud_conditions, *plan.weather_changes.options)
+        expected_conditions = (cloud_conditions, *simulation_settings.weather_changes.options)
     else:
         expected_conditions = (cloud_conditions, )
     ## the part in view may be narrower than the ring, but the air only feels the ring
     distortions = [
-        *check_regions.describe_all_distortions(expected_conditions, domain=plan.domain),
+        *check_regions.describe_all_distortions(expected_conditions, domain=simulation_settings.domain),
         *belt_types.describe_repetition(belt),
     ]
     for distortion in distortions:
@@ -180,23 +180,23 @@ def view_belt(
         )
     atmosphere = prepare_air.make_atmosphere(
         cloud_conditions,
-        domain=plan.domain,
+        domain=simulation_settings.domain,
     )
     with BackgroundSimulation(
             cloud_conditions,
-            plan=plan,
+            simulation_settings=simulation_settings,
             is_random=changing_weather,
     ) as background_simulation:
         viewer = WeatherViewer(
             show_belts.make_belt_scene(
-                numpy.zeros(plan.domain.num_cells),
+                numpy.zeros(simulation_settings.domain.num_cells),
                 belt=belt,
                 time_s=0.0,
                 atmosphere=atmosphere,
                 appearance=appearance,
             ),
             background_simulation=background_simulation,
-            plan=plan,
+            simulation_settings=simulation_settings,
             make_scene_fn=lambda _cloud_frame: show_belts.make_belt_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
                 belt=belt,

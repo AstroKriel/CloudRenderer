@@ -13,7 +13,7 @@ import numpy
 ## local
 from cloud_renderer import condition_types, measure_growth, prepare_air
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
+from cloud_renderer.grow_in_background import CloudFrame, SimulationSettings
 from cloud_renderer.measure_growth import GrowthTimes
 
 ##
@@ -31,8 +31,8 @@ def time_growth(
     seconds_per_frame: float,
     growing_time_s: float,
 ) -> GrowthTimes:
-    """Let frames that are 10 s of cloud time apart arrive at a steady rate; the plan asks for 60 times real time."""
-    growth_times = GrowthTimes(GrowthPlan(domain=DOMAIN))
+    """Let frames that are 10 s of cloud time apart arrive at a steady rate; the settings ask for 60 times real time."""
+    growth_times = GrowthTimes(SimulationSettings(domain=DOMAIN))
     for frame_index in range(3):
         growth_times.add_frame(
             CloudFrame(
@@ -58,7 +58,7 @@ class TestGrowthTimes(unittest.TestCase):
     def test_nothing_is_described_before_there_are_frames(
         self,
     ) -> None:
-        self.assertEqual(GrowthTimes(GrowthPlan()).describe(drawing_time_s=0.1), {})
+        self.assertEqual(GrowthTimes(SimulationSettings()).describe(drawing_time_s=0.1), {})
 
     def test_slowest_part_holds_the_clouds_back(
         self,
@@ -78,7 +78,7 @@ class TestGrowthTimes(unittest.TestCase):
                 },
             )
 
-    def test_clouds_at_the_pace_of_the_plan_keep_up(
+    def test_clouds_at_the_pace_of_the_settings_keep_up(
         self,
     ) -> None:
         growth_times = time_growth(
@@ -91,7 +91,7 @@ class TestGrowthTimes(unittest.TestCase):
         self,
     ) -> None:
         self.assertEqual(
-            measure_growth.describe_size(GrowthPlan(domain=DOMAIN)),
+            measure_growth.describe_size(SimulationSettings(domain=DOMAIN)),
             {
                 "simulated air": "400 x 400 m",
                 "cell width": "400 m",

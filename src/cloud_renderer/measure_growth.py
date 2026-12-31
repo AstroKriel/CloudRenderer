@@ -9,7 +9,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 ## local
-from cloud_renderer.grow_in_background import CloudFrame, GrowthPlan
+from cloud_renderer.grow_in_background import CloudFrame, SimulationSettings
 
 ##
 ## === GLOBAL PARAMS
@@ -34,9 +34,9 @@ class _TimedFrame:
 
 @dataclass(frozen=True)
 class GrowthTimes:
-    """How quickly the most recent frames of growing clouds arrived, next to what `plan` asks for."""
+    """How quickly the most recent frames of growing clouds arrived, next to what `simulation_settings` ask for."""
 
-    plan: GrowthPlan
+    simulation_settings: SimulationSettings
     _recent_frames: deque[_TimedFrame] = field(
         default_factory=lambda: deque(maxlen=MAX_RECENT_FRAMES),
     )
@@ -87,7 +87,7 @@ class GrowthTimes:
         """Write the measurements as text, by name, and say what holds the clouds back; empty before the second frame."""
         if self.speed_up is None or self.growing_time_s is None or drawing_time_s is None:
             return {}
-        pace_is_kept = self.speed_up >= MIN_PACE_FRACTION * self.plan.played_speed_up
+        pace_is_kept = self.speed_up >= MIN_PACE_FRACTION * self.simulation_settings.played_speed_up
         if pace_is_kept:
             limit_text = "nothing, it keeps up"
         elif self.growing_time_s > drawing_time_s:
@@ -97,20 +97,20 @@ class GrowthTimes:
         return {
             "growing time": f"{1000.0 * self.growing_time_s:.0f} ms per picture",
             "cloud speed": f"{self.speed_up:.0f}x real time",
-            "asked for": f"{self.plan.played_speed_up:.0f}x real time",
+            "asked for": f"{self.simulation_settings.played_speed_up:.0f}x real time",
             "held back by": limit_text,
         }
 
 
 def describe_size(
-    plan: GrowthPlan,
+    simulation_settings: SimulationSettings,
 ) -> dict[str, str]:
     """Write the size of the simulated region, and of its cells, as text, by name; for a belt, that includes the part out of sight."""
-    extent_x_m, extent_y_m, _ = plan.domain.extents_m
-    num_cells_x, num_cells_y, num_cells_z = plan.domain.num_cells
+    extent_x_m, extent_y_m, _ = simulation_settings.domain.extents_m
+    num_cells_x, num_cells_y, num_cells_z = simulation_settings.domain.num_cells
     return {
         "simulated air": f"{extent_x_m:g} x {extent_y_m:g} m",
-        "cell width": f"{plan.domain.cell_widths_m[0]:g} m",
+        "cell width": f"{simulation_settings.domain.cell_widths_m[0]:g} m",
         "cells": f"{num_cells_x} x {num_cells_y} x {num_cells_z}",
     }
 
