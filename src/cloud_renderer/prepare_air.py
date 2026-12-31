@@ -55,9 +55,9 @@ def _compute_stratosphere_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     """Compute the potential temperature of air that is as cold as it is at the tropopause."""
-    mixed_theta_k = cloud_conditions.surface_theta_k
+    mixed_potential_temperature_k = cloud_conditions.surface_theta_k
     theta_gradient_k_per_m = cloud_conditions.theta_gradient_k_per_m
-    base_theta_k = mixed_theta_k + theta_gradient_k_per_m * (
+    base_potential_temperature_k = mixed_potential_temperature_k + theta_gradient_k_per_m * (
         cloud_conditions.tropopause_height_m - cloud_conditions.mixed_layer_depth_m
     )
     ## the weight of the air lowers `exner` by this much from the ground up, times the integral of 1 / theta
@@ -65,11 +65,13 @@ def _compute_stratosphere_theta(
     surface_exner = (cloud_conditions.surface_pressure_pa / generate_atmospheres.REFERENCE_PRESSURE_PA)**(
         generate_atmospheres.GAS_CONSTANT_J_PER_KG_K / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
     )
-    inverse_theta_integral = cloud_conditions.mixed_layer_depth_m / mixed_theta_k + math.log(
-        base_theta_k / mixed_theta_k,
+    inverse_potential_temperature_integral = cloud_conditions.mixed_layer_depth_m / mixed_potential_temperature_k + math.log(
+        base_potential_temperature_k / mixed_potential_temperature_k,
     ) / theta_gradient_k_per_m
-    base_temperature_k = base_theta_k * (surface_exner - weight_k_per_m * inverse_theta_integral)
-    return base_theta_k * numpy.exp(
+    base_temperature_k = base_potential_temperature_k * (
+        surface_exner - weight_k_per_m * inverse_potential_temperature_integral
+    )
+    return base_potential_temperature_k * numpy.exp(
         weight_k_per_m * (heights_m - cloud_conditions.tropopause_height_m) / base_temperature_k,
     )
 
@@ -80,27 +82,27 @@ def _compute_theta(
     heights_m: FloatArray,
 ) -> FloatArray:
     heights_above_mixed = numpy.maximum(heights_m - cloud_conditions.mixed_layer_depth_m, 0.0)
-    theta_k = cloud_conditions.surface_theta_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
+    potential_temperature_k = cloud_conditions.surface_theta_k + cloud_conditions.theta_gradient_k_per_m * heights_above_mixed
     high_layer = cloud_conditions.high_layer
     if high_layer is not None:
         ## more stable air just above makes up for the layer itself, so that it leaves no trace further up
         depth_m = high_layer.top_height_m - high_layer.bottom_height_m
-        missing_theta_k = (
+        missing_potential_temperature_k = (
             cloud_conditions.theta_gradient_k_per_m - high_layer.theta_gradient_k_per_m
         ) * depth_m
-        theta_k -= numpy.interp(
+        potential_temperature_k -= numpy.interp(
             heights_m,
             (high_layer.bottom_height_m, high_layer.top_height_m, high_layer.top_height_m + HIGH_EDGE_M),
-            (0.0, missing_theta_k, 0.0),
+            (0.0, missing_potential_temperature_k, 0.0),
         )
     is_high = heights_m > cloud_conditions.tropopause_height_m
     has_stratosphere = bool(numpy.any(is_high))
     if has_stratosphere:
-        theta_k[is_high] = _compute_stratosphere_theta(
+        potential_temperature_k[is_high] = _compute_stratosphere_theta(
             cloud_conditions=cloud_conditions,
             heights_m=heights_m[is_high],
         )
-    return theta_k
+    return potential_temperature_k
 
 
 def _compute_high_weights(
@@ -151,19 +153,19 @@ def generate_atmosphere(
             f"the cells are too tall for a mixed layer of {cloud_conditions.mixed_layer_depth_m} m; the middle of the lowest one is"
             f" at {heights_m[0]} m. Use more cells along z.",
         )
-    theta_k = _compute_theta(
+    potential_temperature_k = _compute_theta(
         cloud_conditions=cloud_conditions,
         heights_m=heights_m,
     )
     ## vapour changes the pressure by so little that dry air is close enough for the humidity
     dry_atmosphere = generate_atmospheres.compute_hydrostatic_atmosphere(
-        theta_k=theta_k,
-        total_water_kg_per_kg=numpy.zeros_like(theta_k),
+        potential_temperature_k=potential_temperature_k,
+        total_water_kg_per_kg=numpy.zeros_like(potential_temperature_k),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
         domain=domain,
     )
     saturation_water_kg_per_kg = condense_water.compute_saturation_profile(
-        temperatures_k=theta_k * dry_atmosphere.exner,
+        temperatures_k=potential_temperature_k * dry_atmosphere.exner,
         pressures_pa=dry_atmosphere.pressure_pa,
     )
     humidities = _compute_humidities(
@@ -184,7 +186,7 @@ def generate_atmosphere(
             " or raise `surface_theta_k`.",
         )
     return generate_atmospheres.compute_hydrostatic_atmosphere(
-        theta_k=theta_k,
+        potential_temperature_k=potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
         domain=domain,
@@ -301,7 +303,7 @@ def generate_uneven_air(
     """
     num_cells = atmosphere.domain.num_cells
     random_generator = numpy.random.default_rng(seed)
-    theta_changes_k = numpy.where(
+    potential_temperature_changes_k = numpy.where(
         atmosphere.heights_m < cloud_conditions.mixed_layer_depth_m,
         THETA_UNEVENNESS_K * random_generator.normal(size=num_cells),
         0.0,
@@ -315,7 +317,7 @@ def generate_uneven_air(
             high_layer=cloud_conditions.high_layer,
             heights_m=atmosphere.heights_m,
         )
-        theta_changes_k += HIGH_THETA_UNEVENNESS_K * patches
+        potential_temperature_changes_k += HIGH_THETA_UNEVENNESS_K * patches
         total_water_kg_per_kg *= numpy.maximum(
             1.0 + cloud_conditions.high_layer.humidity_unevenness * patches, 0.0
         )
@@ -329,7 +331,7 @@ def generate_uneven_air(
             y_faces=numpy.zeros(num_cells),
             z_faces=numpy.zeros((num_cells[0], num_cells[1], num_cells[2] + 1)),
         ),
-        liquid_theta_k=atmosphere.theta_k + theta_changes_k,
+        liquid_theta_k=atmosphere.potential_temperature_k + potential_temperature_changes_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         sim_time_s=0.0,
     ).convert_to(AIR_NUMBER_TYPE)

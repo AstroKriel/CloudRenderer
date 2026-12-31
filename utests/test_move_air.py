@@ -166,7 +166,7 @@ class TestMoveAir(unittest.TestCase):
         ## as stable as the air of any type of cloud is below the tropopause, but all the way from the ground
         atmosphere = dataclasses.replace(
             fair_atmosphere,
-            theta_k=300.0 +
+            potential_temperature_k=300.0 +
             condition_types.CUMULUS_HUMILIS.theta_gradient_k_per_m * fair_atmosphere.heights_m,
         )
         num_cells = (8, 1, 16)
@@ -180,7 +180,7 @@ class TestMoveAir(unittest.TestCase):
                 y_faces=numpy.zeros(num_cells),
                 z_faces=numpy.zeros((8, 1, 17)),
             ),
-            liquid_theta_k=atmosphere.theta_k + warm_wave,
+            liquid_theta_k=atmosphere.potential_temperature_k + warm_wave,
             total_water_kg_per_kg=numpy.zeros(num_cells),
             sim_time_s=0.0,
         )

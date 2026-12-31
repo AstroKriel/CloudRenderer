@@ -60,18 +60,20 @@ def estimate_cloud_top(
         MIXING_PER_M * LIFT_STEP_M,
         0.0,
     )
-    theta_k = numpy.empty(num_layers)
+    potential_temperature_k = numpy.empty(num_layers)
     total_water_kg_per_kg = numpy.empty(num_layers)
-    layer_theta_k = cloud_conditions.surface_theta_k + LIFT_THETA_K
+    layer_potential_temperature_k = cloud_conditions.surface_theta_k + LIFT_THETA_K
     layer_water_kg_per_kg = cloud_conditions.surface_water_kg_per_kg
     for index_z, mixing_fraction in enumerate(mixing_fractions):
-        layer_theta_k += mixing_fraction * (atmosphere.theta_k[index_z] - layer_theta_k)
+        layer_potential_temperature_k += mixing_fraction * (
+            atmosphere.potential_temperature_k[index_z] - layer_potential_temperature_k
+        )
         layer_water_kg_per_kg += mixing_fraction * (
             atmosphere.total_water_kg_per_kg[index_z] - layer_water_kg_per_kg
         )
-        theta_k[index_z] = layer_theta_k
+        potential_temperature_k[index_z] = layer_potential_temperature_k
         total_water_kg_per_kg[index_z] = layer_water_kg_per_kg
-    lump_theta_k = theta_k[numpy.newaxis, numpy.newaxis, :]
+    lump_theta_k = potential_temperature_k[numpy.newaxis, numpy.newaxis, :]
     lump_water_kg_per_kg = total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :]
     buoyancy = condense_water.compute_buoyancy(
         liquid_theta_k=lump_theta_k,

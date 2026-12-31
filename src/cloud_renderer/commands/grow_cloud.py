@@ -67,7 +67,7 @@ def grow_and_save_cloud(
         numpy.savez_compressed(
             output_dir / f"cloud_{minute:02d}min.npz",
             cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-            theta_k=atmosphere.theta_k,
+            potential_temperature_k=atmosphere.potential_temperature_k,
             total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
             surface_pressure_pa=cloud_conditions.surface_pressure_pa,
             extents_m=DOMAIN.extents_m,

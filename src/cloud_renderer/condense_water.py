@@ -176,13 +176,13 @@ def _compute_cell_buoyancy(
             for index_z in range(num_cells_z):
                 cloud_water = cloud_water_kg_per_kg[index_x, index_y, index_z]
                 vapour = total_water_kg_per_kg[index_x, index_y, index_z] - cloud_water
-                theta_k = compute_temperature(
+                potential_temperature_k = compute_temperature(
                     liquid_theta_k[index_x, index_y, index_z] * exner[index_z],
                     cloud_water,
                 ) / exner[index_z]
                 virtual_factor = 1.0 + generate_atmospheres.VAPOUR_LIGHTNESS * vapour - cloud_water
                 buoyancy[index_x, index_y, index_z] = generate_atmospheres.GRAVITY_M_PER_S2 * (
-                    theta_k * virtual_factor / virtual_theta_k[index_z] - 1.0
+                    potential_temperature_k * virtual_factor / virtual_theta_k[index_z] - 1.0
                 )
     return buoyancy
 

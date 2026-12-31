@@ -105,7 +105,7 @@ def apply_forcing(
     fraction = -float(numpy.expm1(-time_step_s / forcing.relaxation_time_s))
     liquid_theta_k = _relax_layer_averages(
         values=flow_fields.liquid_theta_k,
-        target_averages=atmosphere.theta_k,
+        target_averages=atmosphere.potential_temperature_k,
         fraction=fraction,
     )
     total_water_kg_per_kg = _relax_layer_averages(
@@ -115,8 +115,10 @@ def apply_forcing(
     )
     ## the lowest cells hold this much air above each square metre of ground, in kg/m^2
     layer_mass = atmosphere.densities_kg_per_m3[0] * atmosphere.domain.cell_widths_m[2]
-    heat_per_theta = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
-    liquid_theta_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (layer_mass * heat_per_theta)
+    heat_per_potential_temperature = generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * atmosphere.exner[0]
+    liquid_theta_k[:, :, 0] += time_step_s * forcing.ground_heating_w_per_m2 / (
+        layer_mass * heat_per_potential_temperature
+    )
     total_water_kg_per_kg[:, :, 0] += time_step_s * forcing.ground_evaporation_w_per_m2 / (
         layer_mass * condense_water.LATENT_HEAT_J_PER_KG
     )

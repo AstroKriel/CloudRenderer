@@ -75,13 +75,13 @@ class TestApplyForcing(unittest.TestCase):
             atmosphere=atmosphere,
             time_step_s=10.0,
         )
-        temperature_k = atmosphere.theta_k[0] * atmosphere.exner[0]
+        temperature_k = atmosphere.potential_temperature_k[0] * atmosphere.exner[0]
         layer_mass = DOMAIN.cell_widths_m[2] * atmosphere.pressure_pa[0] / (
             generate_atmospheres.GAS_CONSTANT_J_PER_KG_K * temperature_k
         )
-        theta_changes_k = heated_flow_fields.liquid_theta_k - flow_fields.liquid_theta_k
+        potential_temperature_changes_k = heated_flow_fields.liquid_theta_k - flow_fields.liquid_theta_k
         water_changes = heated_flow_fields.total_water_kg_per_kg - flow_fields.total_water_kg_per_kg
-        added_heat = theta_changes_k[
+        added_heat = potential_temperature_changes_k[
             :,
             :,
             0,
@@ -89,7 +89,7 @@ class TestApplyForcing(unittest.TestCase):
         added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
         numpy.testing.assert_allclose(added_heat, 10.0 * forcing.ground_heating_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)
-        numpy.testing.assert_allclose(theta_changes_k[:, :, 1:], 0.0, atol=1e-9)
+        numpy.testing.assert_allclose(potential_temperature_changes_k[:, :, 1:], 0.0, atol=1e-9)
 
     def test_relaxation_moves_layer_averages_and_keeps_differences(
         self,
@@ -108,8 +108,12 @@ class TestApplyForcing(unittest.TestCase):
             atmosphere=atmosphere,
             time_step_s=forcing.relaxation_time_s,
         )
-        excess_before = numpy.mean(warm_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
-        excess_after = numpy.mean(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)) - atmosphere.theta_k
+        excess_before = numpy.mean(
+            warm_flow_fields.liquid_theta_k, axis=(0, 1)
+        ) - atmosphere.potential_temperature_k
+        excess_after = numpy.mean(
+            relaxed_flow_fields.liquid_theta_k, axis=(0, 1)
+        ) - atmosphere.potential_temperature_k
         numpy.testing.assert_allclose(excess_after, numpy.exp(-1.0) * excess_before, rtol=1e-9)
         numpy.testing.assert_allclose(
             numpy.ptp(relaxed_flow_fields.liquid_theta_k, axis=(0, 1)),

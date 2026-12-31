@@ -86,7 +86,7 @@ class TestCloudConditions(unittest.TestCase):
                     domain=DOMAIN,
                 )
                 cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-                    liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :],
+                    liquid_theta_k=atmosphere.potential_temperature_k[numpy.newaxis, numpy.newaxis, :],
                     total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :],
                     atmosphere=atmosphere,
                 )
@@ -180,7 +180,7 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(1, 1, 160),
             ),
         )
-        temperatures_k = atmosphere.theta_k * atmosphere.exner
+        temperatures_k = atmosphere.potential_temperature_k * atmosphere.exner
         is_high = atmosphere.heights_m > condition_types.CUMULUS_MEDIOCRIS.tropopause_height_m
         self.assertGreater(float(temperatures_k[0]), 290.0)
         numpy.testing.assert_allclose(temperatures_k[is_high], temperatures_k[~is_high][-1], atol=0.5)

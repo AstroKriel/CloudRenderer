@@ -89,7 +89,7 @@ class TestCondenseWater(unittest.TestCase):
         atmosphere = generate_atmospheres.generate_atmosphere(
             generate_atmospheres.Sounding(
                 heights_m=(0.0, 3000.0),
-                theta_k=(temperature_k, temperature_k),
+                potential_temperature_k=(temperature_k, temperature_k),
                 total_water_kg_per_kg=(0.0, 0.0),
                 surface_pressure_pa=1.0e5,
             ),

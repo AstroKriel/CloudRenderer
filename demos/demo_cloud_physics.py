@@ -88,7 +88,7 @@ def main() -> None:
         flow_fields.liquid_theta_k[:, index_y] * atmosphere.exner,
         cloud_water_kg_per_kg[:, index_y],
     )
-    relative_temperatures_k = temperatures_k - atmosphere.theta_k * atmosphere.exner
+    relative_temperatures_k = temperatures_k - atmosphere.potential_temperature_k * atmosphere.exner
     cloud_water_g_per_kg = 1000.0 * cloud_water_kg_per_kg[:, index_y]
     upward_velocities_m_per_s = flow_fields.velocity_m_per_s.z_faces[:, index_y, :-1]
     quantities = (

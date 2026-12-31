@@ -42,7 +42,7 @@ def compute_rates(
     cloud_water = numpy.zeros(DOMAIN.num_cells)
     cloud_water[0, 0, CLOUD_LAYERS] = cloud_water_kg_per_kg
     theta_rates, water_rates = drop_rain.compute_raining_rates(
-        liquid_theta_k=atmosphere.theta_k[numpy.newaxis, numpy.newaxis, :].copy(),
+        liquid_theta_k=atmosphere.potential_temperature_k[numpy.newaxis, numpy.newaxis, :].copy(),
         total_water_kg_per_kg=atmosphere.total_water_kg_per_kg[numpy.newaxis, numpy.newaxis, :] + cloud_water,
         cloud_water_kg_per_kg=cloud_water,
         atmosphere=atmosphere,

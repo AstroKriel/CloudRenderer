@@ -79,7 +79,7 @@ class Atmosphere:
     - `heights_m`:
         The middle of each layer above the ground, in m.
 
-    - `theta_k`:
+    - `potential_temperature_k`:
         Potential temperature, in K: the temperature that air would have at a pressure of 1000 hPa.
 
     - `total_water_kg_per_kg`:
@@ -97,7 +97,7 @@ class Atmosphere:
 
     domain: Domain
     heights_m: FloatArray
-    theta_k: FloatArray
+    potential_temperature_k: FloatArray
     total_water_kg_per_kg: FloatArray
     exner: FloatArray
     pressure_pa: FloatArray
@@ -108,7 +108,7 @@ class Atmosphere:
         self,
     ) -> FloatArray:
         """The potential temperature of dry air that is just as light."""
-        return self.theta_k * (1.0 + VAPOUR_LIGHTNESS * self.total_water_kg_per_kg)
+        return self.potential_temperature_k * (1.0 + VAPOUR_LIGHTNESS * self.total_water_kg_per_kg)
 
 
 @dataclass(frozen=True)
@@ -118,7 +118,7 @@ class Sounding:
 
     Fields
     ---
-    - `heights_m`, `theta_k`, `total_water_kg_per_kg`:
+    - `heights_m`, `potential_temperature_k`, `total_water_kg_per_kg`:
         In m, K, and kg per kg of air.
 
     - `surface_pressure_pa`:
@@ -126,7 +126,7 @@ class Sounding:
     """
 
     heights_m: tuple[float, ...]
-    theta_k: tuple[float, ...]
+    potential_temperature_k: tuple[float, ...]
     total_water_kg_per_kg: tuple[float, ...]
     surface_pressure_pa: float = 101_500.0
 
@@ -139,20 +139,20 @@ class Sounding:
 ## and a warm lid on top; made up to look typical, not measured
 FAIR_WEATHER: Sounding = Sounding(
     heights_m=(0.0, 600.0, 2200.0, 2700.0, 6000.0),
-    theta_k=(299.0, 299.0, 304.0, 310.0, 325.0),
+    potential_temperature_k=(299.0, 299.0, 304.0, 310.0, 325.0),
     total_water_kg_per_kg=(15.0e-3, 14.5e-3, 9.0e-3, 4.0e-3, 1.0e-3),
 )
 
 
 def compute_hydrostatic_atmosphere(
     *,
-    theta_k: FloatArray,
+    potential_temperature_k: FloatArray,
     total_water_kg_per_kg: FloatArray,
     surface_pressure_pa: float,
     domain: Domain,
 ) -> Atmosphere:
     """Compute the atmosphere at rest, in which the pressure of each layer holds up the air above it (hydrostatic balance)."""
-    virtual_theta_k = theta_k * (1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg)
+    virtual_theta_k = potential_temperature_k * (1.0 + VAPOUR_LIGHTNESS * total_water_kg_per_kg)
     surface_exner = (surface_pressure_pa /
                      REFERENCE_PRESSURE_PA)**(GAS_CONSTANT_J_PER_KG_K / HEAT_CAPACITY_J_PER_KG_K)
     ## balance of weight and pressure: d(exner)/dz = -gravity / (heat capacity * virtual theta)
@@ -162,11 +162,11 @@ def compute_hydrostatic_atmosphere(
     return Atmosphere(
         domain=domain,
         heights_m=compute_layer_heights(domain),
-        theta_k=theta_k,
+        potential_temperature_k=potential_temperature_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         exner=exner,
         pressure_pa=pressure_pa,
-        densities_kg_per_m3=pressure_pa / (GAS_CONSTANT_J_PER_KG_K * theta_k * exner),
+        densities_kg_per_m3=pressure_pa / (GAS_CONSTANT_J_PER_KG_K * potential_temperature_k * exner),
     )
 
 
@@ -191,7 +191,7 @@ def generate_atmosphere(
             f"the grid reaches {heights_m[-1]:.0f} m, but `sounding` stops at {sounding.heights_m[-1]:.0f} m.",
         )
     return compute_hydrostatic_atmosphere(
-        theta_k=numpy.interp(heights_m, sounding.heights_m, sounding.theta_k),
+        potential_temperature_k=numpy.interp(heights_m, sounding.heights_m, sounding.potential_temperature_k),
         total_water_kg_per_kg=numpy.interp(heights_m, sounding.heights_m, sounding.total_water_kg_per_kg),
         surface_pressure_pa=sounding.surface_pressure_pa,
         domain=domain,
