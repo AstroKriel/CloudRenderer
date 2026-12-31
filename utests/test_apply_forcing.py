@@ -86,7 +86,7 @@ class TestApplyForcing(unittest.TestCase):
             :,
             0,
         ] * atmosphere.exner[0] * generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K * layer_mass
-        added_water = water_changes[:, :, 0] * condense_water.LATENT_HEAT_J_PER_KG * layer_mass
+        added_water = water_changes[:, :, 0] * condense_water.EVAPORATION_HEAT_J_PER_KG * layer_mass
         numpy.testing.assert_allclose(added_heat, 10.0 * forcing.ground_heating_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(added_water, 10.0 * forcing.ground_evaporation_w_per_m2, rtol=1e-6)
         numpy.testing.assert_allclose(potential_temperature_changes_k[:, :, 1:], 0.0, atol=1e-9)

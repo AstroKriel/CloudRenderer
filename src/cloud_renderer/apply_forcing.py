@@ -120,7 +120,7 @@ def apply_forcing(
         layer_mass * heat_per_potential_temperature
     )
     total_water_kg_per_kg[:, :, 0] += time_step_s * forcing.ground_evaporation_w_per_m2 / (
-        layer_mass * condense_water.LATENT_HEAT_J_PER_KG
+        layer_mass * condense_water.EVAPORATION_HEAT_J_PER_KG
     )
     ## shifting a layer sideways as a whole piles up no air, so the flow stays free of divergence
     return FlowFields(

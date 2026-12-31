@@ -20,10 +20,10 @@ from cloud_renderer.grid_types import AirArray
 ## === GLOBAL PARAMS
 ##
 
-LATENT_HEAT_J_PER_KG: float = 2.5e6  # released when water vapour condenses, in J/kg
+EVAPORATION_HEAT_J_PER_KG: float = 2.5e6  # released when water vapour condenses, in J/kg
 FREEZING_HEAT_J_PER_KG: float = 3.34e5  # released when droplets freeze, in J/kg
 MASS_RATIO: float = 0.622  # of a water molecule to an average one in dry air
-HEATING_PER_WATER_K: float = LATENT_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
+HEATING_PER_WATER_K: float = EVAPORATION_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 HEATING_PER_FROZEN_WATER_K: float = FREEZING_HEAT_J_PER_KG / generate_atmospheres.HEAT_CAPACITY_J_PER_KG_K
 MELTING_TEMPERATURE_K: float = 273.15
 ## clouds are all ice once it is this much colder; droplets without any dust hold out until about -38 C
