@@ -254,7 +254,7 @@ def _grow_forever(
         time_s=flow_fields.time_s,
     )
     has_started = False
-    is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
+    layer_is_low = weather.atmosphere.heights_m < 0.5 * conditions.tropopause_height_m
     ready_s = time.perf_counter()
     while True:
         start_s = time.perf_counter()
@@ -284,7 +284,7 @@ def _grow_forever(
             atmosphere=weather.atmosphere,
         )
         ## hurry through the time before the ground has made its first cloud
-        max_low_water_kg_per_kg = float(numpy.max(cloud_water_kg_per_kg[:, :, is_low]))
+        max_low_water_kg_per_kg = float(numpy.max(cloud_water_kg_per_kg[:, :, layer_is_low]))
         has_started = has_started or max_low_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
