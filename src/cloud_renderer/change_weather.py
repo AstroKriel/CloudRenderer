@@ -233,7 +233,9 @@ def adjust_air_to_weather(
         out=numpy.ones_like(new_atmosphere.total_water_kg_per_kg),
         where=old_atmosphere.total_water_kg_per_kg > 0.0,
     )
-    potential_temperature_shifts_k = new_atmosphere.potential_temperature_k - old_atmosphere.potential_temperature_k
+    potential_temperature_shifts_k = (
+        new_atmosphere.potential_temperature_k - old_atmosphere.potential_temperature_k
+    )
     wind_shifts_m_per_s = new_weather.forcing.average_wind_m_per_s - old_weather.forcing.average_wind_m_per_s
     return dataclasses.replace(
         flow_fields,

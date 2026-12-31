@@ -177,7 +177,9 @@ class TestGravityWaves:
         self,
         density_height_m: float,
     ) -> float:
-        average_potential_temperature = 300.0 + 0.5 * self.potential_temperature_gradient_k_per_m * self.box_width
+        average_potential_temperature = (
+            300.0 + 0.5 * self.potential_temperature_gradient_k_per_m * self.box_width
+        )
         stability = math.sqrt(
             generate_atmospheres.GRAVITY_M_PER_S2 * self.potential_temperature_gradient_k_per_m /
             average_potential_temperature

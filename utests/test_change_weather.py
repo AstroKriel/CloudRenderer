@@ -178,7 +178,9 @@ class TestChangingWeather(unittest.TestCase):
             condition_types.CUMULUS_HUMILIS,
             atmosphere=start_atmosphere,
         )
-        initial_perturbations_k = flow_fields.liquid_potential_temperature_k - start_atmosphere.potential_temperature_k
+        initial_perturbations_k = (
+            flow_fields.liquid_potential_temperature_k - start_atmosphere.potential_temperature_k
+        )
         changing_weather.request_conditions(condition_types.CUMULUS_CONGESTUS, sim_time_s=0.0)
         self.assertEqual(changing_weather.cloud_conditions, condition_types.CUMULUS_CONGESTUS)
         for sim_time_s in (0.0, 200.0, 400.0, 600.0):
