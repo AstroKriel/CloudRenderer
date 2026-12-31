@@ -19,9 +19,9 @@ from cloud_renderer.generate_bubbles import Bubble
 
 
 @dataclass(frozen=True)
-class HighLayer:
+class CirrusLayer:
     """
-    Moist air high up, such as drifts in ahead of a front, where thin clouds of ice can form.
+    Moist air high up, such as drifts in ahead of a front, where thin clouds of ice (cirrus) can form.
 
     Fields
     ---
@@ -104,7 +104,7 @@ class CloudConditions:
     - `tropopause_height_m`:
         Where it stops getting colder with height, in m; the stratosphere begins there. On Earth it is 8 to 18 km up, and only the strongest storms reach it.
 
-    - `high_layer`:
+    - `cirrus_layer`:
         Moist air high up, which makes thin clouds of ice; `None` leaves them out.
 
     - `wind_shear_per_s`:
@@ -126,7 +126,7 @@ class CloudConditions:
     potential_temperature_gradient_k_per_m: float = 4.5e-3
     humidity: float = 0.8
     tropopause_height_m: float = 11_000.0
-    high_layer: HighLayer | None = HighLayer()
+    cirrus_layer: CirrusLayer | None = CirrusLayer()
     wind_shear_per_s: float = 0.0
     surface_pressure_pa: float = 101_500.0
     ground_heating_w_per_m2: float = 120.0

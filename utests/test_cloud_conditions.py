@@ -104,15 +104,15 @@ class TestCloudConditions(unittest.TestCase):
     def test_high_layer_makes_ice_without_help_from_the_ground(
         self,
     ) -> None:
-        """At the start there is ice in the high layer and nothing below it, and without the layer nothing at all."""
+        """At the start there is ice in the cirrus layer and nothing below it, and without the layer nothing at all."""
         domain = Domain(
             extents_m=(6400.0, 6400.0, 12_800.0),
             num_cells=(32, 32, 64),
         )
-        high_layer = condition_types.HighLayer()
+        cirrus_layer = condition_types.CirrusLayer()
         for cloud_conditions, has_ice in [
             (condition_types.CUMULUS_MEDIOCRIS, True),
-            (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, high_layer=None), False),
+            (dataclasses.replace(condition_types.CUMULUS_MEDIOCRIS, cirrus_layer=None), False),
         ]:
             atmosphere = prepare_air.generate_atmosphere(
                 cloud_conditions,
@@ -127,8 +127,8 @@ class TestCloudConditions(unittest.TestCase):
                 total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
             ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
-            is_layer = (atmosphere.heights_m > high_layer.bottom_height_m -
-                        prepare_air.HIGH_EDGE_M) & (atmosphere.heights_m < high_layer.top_height_m)
+            is_layer = (atmosphere.heights_m > cirrus_layer.bottom_height_m -
+                        prepare_air.CIRRUS_EDGE_M) & (atmosphere.heights_m < cirrus_layer.top_height_m)
             self.assertFalse(bool(numpy.any(is_cloudy[:, :, ~is_layer])))
             self.assertEqual(bool(numpy.any(is_cloudy)), has_ice)
             ## it is patchy
@@ -152,7 +152,7 @@ class TestCloudConditions(unittest.TestCase):
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`bottom_height_m`"):
-            condition_types.HighLayer(
+            condition_types.CirrusLayer(
                 bottom_height_m=9000.0,
                 top_height_m=8000.0,
             )

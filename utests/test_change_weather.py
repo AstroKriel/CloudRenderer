@@ -148,7 +148,7 @@ class TestBlendWeather(unittest.TestCase):
         self,
     ) -> None:
         dry_weather = change_weather.generate_weather(
-            dataclasses.replace(condition_types.CUMULUS_HUMILIS, high_layer=None),
+            dataclasses.replace(condition_types.CUMULUS_HUMILIS, cirrus_layer=None),
             domain=DOMAIN,
         )
         blended_weather = change_weather.blend_weather(

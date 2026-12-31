@@ -16,7 +16,7 @@ import numpy
 ## local
 from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.cloud_types import Lighting
-from cloud_renderer.condition_types import CloudConditions, HighLayer
+from cloud_renderer.condition_types import CloudConditions, CirrusLayer
 from cloud_renderer.generate_bubbles import Bubble
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.generate_noise_clouds import CumulusShape
@@ -48,8 +48,8 @@ BAD_VALUES: tuple[tuple[Callable[..., object], dict[str, Any], str, tuple[object
     (CloudConditions, {}, "humidity", (-0.1, 1.0)),
     (CloudConditions, {}, "relaxation_time_s", (0.0, )),
     (CloudConditions, {}, "wind_shear_per_s", (math.nan, )),
-    (HighLayer, {}, "humidity", (-0.1, 1.6)),
-    (HighLayer, {}, "humidity_perturbation_fraction", (-0.1, )),
+    (CirrusLayer, {}, "humidity", (-0.1, 1.6)),
+    (CirrusLayer, {}, "humidity_perturbation_fraction", (-0.1, )),
     (Bubble, GOOD_BUBBLE, "radius_m", (0.0, -1.0)),
     (Bubble, GOOD_BUBBLE, "perturbation_fraction", (-0.1, )),
     (Forcing, GOOD_FORCING, "ground_heating_w_per_m2", (math.nan, numpy.array([[1.0, math.inf]]))),
