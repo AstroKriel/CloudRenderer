@@ -67,7 +67,7 @@ def heat_evenly_lit_ground(
 ##
 
 
-class TestHeatFromLand(unittest.TestCase):
+class TestGenerateHeatFromLandscape(unittest.TestCase):
 
     def test_large_region_keeps_its_average(
         self,
@@ -89,10 +89,10 @@ class TestHeatFromLand(unittest.TestCase):
         self.assertAlmostEqual(float(numpy.mean(drive.ground_heating_w_per_m2)) / 120.0, 1.0, delta=0.03)
         self.assertAlmostEqual(float(numpy.mean(drive.ground_evaporation_w_per_m2)) / 350.0, 1.0, delta=0.03)
 
-    def test_heating_follows_the_land_that_is_drawn(
+    def test_heating_follows_the_landscape_that_is_drawn(
         self,
     ) -> None:
-        """Cells that are all lake in the drawn land get the least heat, and cells that are all land get more."""
+        """Cells that are all lake in the drawn landscape get the least heat, and cells that are all land get more."""
         landscape = Landscape()
         heating_w_per_m2, _ = heat_evenly_lit_ground(landscape)
         landscape_surface = generate_landscapes.generate_landscape_surface(landscape, box=BOX)
@@ -170,10 +170,10 @@ class TestHeatFromLand(unittest.TestCase):
         numpy.testing.assert_allclose(drive.ground_heating_w_per_m2, 120.0)
         numpy.testing.assert_allclose(drive.ground_evaporation_w_per_m2, 350.0)
 
-    def test_rolling_scene_heats_with_the_land_in_view(
+    def test_rolling_scene_heats_with_the_landscape_in_view(
         self,
     ) -> None:
-        """After any time, the part of the ring in view feels the land that is drawn there."""
+        """After any time, the part of the ring in view feels the landscape that is drawn there."""
         view_domain = Domain(
             extents_m=(3200.0, 1600.0, 3200.0),
             num_cells=(32, 16, 32),
@@ -193,7 +193,7 @@ class TestHeatFromLand(unittest.TestCase):
             domain=rolling_domain.air_domain,
             sim_time_s=num_passed_cells * 100.0 / rolling_domain.speed_m_per_s,
         )
-        ## the same land, seen in a long region that stays where it is and has the same middle
+        ## the same landscape, seen in a long region that stays where it is and has the same middle
         num_long_cells = 2 * num_passed_cells + 32
         long_drive = heat_ground.generate_heat_from_landscape(
             EVEN_DRIVE,

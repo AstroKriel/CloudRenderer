@@ -53,7 +53,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     real_time_multiple=30.0,
     ## raise this to fast forward
     playback_multiple=1.0,
-    ## the land that is drawn, in the light that it is drawn in
+    ## the landscape that is drawn, in the light that it is drawn in
     landscape_heating=LandscapeHeating(
         landscape=ROLLING_SCENE_APPEARANCE.landscape,
         light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,
@@ -62,7 +62,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
 )
 ## clouds fade near a side over no more than this part of the distance to the other side
 MAX_FADE_FRACTION: float = 0.25
-## land takes longer to draw than clouds, so the window is smaller than that of `view-scene`
+## a landscape takes longer to draw than clouds, so the window is smaller than that of `view-scene`
 NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
 ## write the view in the top left corner

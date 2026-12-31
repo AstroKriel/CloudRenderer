@@ -175,7 +175,7 @@ def create_rolling_scene(
     atmosphere: Atmosphere,
     rolling_scene_appearance: RollingSceneAppearance,
 ) -> LandscapeScene:
-    """Show the part of the ring that is in view at `sim_time_s`, above the land that has come into view by then."""
+    """Show the part of the ring that is in view at `sim_time_s`, above the landscape that has come into view by then."""
     rolling_view = fade_view(
         extract_view(
             cloud_water_kg_per_kg,

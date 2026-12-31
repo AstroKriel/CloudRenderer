@@ -121,7 +121,7 @@ GROUND_TYPES: tuple[GroundType, ...] = (WATER, GRASS, BROADLEAF, CONIFER, ROCK)
 @dataclass(frozen=True)
 class LandscapeHeating:
     """
-    Land that warms and moistens the air unevenly.
+    A landscape that warms and moistens the air unevenly.
 
     Fields
     ---
@@ -132,7 +132,7 @@ class LandscapeHeating:
         How much of the difference between types of ground and between slopes the air feels: 0 warms it evenly, and 1 takes the values of `GROUND_TYPES` as they are. Those are for sunny weather without wind. Real wind, and shadows of clouds on the ground, neither of which is simulated, even things out, so the default is in between.
 
     - `rolling_domain`:
-        If the land passes by, this says how. Leave it out for land that stays where it is.
+        If the landscape passes by, this says how. Leave it out for a landscape that stays where it is.
     """
 
     landscape: Landscape
@@ -161,7 +161,7 @@ class LandscapeHeating:
 
 
 ##
-## === LAND TO RELATIVE RATES
+## === LANDSCAPE TO RELATIVE RATES
 ##
 
 
@@ -286,7 +286,7 @@ def _compute_reference_rates(
     landscape: Landscape,
     light_direction: Vector,
 ) -> tuple[float, float]:
-    """Average the heat and the vapour over a piece of land that is much larger than any region."""
+    """Average the heat and the vapour over a piece of landscape that is much larger than any region."""
     positions = numpy.random.default_rng(0).uniform(
         -0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
         0.5 * REFERENCE_WIDTH * landscape.hill_width_m,
@@ -316,9 +316,9 @@ def _compute_landscape_positions(
     sim_time_s: float,
 ) -> FloatArray:
     """
-    Compute which place on the land is below each column of cells along x.
+    Compute which place on the landscape is below each column of cells along x.
 
-    In a rolling scene, a column that leaves the view goes on to the land that comes into view next. So it has all of the ghost zone to get used to that land before it can be seen.
+    In a rolling scene, a column that leaves the view goes on to the landscape that comes into view next. So it has all of the ghost zone to get used to that landscape before it can be seen.
     """
     cell_width_m = domain.cell_widths_m[0]
     positions = cell_width_m * (numpy.arange(domain.num_cells[0], dtype=numpy.float64) + 0.5)
@@ -327,7 +327,9 @@ def _compute_landscape_positions(
         return positions - 0.5 * domain.extents_m[0]
     else:
         if domain != rolling_domain.air_domain:
-            raise ValueError("`domain` must be the `air_domain` of the rolling domain that the land is in.")
+            raise ValueError(
+                "`domain` must be the `air_domain` of the rolling domain that the landscape is in."
+            )
         passed_distance_m = rolling_domain.speed_m_per_s * sim_time_s
         num_rounds = numpy.ceil((passed_distance_m - positions) / domain.extents_m[0])
         return positions + num_rounds * domain.extents_m[0] - 0.5 * rolling_domain.view_domain.extents_m[0]
@@ -343,7 +345,7 @@ def generate_heat_from_landscape(
     """
     Generate the heat and the vapour that rise from the landscape below each cell; the rest of `drive` stays the same.
 
-    Averaged over a very large piece of land, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
+    Averaged over a very large piece of landscape, they are what `drive` says. A region with many lakes gets less heat than that, and one with many forests and rocks more.
     """
     landscape_positions = _compute_landscape_positions(
         landscape_heating=landscape_heating,

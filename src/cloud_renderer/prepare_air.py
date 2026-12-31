@@ -206,7 +206,7 @@ def _compute_mean_wind(
     if high_layer is None:
         return wind_m_per_s
     else:
-        ## keep the wind lower down as it is, so that the clouds there stay above the same land
+        ## keep the wind lower down as it is, so that the clouds there stay above the same landscape
         shear_bottom_m = high_layer.bottom_height_m - SHEAR_ROOM_M
         return wind_m_per_s + high_layer.wind_shear_per_s * (
             numpy.clip(heights_m, shear_bottom_m, high_layer.top_height_m) - shear_bottom_m

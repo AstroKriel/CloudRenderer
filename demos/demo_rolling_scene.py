@@ -1,6 +1,6 @@
 ## { SCRIPT
 """
-Let land and clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
+Let a landscape and its clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
 
 Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about eight minutes. To watch it live instead, use `uv run cloud_renderer view-rolling-scene`.
 """
@@ -55,7 +55,7 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
     ## looking down, only the horizon is behind the clouds, so make it bluer than usual for them to stand out
     cloud_appearance=CloudAppearance(lighting=Lighting(horizon_color=(0.25, 0.45, 0.78))),
 )
-## the land that is drawn also warms the air, in the light that it is drawn in
+## the landscape that is drawn also warms the air, in the light that it is drawn in
 LANDSCAPE_HEATING: LandscapeHeating = LandscapeHeating(
     landscape=ROLLING_SCENE_APPEARANCE.landscape,
     light_direction=ROLLING_SCENE_APPEARANCE.cloud_appearance.lighting.light_direction,

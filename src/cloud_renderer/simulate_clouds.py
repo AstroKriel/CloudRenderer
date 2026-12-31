@@ -74,7 +74,7 @@ class SimulationSettings:
         How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The clouds grow in the same small steps as ever, so they stay as accurate; once the computer cannot take those any faster, pictures come less often instead.
 
     - `landscape_heating`:
-        The land that warms and moistens the air. Leave it out for ground that is the same everywhere.
+        The landscape that warms and moistens the air. Leave it out for ground that is the same everywhere.
 
     - `weather_pattern`:
         How quickly the weather changes, once it is asked to.
@@ -209,7 +209,7 @@ def _create_drive(
     simulation_settings: SimulationSettings,
     sim_time_s: float,
 ) -> Drive:
-    """Let the land of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
+    """Let the landscape of `simulation_settings`, if it has any, spread the heat and the vapour of the weather unevenly."""
     if simulation_settings.landscape_heating is None:
         return weather.drive
     else:

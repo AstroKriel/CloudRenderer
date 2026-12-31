@@ -159,7 +159,7 @@ Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The
 uv run cloud_renderer view-rolling-scene --cloud-type cumulus_mediocris
 ```
 
-Here the land and the clouds roll past together, and the land never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new land, so they fit the land better near the end where they leave.
+Here the landscape and the clouds roll past together, and the landscape never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow new landscape, so they fit the landscape better near the end where they leave.
 
 About 10 minutes out of sight is enough, and the command warns when it is less. `ROLLING_DOMAIN` in `commands/view_rolling_scene.py` sets the region in view, the length of the ghost zone and the speed.
 

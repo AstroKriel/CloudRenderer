@@ -48,7 +48,7 @@ OVERHEAD_LIGHT: Lighting = Lighting(
 def create_half_cloudy_scene(
     landscape_surface: Surface,
 ) -> LandscapeScene:
-    """Put cloud with an optical depth of 4 above the -x half of the land, in the top half of the box."""
+    """Put cloud with an optical depth of 4 above the -x half of the landscape, in the top half of the box."""
     extinctions_per_m = numpy.zeros((20, 20, 20))
     extinctions_per_m[:10, :, 10:] = 4.0 / 500.0
     return LandscapeScene(
@@ -185,12 +185,12 @@ class TestLightFractions(unittest.TestCase):
         )
 
 
-class TestMakeLand(unittest.TestCase):
+class TestGenerateLandscapeSurface(unittest.TestCase):
 
     def test_distance_is_never_too_large(
         self,
     ) -> None:
-        """Between two points, the distance to the land cannot change by more than how far apart they are."""
+        """Between two points, the distance to the landscape cannot change by more than how far apart they are."""
         landscape_surface = generate_landscapes.generate_landscape_surface(
             Landscape(hill_width_m=600.0), box=BOX
         )
@@ -207,7 +207,7 @@ class TestMakeLand(unittest.TestCase):
             ]
             self.assertLessEqual(abs(distances[1] - distances[0]), 1.0001 * math.hypot(*shift))
 
-    def test_seed_sets_the_land(
+    def test_seed_sets_the_landscape(
         self,
     ) -> None:
         heights_m = [
@@ -221,7 +221,7 @@ class TestMakeLand(unittest.TestCase):
     def test_land_moves_without_changing(
         self,
     ) -> None:
-        """When the land has moved by some distance, each hill is that much further towards -x, and just as high."""
+        """When the landscape has moved by some distance, each hill is that much further towards -x, and just as high."""
         landscape = Landscape(hill_width_m=600.0)
         heights_m: list[list[float]] = []
         for passed_distance_m, shift_x in ((1e6, 0.0), (1e6 + 300.7, -300.7)):
@@ -241,7 +241,7 @@ class TestMakeLand(unittest.TestCase):
         numpy.testing.assert_allclose(heights_m[0], heights_m[1], atol=1e-6)
         self.assertGreater(float(numpy.ptp(heights_m[0])), 50.0)
 
-    def test_impossible_land_is_rejected(
+    def test_impossible_landscape_is_rejected(
         self,
     ) -> None:
         with self.assertRaisesRegex(ValueError, "`hill_width_m`"):

@@ -55,7 +55,7 @@ class TestMakeSimulationSettings(unittest.TestCase):
             view_rolling_scene.ROLLING_SCENE_APPEARANCE
         )
 
-    def test_rolling_scene_warms_the_air_with_the_land_of_the_new_size(
+    def test_rolling_scene_warms_the_air_with_the_landscape_of_the_new_size(
         self,
     ) -> None:
         ## 3200 m of ghost zone is not a whole number of these cells

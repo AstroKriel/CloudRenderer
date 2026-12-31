@@ -30,7 +30,7 @@ MIN_GHOST_TIME_S: float = 600.0
 @dataclass(frozen=True)
 class RollingDomain:
     """
-    A view that moves along a closed ring of air, so that land and clouds pass by.
+    A view that moves along a closed ring of air, so that the landscape and clouds pass by.
 
     The ring is longer than the view. The part that is out of sight is the ghost zone: clouds that leave the view at one end change there, for as long as `ghost_time_s`, before that air enters at the other end. All of the ring is simulated all of the time, so a longer ghost zone costs more, but the clouds that come back look less like the ones that left. About 10 minutes out of sight is enough.
 
@@ -43,7 +43,7 @@ class RollingDomain:
         How far the ghost zone reaches along x, in m; a whole number of cells. With 0, clouds that leave come straight back.
 
     - `speed_m_per_s`:
-        How fast land and clouds pass by, towards -x, in m/s.
+        How fast the landscape and clouds pass by, towards -x, in m/s.
     """
 
     view_domain: Domain

@@ -30,11 +30,11 @@ from cloud_renderer.marched_cloud import MarchedCloudScene
 
 ## so far away that the light arrives from the same direction everywhere, in m
 LIGHT_DISTANCE_M: float = 1e7
-## a little light from all around, so that the sides of the land that face away from the light source are not black
+## a little light from all around, so that the sides of the landscape that face away from the light source are not black
 AMBIENT_BRIGHTNESS: float = 0.2
-## how far away the land can block that light, as a fraction of the radius of its bounding ball
+## how far away the landscape can block that light, as a fraction of the radius of its bounding ball
 OCCLUSION_FRACTION: float = 0.03
-## a few metres at the distance that the whole land is seen from; finer steps would show the grid of heights
+## a few metres at the distance that the whole landscape is seen from; finer steps would show the grid of heights
 HIT_TOLERANCE: float = 2e-4
 
 ##
@@ -71,7 +71,7 @@ def _create_light_source(
 @dataclass(frozen=True)
 class LandscapeScene:
     """
-    Clouds above a piece of land, which catches their shadows.
+    Clouds above a piece of landscape, which catches their shadows.
 
     The clouds dim the light on the ground, but light that the ground sends back up is still the same everywhere (`Lighting.ground_color`).
 
@@ -105,7 +105,7 @@ class LandscapeScene:
     def surface_scene(
         self,
     ) -> SurfaceScene:
-        """The land by itself, under the shadows of the clouds."""
+        """The landscape by itself, under the shadows of the clouds."""
         lighting = self.marched_cloud_scene.lighting
         light_red, light_green, light_blue = lighting.light_color
         return SurfaceScene(

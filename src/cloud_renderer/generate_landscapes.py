@@ -27,14 +27,14 @@ from hlidskjalf.vector_operators import Vector
 ##
 
 NUM_OCTAVES: int = 6
-## raises the land by this fraction of `hill_height_m`, so that lakes cover less than half of it
+## raises the landscape by this fraction of `hill_height_m`, so that lakes cover less than half of it
 LIFT_FRACTION: float = 0.15
 ## each octave has details about half as wide as the one before, and less than half as high
 OCTAVE_FREQUENCY: float = 2.03
 OCTAVE_HEIGHT: float = 0.45
-## how many heights are worked out across the narrowest side of the land
+## how many heights are worked out across the narrowest side of the landscape
 NUM_SAMPLES_ACROSS: int = 640
-## how far down the block of land goes, as a fraction of its narrowest side
+## how far down the block of landscape goes, as a fraction of its narrowest side
 BLOCK_DEPTH_FRACTION: float = 0.08
 
 GRASS_COLOR: Vector = (0.10, 0.20, 0.05)
@@ -79,10 +79,10 @@ class Landscape:
         The typical distance from one patch of forest to the next, in m.
 
     - `forest_fraction`:
-        How much of the land would be forest without lakes and rock, from 0 to 1; the rest is grass. High up, the trees are needleleaf, and lower down broadleaf.
+        How much of the landscape would be forest without lakes and rock, from 0 to 1; the rest is grass. High up, the trees are needleleaf, and lower down broadleaf.
 
     - `seed`:
-        The same seed always gives the same land.
+        The same seed always gives the same landscape.
     """
 
     hill_width_m: float = 2600.0
@@ -186,7 +186,7 @@ def compute_height(
     hill_height_m: float,
     seed: int,
 ) -> float:
-    """Compute the height of the land; water is at height 0, and what is below it is the bottom of a lake."""
+    """Compute the height of the landscape; water is at height 0, and what is below it is the bottom of a lake."""
     return hill_height_m * (LIFT_FRACTION + 2.0 * _sum_octaves(x, y, hill_width_m, NUM_OCTAVES, seed))
 
 
@@ -227,7 +227,7 @@ def _sample_landscape(
 def find_forest_edge(
     landscape: Landscape,
 ) -> float:
-    """Find the forest value that `forest_fraction` of a large piece of land is above."""
+    """Find the forest value that `forest_fraction` of a large piece of landscape is above."""
     positions = numpy.random.default_rng(0).uniform(
         -200.0, 200.0, size=(20_000, 2)
     ) * landscape.forest_width_m
@@ -312,7 +312,7 @@ def _compute_landscape_distance(
     depth: float,
     height_factor: float,
 ) -> float:
-    """A block of land with flat sides, where water fills everything below height 0."""
+    """A block of landscape with flat sides, where water fills everything below height 0."""
     surface_height = max(interpolate_height(x, y, heights_m, lower_x_m, lower_y_m, spacing_m), 0.0)
     return max(
         height_factor * (z - surface_height),
@@ -403,7 +403,7 @@ def generate_landscape_surface(
     passed_distance_m: float = 0.0,
 ) -> Surface:
     """
-    Generate the block of land that fits below `box`, with the water at height 0.
+    Generate the block of landscape that fits below `box`, with the water at height 0.
 
     The hills go on forever along x, and the block shows a piece of them. With a larger `passed_distance_m`, in m, they have moved that much further towards -x.
     """
@@ -418,7 +418,7 @@ def generate_landscape_surface(
         )
     narrowest_width = 2.0 * min(half_width_x_m, half_width_y_m)
     spacing_m = narrowest_width / NUM_SAMPLES_ACROSS
-    ## work out the heights at the same places on the land however far it has moved, or else its details would shimmer
+    ## work out the heights at the same places on the landscape however far it has moved, or else its details would shimmer
     first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
     num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
     first_x = first_sample * spacing_m - passed_distance_m
