@@ -18,7 +18,7 @@ from cloud_renderer import cloud_conditions, show_grown_clouds
 from cloud_renderer.change_weather import WeatherChanges
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.grow_in_background import (
-    BackgroundClouds,
+    BackgroundSimulation,
     CloudFrame,
     GrowthPlan,
 )
@@ -31,11 +31,11 @@ MAX_WAIT_S: float = 120.0
 
 
 def wait_for_frame(
-    background_clouds: BackgroundClouds,
+    background_simulation: BackgroundSimulation,
 ) -> CloudFrame:
     stop_s = time.perf_counter() + MAX_WAIT_S
     while time.perf_counter() < stop_s:
-        cloud_frame = background_clouds.take_frame()
+        cloud_frame = background_simulation.take_frame()
         if cloud_frame is not None:
             return cloud_frame
         time.sleep(0.05)
@@ -61,8 +61,8 @@ class TestBackgroundClouds(unittest.TestCase):
             speed_up=1e6,
             playback_multiple=2.0,
         )
-        with BackgroundClouds(cloud_conditions.HEAPS, plan=plan) as background_clouds:
-            cloud_frames = [wait_for_frame(background_clouds) for _ in range(3)]
+        with BackgroundSimulation(cloud_conditions.HEAPS, plan=plan) as background_simulation:
+            cloud_frames = [wait_for_frame(background_simulation) for _ in range(3)]
         numpy.testing.assert_allclose(
             numpy.diff([_cloud_frame.time_s for _cloud_frame in cloud_frames]), 120.0
         )
@@ -85,12 +85,12 @@ class TestBackgroundClouds(unittest.TestCase):
             speed_up=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
-        with BackgroundClouds(cloud_conditions.HEAPS, plan=plan) as background_clouds:
-            first_frame = wait_for_frame(background_clouds)
-            background_clouds.request_conditions(cloud_conditions.TOWERS)
-            cloud_frames = [wait_for_frame(background_clouds) for _ in range(12)]
-            background_clouds.request_random()
-            random_frames = [wait_for_frame(background_clouds) for _ in range(6)]
+        with BackgroundSimulation(cloud_conditions.HEAPS, plan=plan) as background_simulation:
+            first_frame = wait_for_frame(background_simulation)
+            background_simulation.request_conditions(cloud_conditions.TOWERS)
+            cloud_frames = [wait_for_frame(background_simulation) for _ in range(12)]
+            background_simulation.request_random()
+            random_frames = [wait_for_frame(background_simulation) for _ in range(6)]
         self.assertEqual(first_frame.conditions, cloud_conditions.HEAPS)
         self.assertFalse(first_frame.is_changing)
         self.assertTrue(any(_cloud_frame.is_changing for _cloud_frame in cloud_frames))
@@ -120,21 +120,21 @@ class TestBackgroundClouds(unittest.TestCase):
         self,
     ) -> None:
         conditions = dataclasses.replace(cloud_conditions.HEAPS, surface_water_kg_per_kg=0.03)
-        with BackgroundClouds(conditions, plan=GrowthPlan()) as background_clouds:
+        with BackgroundSimulation(conditions, plan=GrowthPlan()) as background_simulation:
             with self.assertRaisesRegex(
                     RuntimeError,
                     r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
             ):
-                wait_for_frame(background_clouds)
+                wait_for_frame(background_simulation)
 
     def test_killed_growth_is_reported(
         self,
     ) -> None:
-        with BackgroundClouds(cloud_conditions.HEAPS, plan=GrowthPlan()) as background_clouds:
+        with BackgroundSimulation(cloud_conditions.HEAPS, plan=GrowthPlan()) as background_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
             with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):
-                wait_for_frame(background_clouds)
+                wait_for_frame(background_simulation)
 
 
 ##

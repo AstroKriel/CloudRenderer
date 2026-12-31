@@ -20,7 +20,7 @@ from hlidskjalf.views import view_scenes
 from cloud_renderer import cloud_conditions, measure_growth, shine_light
 from cloud_renderer.cloud_conditions import CloudConditions
 from cloud_renderer.grow_in_background import (
-    BackgroundClouds,
+    BackgroundSimulation,
     CloudFrame,
     GrowthPlan,
 )
@@ -90,7 +90,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         self,
         scene: Scene,
         *,
-        background_clouds: BackgroundClouds,
+        background_simulation: BackgroundSimulation,
         plan: GrowthPlan,
         make_scene_fn: MakeSceneFn,
         orbital_camera: OrbitalCamera,
@@ -107,14 +107,14 @@ class WeatherViewer(view_scenes.SceneViewer):
             show_performance=show_performance,
             title=title,
         )
-        self._background_clouds: BackgroundClouds = background_clouds
+        self._background_simulation: BackgroundSimulation = background_simulation
         self._make_scene_fn: MakeSceneFn = make_scene_fn
         self._growth_times: GrowthTimes = GrowthTimes(plan)
 
     def _take_scene(
         self,
     ) -> Scene | None:
-        cloud_frame = self._background_clouds.take_frame()
+        cloud_frame = self._background_simulation.take_frame()
         if cloud_frame is None:
             return None
         self._growth_times.add_frame(cloud_frame, arrival_s=time.perf_counter())
@@ -139,9 +139,9 @@ class WeatherViewer(view_scenes.SceneViewer):
         event: pygame.event.Event,
     ) -> None:
         if event.type == pygame.KEYDOWN and event.key == RANDOM_KEY:
-            self._background_clouds.request_random()
+            self._background_simulation.request_random()
         elif event.type == pygame.KEYDOWN and event.key in CONDITIONS_BY_KEY:
-            self._background_clouds.request_conditions(CONDITIONS_BY_KEY[event.key])
+            self._background_simulation.request_conditions(CONDITIONS_BY_KEY[event.key])
         else:
             super().handle_event(event)
 

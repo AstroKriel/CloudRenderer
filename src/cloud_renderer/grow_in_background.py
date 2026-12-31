@@ -329,7 +329,7 @@ def _grow_or_report_error(
         raise
 
 
-class BackgroundClouds:
+class BackgroundSimulation:
     """
     Clouds that keep growing in another process, so that a window never has to wait for the air.
 

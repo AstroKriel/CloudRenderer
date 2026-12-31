@@ -26,7 +26,7 @@ from cloud_renderer import (
 from cloud_renderer.belt_types import Belt
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
-from cloud_renderer.grow_in_background import BackgroundClouds, GrowthPlan
+from cloud_renderer.grow_in_background import BackgroundSimulation, GrowthPlan
 from cloud_renderer.heat_ground import LandHeating
 from cloud_renderer.show_belts import BeltAppearance
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -180,11 +180,11 @@ def view_belt(
         conditions,
         domain=plan.domain,
     )
-    with BackgroundClouds(
+    with BackgroundSimulation(
             conditions,
             plan=plan,
             is_random=changing_weather,
-    ) as background_clouds:
+    ) as background_simulation:
         viewer = WeatherViewer(
             show_belts.make_belt_scene(
                 numpy.zeros(plan.domain.num_cells),
@@ -193,7 +193,7 @@ def view_belt(
                 atmosphere=atmosphere,
                 appearance=appearance,
             ),
-            background_clouds=background_clouds,
+            background_simulation=background_simulation,
             plan=plan,
             make_scene_fn=lambda _cloud_frame: show_belts.make_belt_scene(
                 _cloud_frame.cloud_water_kg_per_kg,
