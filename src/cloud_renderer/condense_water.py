@@ -162,7 +162,7 @@ def _compute_cell_cloud_water(
     parallel=True,
     error_model="numpy",
 )
-def _lift_cells(
+def _compute_cell_buoyancy(
     liquid_theta_k: AirArray,
     total_water_kg_per_kg: AirArray,
     cloud_water_kg_per_kg: AirArray,
@@ -219,7 +219,7 @@ def compute_buoyancy(
 
     Three things count: warm air is light, vapour is lighter than air, and droplets and ice are dead weight.
     """
-    return _lift_cells(
+    return _compute_cell_buoyancy(
         liquid_theta_k=liquid_theta_k,
         total_water_kg_per_kg=total_water_kg_per_kg,
         cloud_water_kg_per_kg=cloud_water_kg_per_kg,
