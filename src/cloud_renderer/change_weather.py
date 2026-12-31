@@ -112,7 +112,7 @@ def generate_weather(
     )
     return Weather(
         atmosphere=atmosphere,
-        forcing=prepare_air.create_drive(cloud_conditions, atmosphere=atmosphere),
+        forcing=prepare_air.create_forcing(cloud_conditions, atmosphere=atmosphere),
         surface_pressure_pa=cloud_conditions.surface_pressure_pa,
     )
 

@@ -203,7 +203,7 @@ def _create_changing_weather(
     return changing_weather
 
 
-def _create_drive(
+def _create_forcing(
     *,
     weather: Weather,
     simulation_settings: SimulationSettings,
@@ -248,7 +248,7 @@ def _grow_forever(
         atmosphere=weather.atmosphere,
         seed=int.from_bytes(os.urandom(4)),
     )
-    forcing = _create_drive(
+    forcing = _create_forcing(
         weather=weather,
         simulation_settings=simulation_settings,
         sim_time_s=flow_fields.sim_time_s,
@@ -267,7 +267,7 @@ def _grow_forever(
         has_new_weather = changing_weather.weather is not weather
         weather = changing_weather.weather
         if has_moving_landscape or has_new_weather:
-            forcing = _create_drive(
+            forcing = _create_forcing(
                 weather=weather,
                 simulation_settings=simulation_settings,
                 sim_time_s=flow_fields.sim_time_s,
