@@ -58,7 +58,7 @@ class TestBackgroundSimulation(unittest.TestCase):
                 num_cells=(16, 16, 28),
             ),
             frame_time_s=60.0,
-            speed_up=1e6,
+            real_time_multiple=1e6,
             playback_multiple=2.0,
         )
         with BackgroundSimulation(condition_types.MEDIUM_PUFFS,
@@ -83,7 +83,7 @@ class TestBackgroundSimulation(unittest.TestCase):
                 num_cells=(16, 16, 28),
             ),
             frame_time_s=60.0,
-            speed_up=1e6,
+            real_time_multiple=1e6,
             weather_changes=WeatherChanges(change_time_s=120.0),
         )
         with BackgroundSimulation(condition_types.MEDIUM_PUFFS,

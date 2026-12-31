@@ -67,7 +67,7 @@ class GrowthTimes:
         return sum(_timed_frame.growing_time_s for _timed_frame in self._recent_frames) / num_recent_frames
 
     @property
-    def speed_up(
+    def real_time_multiple(
         self,
     ) -> float | None:
         """How many times faster than real clouds they change; `None` before the second frame."""
@@ -85,9 +85,9 @@ class GrowthTimes:
         drawing_time_s: float | None,
     ) -> dict[str, str]:
         """Write the measurements as text, by name, and say what holds the clouds back; empty before the second frame."""
-        if self.speed_up is None or self.growing_time_s is None or drawing_time_s is None:
+        if self.real_time_multiple is None or self.growing_time_s is None or drawing_time_s is None:
             return {}
-        pace_is_kept = self.speed_up >= MIN_PACE_FRACTION * self.simulation_settings.played_speed_up
+        pace_is_kept = self.real_time_multiple >= MIN_PACE_FRACTION * self.simulation_settings.played_real_time_multiple
         if pace_is_kept:
             limit_text = "nothing, it keeps up"
         elif self.growing_time_s > drawing_time_s:
@@ -96,8 +96,8 @@ class GrowthTimes:
             limit_text = "drawing"
         return {
             "growing time": f"{1000.0 * self.growing_time_s:.0f} ms per picture",
-            "cloud speed": f"{self.speed_up:.0f}x real time",
-            "asked for": f"{self.simulation_settings.played_speed_up:.0f}x real time",
+            "cloud speed": f"{self.real_time_multiple:.0f}x real time",
+            "asked for": f"{self.simulation_settings.played_real_time_multiple:.0f}x real time",
             "held back by": limit_text,
         }
 

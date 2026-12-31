@@ -67,7 +67,7 @@ class SimulationSettings:
     - `frame_time_s`:
         How much time passes between two frames at the recommended pace, for the clouds, in s.
 
-    - `speed_up`:
+    - `real_time_multiple`:
         How many times faster than real clouds they should change at the recommended pace; a slow computer may not reach it.
 
     - `playback_multiple`:
@@ -85,7 +85,7 @@ class SimulationSettings:
         num_cells=(64, 64, 128),
     )
     frame_time_s: float = 10.0
-    speed_up: float = 60.0
+    real_time_multiple: float = 60.0
     playback_multiple: float = 1.0
     land_heating: LandHeating | None = None
     weather_changes: WeatherChanges = WeatherChanges()
@@ -95,7 +95,7 @@ class SimulationSettings:
     ) -> None:
         for param_name, param in (
             ("frame_time_s", self.frame_time_s),
-            ("speed_up", self.speed_up),
+            ("real_time_multiple", self.real_time_multiple),
             ("playback_multiple", self.playback_multiple),
         ):
             validate_types.ensure_finite_scalar(
@@ -113,18 +113,18 @@ class SimulationSettings:
         return self.playback_multiple * self.frame_time_s
 
     @property
-    def played_speed_up(
+    def played_real_time_multiple(
         self,
     ) -> float:
         """How many times faster than real clouds they should change, with the multiple."""
-        return self.playback_multiple * self.speed_up
+        return self.playback_multiple * self.real_time_multiple
 
     @property
     def frame_wait_s(
         self,
     ) -> float:
         """How long a frame should stay in view, for the viewer, in s; the multiple changes how far frames are apart, not this."""
-        return self.frame_time_s / self.speed_up
+        return self.frame_time_s / self.real_time_multiple
 
 
 @dataclass(frozen=True)

@@ -50,7 +50,7 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
 )
 SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     domain=ROLLING_DOMAIN.air_domain,
-    speed_up=30.0,
+    real_time_multiple=30.0,
     ## raise this to fast forward
     playback_multiple=1.0,
     ## the land that is drawn, in the light that it is drawn in
