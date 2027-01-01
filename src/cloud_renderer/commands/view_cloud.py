@@ -72,7 +72,7 @@ def view_cloud(
         scene,
         orbital_camera=OrbitalCamera(
             target=(0.0, 0.0, 0.5 * scene.cloud.box.upper_corner[2]),
-            distance=14_000.0,
+            distance=1.75 * scene.cloud.box.upper_corner[2],
             azimuth=0.3,
             elevation=-0.25,
             field_of_view=0.6,
