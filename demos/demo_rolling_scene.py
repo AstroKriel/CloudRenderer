@@ -2,7 +2,7 @@
 """
 Let a landscape and its clouds roll past, with clouds that form more often over some places than over others, and save an animation of it.
 
-Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes a few minutes. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes about eight minutes. To watch it live instead, use `uv run cloud_renderer view-rolling-scene`.
+Run it with `uv run demos/demo_rolling_scene.py`; the animation is saved next to it. It takes several minutes, and says how far along it is. To make the one in `gallery/`, set `SAVE_TO_GALLERY` first; that takes longer. To watch it live instead, use `uv run cloud_renderer view-rolling-scene`.
 """
 
 ##
@@ -30,8 +30,11 @@ from cloud_renderer import (
     shine_light,
     show_rolling_scenes,
 )
+from cloud_renderer.air_types import FlowFields
+from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.cloud_types import Lighting
 from cloud_renderer.domain_types import Domain
+from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -62,9 +65,12 @@ LANDSCAPE_HEATING: LandscapeHeating = LandscapeHeating(
     rolling_domain=ROLLING_DOMAIN,
 )
 ## the ground needs about an hour to make the first clouds
-START_TIME_S: float = 90.0 * 60.0
+NUM_START_MINUTES: int = 90
 FRAME_TIME_S: float = 40.0
 NUM_FRAMES: int = 90
+## how often to say how far along it is
+NUM_MINUTES_PER_NOTE: int = 10
+NUM_FRAMES_PER_NOTE: int = 10
 PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
@@ -84,25 +90,53 @@ ORBITAL_CAMERA: OrbitalCamera = OrbitalCamera(
 ##
 
 
+def advance_rolling_air(
+    flow_fields: FlowFields,
+    *,
+    atmosphere: Atmosphere,
+    forcing: Forcing,
+    end_time_s: float,
+) -> FlowFields:
+    """Let the air roll along until `end_time_s`; the ground below it is updated every `FRAME_TIME_S`."""
+    while flow_fields.sim_time_s < end_time_s:
+        flow_fields = move_air.advance_until(
+            flow_fields,
+            atmosphere=atmosphere,
+            end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, end_time_s),
+            forcing=heat_ground.generate_heat_from_landscape(
+                forcing,
+                landscape_heating=LANDSCAPE_HEATING,
+                domain=ROLLING_DOMAIN.air_domain,
+                sim_time_s=flow_fields.sim_time_s,
+            ),
+        )
+    return flow_fields
+
+
 def render_pictures_over_time() -> list[FloatArray]:
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
     forcing = prepare_air.create_forcing(CLOUD_CONDITIONS, atmosphere=atmosphere)
     flow_fields = prepare_air.generate_perturbed_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
+    manage_log.log_task(f"growing the first clouds for {NUM_START_MINUTES} minutes (simulation time)")
+    for minute in range(NUM_MINUTES_PER_NOTE, NUM_START_MINUTES + 1, NUM_MINUTES_PER_NOTE):
+        flow_fields = advance_rolling_air(
+            flow_fields,
+            atmosphere=atmosphere,
+            forcing=forcing,
+            end_time_s=60.0 * minute,
+        )
+        manage_log.log_note(f"grown for {minute} of {NUM_START_MINUTES} minutes (simulation time)")
+    manage_log.log_task(
+        f"rendering {NUM_FRAMES} pictures, {FRAME_TIME_S:.0f} seconds (simulation time) apart",
+    )
     pictures: list[FloatArray] = []
     for frame_index in range(NUM_FRAMES):
-        frame_time_s = START_TIME_S + FRAME_TIME_S * frame_index
-        while flow_fields.sim_time_s < frame_time_s:
-            flow_fields = move_air.advance_until(
-                flow_fields,
-                atmosphere=atmosphere,
-                end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, frame_time_s),
-                forcing=heat_ground.generate_heat_from_landscape(
-                    forcing,
-                    landscape_heating=LANDSCAPE_HEATING,
-                    domain=ROLLING_DOMAIN.air_domain,
-                    sim_time_s=flow_fields.sim_time_s,
-                ),
-            )
+        flow_fields = advance_rolling_air(
+            flow_fields,
+            atmosphere=atmosphere,
+            forcing=forcing,
+            end_time_s=60.0 * NUM_START_MINUTES + FRAME_TIME_S * frame_index,
+        )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
             liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
@@ -120,6 +154,9 @@ def render_pictures_over_time() -> list[FloatArray]:
             num_passes=NUM_PASSES,
         )
         pictures.append(shine_light.convert_to_colors(light))
+        num_pictures = len(pictures)
+        if num_pictures % NUM_FRAMES_PER_NOTE == 0:
+            manage_log.log_note(f"rendered {num_pictures} of {NUM_FRAMES} pictures")
     return pictures
 
 
@@ -130,11 +167,15 @@ def render_pictures_over_time() -> list[FloatArray]:
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
+    file_path = OUTPUT_DIR / "rolling_scene.gif"
     manage_log.log_task(
+        f"making an animation, {file_path.name};"
+        " to watch it live instead, use `uv run cloud_renderer view-rolling-scene`",
+    )
+    manage_log.log_note(
         f"rolling along {ROLLING_DOMAIN.air_domain.extents_m[0]:.0f} m of air,"
         f" of which {ROLLING_DOMAIN.ghost_length_m:.0f} m are out of sight",
     )
-    file_path = OUTPUT_DIR / "rolling_scene.gif"
     render_pictures.save_animation(
         render_pictures_over_time(),
         file_path=file_path,

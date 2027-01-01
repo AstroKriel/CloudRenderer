@@ -168,7 +168,7 @@ def _create_playback_multiple_arg(
 _VIEW_SCENE_CMD = manage_cli.Command(
     name="view-scene",
     description=
-    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
+    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, press a number key to change the weather, and press escape to stop",
     fn=view_scene.view_scene,
     args=[
         _CLOUD_TYPE_ARG,
@@ -205,7 +205,10 @@ _VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
 
 _GROW_CLOUD_CMD = manage_cli.Command(
     name="grow-cloud",
-    description="grow one cloud, and save it every minute in a folder inside the current one",
+    description=(
+        "grow one cloud, and save it every minute (simulation time)"
+        " in a folder inside the current one"
+    ),
     fn=grow_cloud.grow_cloud,
     args=[_CLOUD_TYPE_ARG],
 )
