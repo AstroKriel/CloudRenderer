@@ -40,6 +40,10 @@ OCTAVE_FREQUENCY: float = 2.03
 OCTAVE_HEIGHT: float = 0.45
 ## how many heights are worked out across the narrowest side of the landscape
 NUM_SAMPLES_ACROSS: int = 640
+## heights are worked out for this many steps along x at a time, and then kept, because most of them stay in view
+NUM_STRIP_SAMPLES: int = 64
+## enough for the strips of a few views at once; each takes about 0.7 MB
+MAX_KEPT_STRIPS: int = 128
 ## how far down the block of ground goes, as a fraction of its narrowest side
 BLOCK_DEPTH_FRACTION: float = 0.08
 
@@ -227,6 +231,58 @@ def _sample_landscape(
             heights_m[index_x, index_y] = compute_height(x, y, hill_width_m, hill_height_m, seed)
             forest_values[index_x, index_y] = compute_forest_value(x, y, forest_width_m, seed)
     return heights_m, forest_values
+
+
+@functools.lru_cache(maxsize=MAX_KEPT_STRIPS)
+def _sample_strip(
+    landscape: Landscape,
+    *,
+    strip_index: int,
+    lower_y_m: float,
+    upper_y_m: float,
+    spacing_m: float,
+) -> tuple[FloatArray, FloatArray]:
+    """Work out the heights and forest values of one strip across the landscape; strip 0 starts at x = 0, before the landscape has moved."""
+    first_sample = strip_index * NUM_STRIP_SAMPLES
+    heights_m, forest_values = _sample_landscape(
+        spacing_m * numpy.arange(first_sample, first_sample + NUM_STRIP_SAMPLES, dtype=numpy.float64),
+        numpy.arange(lower_y_m, upper_y_m + spacing_m, spacing_m),
+        landscape.hill_width_m,
+        landscape.hill_height_m,
+        landscape.forest_width_m,
+        landscape.seed,
+    )
+    ## later pictures read the same arrays
+    heights_m.flags.writeable = False
+    forest_values.flags.writeable = False
+    return heights_m, forest_values
+
+
+def _join_strips(
+    landscape: Landscape,
+    *,
+    first_sample: int,
+    num_samples_x: int,
+    lower_y_m: float,
+    upper_y_m: float,
+    spacing_m: float,
+) -> tuple[FloatArray, FloatArray]:
+    """Get the heights and forest values of `num_samples_x` steps along x; only strips that are new in view are worked out."""
+    first_strip_index = first_sample // NUM_STRIP_SAMPLES
+    last_strip_index = (first_sample + num_samples_x - 1) // NUM_STRIP_SAMPLES
+    strips = [
+        _sample_strip(
+            landscape,
+            strip_index=_strip_index,
+            lower_y_m=lower_y_m,
+            upper_y_m=upper_y_m,
+            spacing_m=spacing_m,
+        ) for _strip_index in range(first_strip_index, last_strip_index + 1)
+    ]
+    heights_m, forest_values = (numpy.concatenate(_strip_grids) for _strip_grids in zip(*strips, strict=True))
+    start_index = first_sample - first_strip_index * NUM_STRIP_SAMPLES
+    stop_index = start_index + num_samples_x
+    return heights_m[start_index:stop_index], forest_values[start_index:stop_index]
 
 
 @functools.lru_cache(maxsize=16)
@@ -446,13 +502,13 @@ def generate_landscape_surface(
     first_sample = math.floor((lower_x_m + passed_distance_m) / spacing_m)
     num_samples_x = math.ceil((upper_x_m - lower_x_m) / spacing_m) + 2
     first_x = first_sample * spacing_m - passed_distance_m
-    heights_m, forest_values = _sample_landscape(
-        spacing_m * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
-        numpy.arange(lower_y_m, upper_y_m + spacing_m, spacing_m),
-        landscape.hill_width_m,
-        landscape.hill_height_m,
-        landscape.forest_width_m,
-        landscape.seed,
+    heights_m, forest_values = _join_strips(
+        landscape,
+        first_sample=first_sample,
+        num_samples_x=num_samples_x,
+        lower_y_m=lower_y_m,
+        upper_y_m=upper_y_m,
+        spacing_m=spacing_m,
     )
     depth = BLOCK_DEPTH_FRACTION * narrowest_width
     block_params = (heights_m, first_x, lower_y_m, spacing_m, half_width_x_m, half_width_y_m)
