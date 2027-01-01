@@ -112,7 +112,7 @@ def view_scene(
     region_width_m: float | None,
     cell_width_m: float | None,
     playback_multiple: float | None,
-    show_performance: bool,
+    save_performance_stats: bool,
 ) -> None:
     """Open a window on clouds that keep forming and vanishing by themselves, and wait until it is closed."""
     simulation_settings = create_simulation_settings(
@@ -143,7 +143,7 @@ def view_scene(
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
     width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
-    if show_performance:
+    if save_performance_stats:
         performance_file_path = performance_files.create_performance_path(
             run_type="scene",
             cloud_type=cloud_type,
@@ -175,16 +175,12 @@ def view_scene(
             show_camera_info=SHOW_CAMERA_INFO,
             text_box_style=TEXT_BOX_STYLE,
             window_placement=WINDOW_PLACEMENT,
-            show_performance=show_performance,
             performance_file_path=performance_file_path,
             title=cloud_type.replace("_", " "),
         )
         viewer.run()
     if performance_file_path is not None:
-        performance_files.log_performance(
-            values=viewer.describe_performance(),
-            file_path=performance_file_path,
-        )
+        performance_files.log_performance_path(performance_file_path)
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 

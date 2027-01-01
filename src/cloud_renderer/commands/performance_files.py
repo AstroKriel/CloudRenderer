@@ -5,7 +5,6 @@
 ##
 
 ## stdlib
-from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 
@@ -42,16 +41,13 @@ def create_performance_path(
     )
 
 
-def log_performance(
-    *,
-    values: Mapping[str, str],
+def log_performance_path(
     file_path: Path,
 ) -> None:
-    """Print the last measurements, and where the time series is, if the window was open for long enough to save one."""
-    manage_log.log_note("performance", items=values)
+    """Print where the performance is, if the window was open for long enough to save any."""
     if file_path.is_file():
         manage_log.log_outcome(
-            "saved performance",
+            "saved performance stats",
             status=manage_log.OutcomeStatus.SUCCESS,
             items={"file": file_path},
         )

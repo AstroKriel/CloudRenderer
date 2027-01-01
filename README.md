@@ -61,11 +61,10 @@ This keeps changing to another type of cloud at random. You can also press a num
 ```bash
 uv run cloud_renderer view-scene \
     --region-width-m 3200 \
-    --cell-width-m 50 \
-    --show-performance
+    --cell-width-m 50
 ```
 
-Smaller cells show more detail, and a wider region shows more clouds, but both take longer to simulate. `--show-performance` shows whether your computer keeps up, and saves the measurements every second in `datasets/`, with one `.csv` file per run. `--playback-multiple` fast forwards. The region must be a whole number of cells wide.
+Smaller cells show more detail, and a wider region shows more clouds, but both take longer to simulate. Press P in the window to see whether your computer keeps up. `--save-performance-stats` saves those measurements every second in `datasets/`, with one `.csv` file per run. `--playback-multiple` fast forwards. The region must be a whole number of cells wide.
 
 ### Simulating a single cloud
 

@@ -169,7 +169,7 @@ def view_rolling_scene(
     region_width_m: float | None,
     cell_width_m: float | None,
     playback_multiple: float | None,
-    show_performance: bool,
+    save_performance_stats: bool,
 ) -> None:
     """Open a window on clouds that pass by above a landscape without end, and wait until it is closed."""
     rolling_domain = create_rolling_domain(
@@ -197,7 +197,7 @@ def view_rolling_scene(
     ]
     log_messages.log_distortions(distortions)
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
-    if show_performance:
+    if save_performance_stats:
         performance_file_path = performance_files.create_performance_path(
             run_type="rolling_scene",
             cloud_type=cloud_type,
@@ -232,16 +232,12 @@ def view_rolling_scene(
             show_camera_info=SHOW_CAMERA_INFO,
             text_box_style=TEXT_BOX_STYLE,
             window_placement=WINDOW_PLACEMENT,
-            show_performance=show_performance,
             performance_file_path=performance_file_path,
             title=f"{cloud_type.replace('_', ' ')} rolling past",
         )
         viewer.run()
     if performance_file_path is not None:
-        performance_files.log_performance(
-            values=viewer.describe_performance(),
-            file_path=performance_file_path,
-        )
+        performance_files.log_performance_path(performance_file_path)
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 
