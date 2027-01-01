@@ -26,7 +26,7 @@ from cloud_renderer import (
     weather_viewer,
 )
 from cloud_renderer.cloud_types import Lighting
-from cloud_renderer.commands import log_messages
+from cloud_renderer.commands import log_messages, performance_files
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
@@ -182,6 +182,10 @@ def view_rolling_scene(
     ]
     log_messages.log_distortions(distortions)
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
+    if show_performance:
+        performance_file_path = performance_files.create_performance_path("view_rolling_scene")
+    else:
+        performance_file_path = None
     with CloudSimulation(
         cloud_conditions,
         simulation_settings=simulation_settings,
@@ -207,11 +211,15 @@ def view_rolling_scene(
             orbital_camera=create_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
+            performance_file_path=performance_file_path,
             title=f"{cloud_type.replace('_', ' ')} rolling past",
         )
         viewer.run()
-    if show_performance:
-        manage_log.log_note("performance", items=viewer.describe_performance())
+    if performance_file_path is not None:
+        performance_files.log_performance(
+            values=viewer.describe_performance(),
+            file_path=performance_file_path,
+        )
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 

@@ -19,6 +19,7 @@ env/
 
 # outputs
 figures/
+performance/
 datasets/
 
 # what the demos save next to themselves; the best versions are kept in `gallery/`

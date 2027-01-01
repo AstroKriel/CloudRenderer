@@ -120,7 +120,7 @@ _CHANGING_WEATHER_ARG = cmd_args.FlagArgument(
 _SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
     long_arg_name="show-performance",
     description=
-    "write how fast the clouds change and are drawn in the top right corner, and once more when the window closes",
+    "write how fast the clouds change and are drawn in the top left corner, and save it every second as a `.csv` file in the folder `performance` of this repository",
 )
 
 

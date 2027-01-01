@@ -23,7 +23,7 @@ from cloud_renderer import (
     show_clouds,
     weather_viewer,
 )
-from cloud_renderer.commands import log_messages
+from cloud_renderer.commands import log_messages, performance_files
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_clouds import CloudAppearance
@@ -128,6 +128,10 @@ def view_scene(
     view_height_m = max(4800.0, 0.8 * max(cloud_tops_m))
     ## and for a region that is wider than usual
     width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
+    if show_performance:
+        performance_file_path = performance_files.create_performance_path("view_scene")
+    else:
+        performance_file_path = None
     with CloudSimulation(
         cloud_conditions,
         simulation_settings=simulation_settings,
@@ -150,11 +154,15 @@ def view_scene(
             ),
             show_camera_info=SHOW_CAMERA_INFO,
             show_performance=show_performance,
+            performance_file_path=performance_file_path,
             title=cloud_type.replace("_", " "),
         )
         viewer.run()
-    if show_performance:
-        manage_log.log_note("performance", items=viewer.describe_performance())
+    if performance_file_path is not None:
+        performance_files.log_performance(
+            values=viewer.describe_performance(),
+            file_path=performance_file_path,
+        )
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 
