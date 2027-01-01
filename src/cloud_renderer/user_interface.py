@@ -205,7 +205,10 @@ _VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
 
 _GROW_CLOUD_CMD = manage_cli.Command(
     name="grow-cloud",
-    description="grow one cloud, and save it every minute in a folder inside the current one",
+    description=(
+        "grow one cloud, and save it every minute (simulation time)"
+        " in a folder inside the current one"
+    ),
     fn=grow_cloud.grow_cloud,
     args=[_CLOUD_TYPE_ARG],
 )

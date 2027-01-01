@@ -112,7 +112,7 @@ class TestRollingScene(unittest.TestCase):
             [],
         )
         [sentence] = rolling_domain_types.describe_repetition(ROLLING_DOMAIN)
-        self.assertIn("only out of sight for 1.7 minutes", sentence)
+        self.assertIn("only out of sight for 1.7 minutes (simulation time)", sentence)
         self.assertIn("at least 3000 m", sentence)
 
 
