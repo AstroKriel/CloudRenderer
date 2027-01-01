@@ -86,9 +86,9 @@ def simulate_cloud(
     cloud_type: str,
 ) -> None:
     """
-    Simulate a single cloud from a warm bubble, and save it every minute, in a folder inside the current one.
+    Show how a cloud forms, by simulating a single one from a warm bubble.
 
-    The folder is named after the cloud type; simulating the same type again replaces its files.
+    The cloud is saved every minute (simulation time), in a folder inside the current one. The folder is named after the cloud type; simulating the same type again replaces its files.
     """
     cloud_name = cloud_type.replace("_", " ")
     output_dir = Path.cwd() / f"simulated_cloud-cloud_type={cloud_type}"
@@ -107,7 +107,7 @@ def simulate_cloud(
             "cloud_type": cloud_type,
             "output_dir": output_dir,
         },
-        purpose="saving every minute (simulation time)",
+        purpose="show how a cloud forms",
         items={"folder": output_dir.name},
     )
     manage_log.log_outcome(
