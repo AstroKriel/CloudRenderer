@@ -43,6 +43,10 @@ from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 
+## a core that waits for the others normally keeps spinning, which slows down whoever else draws or grows at the time; let it
+## sleep instead. This is read when the first compiled loop starts, and the process that grows the clouds inherits it
+os.environ.setdefault("OMP_WAIT_POLICY", "passive")
+
 ##
 ## === GLOBAL PARAMS
 ##
