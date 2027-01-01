@@ -31,7 +31,6 @@ from cloud_renderer import (
     heat_ground,
     move_air,
     prepare_air,
-    show_grown_clouds,
 )
 from cloud_renderer.apply_forcing import Forcing
 from cloud_renderer.change_weather import (
@@ -284,11 +283,8 @@ def _grow_forever(
         simulation_settings=simulation_settings,
         sim_time_s=flow_fields.sim_time_s,
     )
-    has_started = False
-    layer_is_low = weather.atmosphere.heights_m < 0.5 * cloud_conditions.tropopause_height_m
     growing_time_s = 0.0
-    ## nobody sees the air before its first cloud, so take long steps until then
-    num_frames_together = _compute_max_frames_together(simulation_settings)
+    num_frames_together = 1
     ready_s = time.perf_counter()
     while True:
         start_s = time.perf_counter()
@@ -317,11 +313,6 @@ def _grow_forever(
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=weather.atmosphere,
         )
-        ## hurry through the time before the ground has made its first cloud
-        max_low_water_kg_per_kg = float(numpy.max(cloud_water_kg_per_kg[:, :, layer_is_low]))
-        has_started = has_started or max_low_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
-        if not has_started:
-            continue
         latest_growing_time_s = time.perf_counter() - start_s
         growing_time_s += latest_growing_time_s
         ready_s += num_frames_together * simulation_settings.frame_duration_s

@@ -64,7 +64,7 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape to stop. The window can be resized; a larger one is as quick to draw, because the number of pixels that are drawn stays the same. The cloud types have their scientific names:
+The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. The sky starts out clear, and the first low clouds form after 6 to 8 minutes of simulation time. Drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape to stop. The window can be resized; a larger one is as quick to draw, because the number of pixels that are drawn stays the same. The cloud types have their scientific names:
 
 | Cloud type | What it looks like |
 |---|---|

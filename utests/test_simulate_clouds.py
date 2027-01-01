@@ -81,8 +81,9 @@ class TestCloudSimulation(unittest.TestCase):
         self.assertGreaterEqual(num_frames_passed[0], 1.0)
         self.assertGreater(num_frames_passed[1], 1.0)
         self.assertEqual(cloud_frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
-        ## the first frame is the one where the first cloud appears
-        self.assertGreater(
+        ## the clear sky before the first cloud is shown too
+        self.assertEqual(cloud_frames[0].sim_time_s, 120.0)
+        self.assertLess(
             float(numpy.max(cloud_frames[0].cloud_water_kg_per_kg)),
             show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
         )

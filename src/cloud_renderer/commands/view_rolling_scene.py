@@ -164,7 +164,6 @@ def view_rolling_scene(
     rolling_scene_appearance = create_rolling_scene_appearance(rolling_domain)
     manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
     manage_log.log_note(weather_viewer.describe_keys())
-    manage_log.log_note("the sky is clear until the first cloud forms, which takes a while")
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
         expected_conditions = (cloud_conditions, *simulation_settings.weather_pattern.condition_options)
