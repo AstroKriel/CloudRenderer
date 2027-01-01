@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import math
 import multiprocessing
 import os
 import queue
@@ -51,8 +52,8 @@ os.environ.setdefault("OMP_WAIT_POLICY", "passive")
 ## === GLOBAL PARAMS
 ##
 
-## the air may be this many frames ahead of the viewer, and then waits
-MAX_WAITING_FRAMES: int = 2
+## frames that find this many waiting are skipped
+MAX_WAITING_FRAMES: int = 1
 
 ##
 ## === DATA TYPES
@@ -149,7 +150,7 @@ class CloudFrame:
         The weather, or the weather that it is on its way to if it is still changing.
 
     - `growing_time_s`:
-        How long the computer took to grow the air since the frame before, in s, without any waiting.
+        How long the computer took to grow the air since the last frame that was not skipped, in s, without any waiting.
     """
 
     sim_time_s: float
@@ -170,6 +171,27 @@ class WeatherRequest:
 ##
 ## === GROWING
 ##
+
+
+def _compute_max_frames_together(
+    simulation_settings: SimulationSettings,
+) -> int:
+    """Compute how many frames fit in the longest step that air can take; at least 1."""
+    return max(int(move_air.MAX_TIME_STEP_S / simulation_settings.played_frame_time_s), 1)
+
+
+def compute_num_frames_together(
+    simulation_settings: SimulationSettings,
+    *,
+    growing_time_s: float,
+) -> int:
+    """
+    Compute how many frames to grow as one, given that the last ones took `growing_time_s`; 1 on a computer that keeps up.
+
+    Air cannot always take the longest step, and each frame ends with a shorter one. On a computer that falls behind, longer frames waste less on those, so the clouds change faster in fewer pictures. A frame is never stretched beyond the longest step.
+    """
+    num_late_frames = math.ceil(growing_time_s / simulation_settings.frame_duration_s)
+    return min(max(num_late_frames, 1), _compute_max_frames_together(simulation_settings))
 
 
 def _take_weather_requests(
@@ -234,7 +256,11 @@ def _grow_forever(
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
-    """Keep the air moving, and hand over a frame at a time, until the process is stopped."""
+    """
+    Keep the air moving, and hand over a frame at a time, until the process is stopped.
+
+    While the viewer has not taken the last frame yet, new ones are skipped. A picture that takes long to draw then makes the motion less smooth, but does not hold the clouds back.
+    """
     ## leave half of the computer to whoever draws the pictures
     num_threads = max(numba.get_num_threads() // 2, 1)
     numba.set_num_threads(num_threads)
@@ -260,6 +286,9 @@ def _grow_forever(
     )
     has_started = False
     layer_is_low = weather.atmosphere.heights_m < 0.5 * cloud_conditions.tropopause_height_m
+    growing_time_s = 0.0
+    ## nobody sees the air before its first cloud, so take long steps until then
+    num_frames_together = _compute_max_frames_together(simulation_settings)
     ready_s = time.perf_counter()
     while True:
         start_s = time.perf_counter()
@@ -280,7 +309,7 @@ def _grow_forever(
         flow_fields = move_air.advance_until(
             flow_fields,
             atmosphere=weather.atmosphere,
-            end_time_s=flow_fields.sim_time_s + simulation_settings.played_frame_time_s,
+            end_time_s=flow_fields.sim_time_s + num_frames_together * simulation_settings.played_frame_time_s,
             forcing=forcing,
         )
         cloud_water_kg_per_kg = condense_water.compute_cloud_water(
@@ -293,12 +322,19 @@ def _grow_forever(
         has_started = has_started or max_low_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
         if not has_started:
             continue
-        growing_time_s = time.perf_counter() - start_s
-        ready_s += simulation_settings.frame_duration_s
+        latest_growing_time_s = time.perf_counter() - start_s
+        growing_time_s += latest_growing_time_s
+        ready_s += num_frames_together * simulation_settings.frame_duration_s
+        num_frames_together = compute_num_frames_together(
+            simulation_settings,
+            growing_time_s=latest_growing_time_s,
+        )
         wait_time_s = max(ready_s - time.perf_counter(), 0.0)
         time.sleep(wait_time_s)
         ## when running late, do not rush the next frames to catch up
         ready_s = max(ready_s, time.perf_counter())
+        if cloud_frames.full():
+            continue
         cloud_frames.put(
             CloudFrame(
                 sim_time_s=flow_fields.sim_time_s,
@@ -310,6 +346,7 @@ def _grow_forever(
                 growing_time_s=growing_time_s,
             ),
         )
+        growing_time_s = 0.0
 
 
 def _grow_or_report_error(
