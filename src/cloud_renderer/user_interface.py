@@ -207,7 +207,7 @@ _VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
 _SIMULATE_CLOUD_CMD = manage_cli.Command(
     name="simulate-cloud",
     description=(
-        "simulate one cloud, and save it every minute (simulation time)"
+        "simulate one cloud, to show how it forms; it is saved every minute (simulation time)"
         " in a folder inside the current one"
     ),
     fn=simulate_cloud.simulate_cloud,
