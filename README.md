@@ -64,7 +64,7 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button to pan, scroll to zoom, and press escape to stop. The cloud types have their scientific names:
+The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. Drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape to stop. The window can be resized; a larger one is as quick to draw, because the number of pixels that are drawn stays the same. The cloud types have their scientific names:
 
 | Cloud type | What it looks like |
 |---|---|
@@ -90,7 +90,7 @@ Three options change how much work there is:
 
 The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
 
-Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
+Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, drawing fewer pixels also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
 
 To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `ROLLING_DOMAIN` and `SIMULATION_SETTINGS` in `commands/view_rolling_scene.py`.
 

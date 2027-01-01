@@ -62,7 +62,7 @@ SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
 )
 ## clouds fade near a side over no more than this part of the distance to the other side
 MAX_FADE_FRACTION: float = 0.25
-## a landscape takes longer to draw than clouds, so the window is smaller than that of `view-scene`
+## how many pixels are drawn, whatever the size of the window; fewer than in `view-scene`, because a landscape takes longer to draw than clouds
 NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
 ## write the view in the top left corner

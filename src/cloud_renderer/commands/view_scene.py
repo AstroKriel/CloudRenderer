@@ -42,7 +42,7 @@ CLOUD_APPEARANCE: CloudAppearance = CloudAppearance()
 EDGE_WIDTH_M: float = 600.0
 ## or over this part of the width, if the region is so narrow that this is less
 MAX_EDGE_FRACTION: float = 0.25
-## a smaller window is quicker to draw, though the light on the clouds takes as long as before
+## how many pixels are drawn, whatever the size of the window; fewer are quicker, though the light on the clouds takes as long as before
 NUM_PIXELS_X: int = 800
 NUM_PIXELS_Z: int = 600
 ## write the view in the top left corner

@@ -168,7 +168,7 @@ def _create_playback_multiple_arg(
 _VIEW_SCENE_CMD = manage_cli.Command(
     name="view-scene",
     description=
-    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
+    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, press a number key to change the weather, and press escape to stop",
     fn=view_scene.view_scene,
     args=[
         _CLOUD_TYPE_ARG,
