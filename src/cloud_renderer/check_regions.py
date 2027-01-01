@@ -31,8 +31,6 @@ MIN_CLOUD_ROOM_M: float = 2000.0
 ## in a narrower region, the sides visibly hold clouds back: at 1600 m, `CUMULUS_MEDIOCRIS` only reach two thirds of
 ## their height
 MIN_WIDTH_M: float = 3000.0
-## a careful choice, not a measured limit
-MAX_CELL_RATIO: float = 2.0
 
 ##
 ## === HEIGHT OF THE CLOUDS
@@ -110,21 +108,12 @@ def describe_distortions(
     is_flat = domain.num_cells[1] == 1
     if is_flat:
         width = domain.extents_m[0]
-        cell_widths_m = (domain.cell_widths_m[0], domain.cell_widths_m[2])
     else:
         width = min(domain.extents_m[:2])
-        cell_widths_m = domain.cell_widths_m
     if width < MIN_WIDTH_M:
         distortions.append(
             f"the region is only {width:.0f} m wide, so its sides may hold the clouds back; use at least"
             f" {MIN_WIDTH_M:.0f} m.",
-        )
-    ## rounding should not tip a ratio of exactly 2 over the limit
-    cell_ratio = round(max(cell_widths_m) / min(cell_widths_m), 6)
-    if cell_ratio > MAX_CELL_RATIO:
-        distortions.append(
-            f"the longest side of a cell is {cell_ratio:.1f} times the shortest, which may distort the clouds; use at"
-            f" most {MAX_CELL_RATIO:.0f}.",
         )
     top_height_m = max(
         estimate_cloud_top(cloud_conditions),
