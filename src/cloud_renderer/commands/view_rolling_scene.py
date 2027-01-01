@@ -189,7 +189,12 @@ def view_rolling_scene(
     log_messages.log_distortions(distortions)
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
     if show_performance:
-        performance_file_path = performance_files.create_performance_path("view_rolling_scene")
+        performance_file_path = performance_files.create_performance_path(
+            run_type="rolling_scene",
+            cloud_type=cloud_type,
+            changing_weather=changing_weather,
+            simulation_settings=simulation_settings,
+        )
     else:
         performance_file_path = None
     with CloudSimulation(

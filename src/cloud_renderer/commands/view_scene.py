@@ -135,7 +135,12 @@ def view_scene(
     ## and for a region that is wider than usual
     width_ratio = max(1.0, simulation_settings.domain.extents_m[0] / SimulationSettings().domain.extents_m[0])
     if show_performance:
-        performance_file_path = performance_files.create_performance_path("view_scene")
+        performance_file_path = performance_files.create_performance_path(
+            run_type="scene",
+            cloud_type=cloud_type,
+            changing_weather=changing_weather,
+            simulation_settings=simulation_settings,
+        )
     else:
         performance_file_path = None
     with CloudSimulation(

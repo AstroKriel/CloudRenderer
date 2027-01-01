@@ -65,7 +65,7 @@ uv run cloud_renderer view-scene \
     --show-performance
 ```
 
-Smaller cells show more detail, and a wider region shows more clouds, but both take longer to simulate. `--show-performance` shows whether your computer keeps up, and saves the measurements every second in `performance/`, with one `.csv` file per run. `--playback-multiple` fast forwards. The region must be a whole number of cells wide.
+Smaller cells show more detail, and a wider region shows more clouds, but both take longer to simulate. `--show-performance` shows whether your computer keeps up, and saves the measurements every second in `datasets/`, with one `.csv` file per run. `--playback-multiple` fast forwards. The region must be a whole number of cells wide.
 
 ### Simulating a single cloud
 
