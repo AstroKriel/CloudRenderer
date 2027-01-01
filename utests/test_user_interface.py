@@ -19,7 +19,11 @@ from huginn import manage_cli, manage_log
 
 ## local
 from cloud_renderer import condition_types, user_interface
-from cloud_renderer.commands import simulate_cloud, view_cloud
+from cloud_renderer.commands import (
+    output_folders,
+    simulate_cloud,
+    view_cloud,
+)
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -103,7 +107,9 @@ class TestUserInterface(unittest.TestCase):
     ) -> None:
         with (
             tempfile.TemporaryDirectory() as temporary_dir,
-            contextlib.chdir(temporary_dir),
+            tempfile.TemporaryDirectory() as current_dir,
+            contextlib.chdir(current_dir),
+            mock.patch.object(output_folders, "DATASETS_DIR", Path(temporary_dir)),
             mock.patch.multiple(
                 simulate_cloud,
                 DOMAIN=Domain(
@@ -117,12 +123,18 @@ class TestUserInterface(unittest.TestCase):
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
             output = run_tool("simulate-cloud", "--cloud-type", "cumulus_mediocris")
             self.assertIn("domain too narrow: 1600 m", output)
-            output_dir = Path(temporary_dir) / "simulated_cloud-cloud_type=cumulus_mediocris"
+            output_dir = (
+                Path(temporary_dir) / "simulated_cloud" / "cloud_type=cumulus_mediocris" /
+                "extents_m=1600x1600x3200" / "num_cells=8x8x16"
+            )
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(
                 [_file_path.name for _file_path in file_paths],
-                ["cloud_01min.npz", "cloud_02min.npz"],
+                ["cloud-minute=01.npz", "cloud-minute=02.npz"],
             )
+            self.assertIn(f"--file-path {file_paths[-1]}`", output)
+            ## nothing lands where the command is run from
+            self.assertEqual(list(Path(current_dir).iterdir()), [])
             scene = view_cloud.load_scene(file_paths[-1])
             self.assertEqual(scene.cloud.extinctions_per_m.shape, (8, 8, 16))
 

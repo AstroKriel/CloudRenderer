@@ -17,9 +17,19 @@ env/
 .mypy_cache/
 .pytest_cache/
 
-# outputs
-figures/
-datasets/
+# datasets: nothing is tracked unless opted in; the first two lines also catch a datasets link
+/datasets
+!/datasets/
+/datasets/**
+!/datasets/**/
+!/datasets/**/.gitignore
+
+# figures: the same
+/figures
+!/figures/
+/figures/**
+!/figures/**/
+!/figures/**/.gitignore
 
 # what the demos save next to themselves; the best versions are kept in `gallery/`
 demos/*.png

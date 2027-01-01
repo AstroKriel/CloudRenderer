@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import dataclasses
 import unittest
 
 from unittest import mock
@@ -130,6 +131,32 @@ class TestWeatherViewer(unittest.TestCase):
             stop_seconds=0.2,
         )
         self.assertEqual(viewer.describe_performance()["simulation cost"], "100 ms per frame")
+
+    def test_performance_file_keeps_its_columns(
+        self,
+    ) -> None:
+        cloud_simulation = mock.Mock()
+        cloud_simulation.take_frame.side_effect = [
+            create_frame(is_changing=False),
+            dataclasses.replace(create_frame(is_changing=False), sim_time_s=3.0),
+        ]
+        viewer = create_viewer(cloud_simulation)
+        start_values = viewer.measure_performance()
+        self.assertIsNone(start_values["limited_by"])
+        with mock.patch.object(pygame.display, "set_caption"):
+            for _ in range(2):
+                viewer.update_scene()
+        viewer.picture_times.add_picture(
+            num_pixels_x=4,
+            num_pixels_z=4,
+            start_seconds=0.0,
+            stop_seconds=0.2,
+        )
+        values = viewer.measure_performance()
+        self.assertEqual(list(values), list(start_values))
+        self.assertEqual(values["simulation_cost_ms"], 100.0)
+        ## two frames right after each other are faster than any target
+        self.assertEqual(values["limited_by"], "nothing")
 
     def test_keys_are_described(
         self,

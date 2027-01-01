@@ -120,7 +120,7 @@ _CHANGING_WEATHER_ARG = cmd_args.FlagArgument(
 _SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
     long_arg_name="show-performance",
     description=
-    "write how fast the clouds change and are drawn in the top right corner, and once more when the window closes",
+    "write how fast the clouds change and are drawn in the top left corner, and save it every second as a `.csv` file in `datasets/`, in this repository",
 )
 
 
@@ -208,7 +208,7 @@ _SIMULATE_CLOUD_CMD = manage_cli.Command(
     name="simulate-cloud",
     description=(
         "simulate one cloud, to show how it forms; it is saved every minute (simulation time)"
-        " in a folder inside the current one"
+        " in `datasets/simulated_cloud/` of this repository"
     ),
     fn=simulate_cloud.simulate_cloud,
     args=[_CLOUD_TYPE_ARG],

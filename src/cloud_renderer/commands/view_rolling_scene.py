@@ -13,6 +13,7 @@ import numpy
 
 ## personal
 from hlidskjalf.scene_types import OrbitalCamera
+from hlidskjalf.views.place_window import WindowPlacement
 from huginn import manage_log
 
 ## local
@@ -26,7 +27,7 @@ from cloud_renderer import (
     weather_viewer,
 )
 from cloud_renderer.cloud_types import Lighting
-from cloud_renderer.commands import log_messages
+from cloud_renderer.commands import log_messages, performance_files
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
@@ -70,6 +71,11 @@ NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
+## how large the window is when it opens, and where, relative to the screen
+WINDOW_PLACEMENT: WindowPlacement = WindowPlacement(
+    screen_fraction=0.5,
+    center=(0.5, 0.5),
+)
 
 ##
 ## === COMMAND
@@ -182,6 +188,15 @@ def view_rolling_scene(
     ]
     log_messages.log_distortions(distortions)
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
+    if show_performance:
+        performance_file_path = performance_files.create_performance_path(
+            run_type="rolling_scene",
+            cloud_type=cloud_type,
+            changing_weather=changing_weather,
+            simulation_settings=simulation_settings,
+        )
+    else:
+        performance_file_path = None
     with CloudSimulation(
         cloud_conditions,
         simulation_settings=simulation_settings,
@@ -206,12 +221,17 @@ def view_rolling_scene(
             ),
             orbital_camera=create_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
+            window_placement=WINDOW_PLACEMENT,
             show_performance=show_performance,
+            performance_file_path=performance_file_path,
             title=f"{cloud_type.replace('_', ' ')} rolling past",
         )
         viewer.run()
-    if show_performance:
-        manage_log.log_note("performance", items=viewer.describe_performance())
+    if performance_file_path is not None:
+        performance_files.log_performance(
+            values=viewer.describe_performance(),
+            file_path=performance_file_path,
+        )
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 

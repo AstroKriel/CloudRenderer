@@ -8,6 +8,7 @@
 import time
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import TypeAlias
 
 ## third-party
@@ -16,6 +17,8 @@ import pygame
 ## personal
 from hlidskjalf.scene_types import OrbitalCamera, Scene
 from hlidskjalf.views import view_scenes
+from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
+from hlidskjalf.views.save_performance import PerformanceValue
 
 ## local
 from cloud_renderer import (
@@ -84,7 +87,7 @@ class WeatherViewer(view_scenes.SceneViewer):
     """
     A window on a simulation that keeps going, where the number keys ask for other weather; the title says which weather it is.
 
-    `create_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds are simulated with, which `show_performance` compares their speed with.
+    `create_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds are simulated with, which the performance compares their speed with.
     """
 
     def __init__(
@@ -98,6 +101,8 @@ class WeatherViewer(view_scenes.SceneViewer):
         title: str,
         show_camera_info: bool = False,
         show_performance: bool = False,
+        performance_file_path: Path | None = None,
+        window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
     ) -> None:
         super().__init__(
             scene,
@@ -106,6 +111,8 @@ class WeatherViewer(view_scenes.SceneViewer):
             latest_scene_fn=self._take_scene,
             show_camera_info=show_camera_info,
             show_performance=show_performance,
+            performance_file_path=performance_file_path,
+            window_placement=window_placement,
             title=title,
         )
         self._cloud_simulation: CloudSimulation = cloud_simulation
@@ -133,6 +140,16 @@ class WeatherViewer(view_scenes.SceneViewer):
             **measure_cloud_frames.describe_size(self._cloud_frame_times.simulation_settings),
             **super().describe_performance(),
             **self._cloud_frame_times.describe(drawing_time_s=self.picture_times.drawing_seconds),
+        }
+
+    def measure_performance(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
+        self,
+    ) -> dict[str, PerformanceValue]:
+        """Give what `describe_performance` writes as numbers, for the performance file."""
+        return {
+            **measure_cloud_frames.measure_size(self._cloud_frame_times.simulation_settings),
+            **super().measure_performance(),
+            **self._cloud_frame_times.measure(drawing_time_s=self.picture_times.drawing_seconds),
         }
 
     def handle_event(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12

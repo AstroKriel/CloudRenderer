@@ -14,6 +14,7 @@ import numpy
 from hlidskjalf.scene_types import OrbitalCamera
 from hlidskjalf.views import choose_view
 from hlidskjalf.views.choose_view import Views
+from hlidskjalf.views.place_window import WindowPlacement
 from huginn import manage_log
 
 ## local
@@ -34,6 +35,11 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 NUM_PASSES: int = 400
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
+## how large the window is when it opens, and where, relative to the screen
+WINDOW_PLACEMENT: WindowPlacement = WindowPlacement(
+    screen_fraction=0.5,
+    center=(0.5, 0.5),
+)
 
 ##
 ## === COMMAND
@@ -87,6 +93,7 @@ def view_cloud(
         num_passes=NUM_PASSES,
         display_fn=shine_light.convert_to_colors,
         show_camera_info=SHOW_CAMERA_INFO,
+        window_placement=WINDOW_PLACEMENT,
     )
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
