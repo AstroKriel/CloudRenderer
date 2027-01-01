@@ -73,7 +73,13 @@ Smaller cells show more detail, and a wider region shows more clouds, but both t
 uv run cloud_renderer simulate-cloud --cloud-type cumulus_congestus
 ```
 
-This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To look at a saved cloud:
+This shows how a cloud forms, from a bubble of warm air to a full cloud. It takes a few minutes, and saves the cloud once per simulated minute in `datasets/simulated_cloud/`, wherever you run it from, with a folder for each choice:
+
+```text
+datasets/simulated_cloud/cloud_type=cumulus_congestus/extents_m=3520x3520x12000/num_cells=88x88x300/cloud-minute=18.npz
+```
+
+To look at a saved cloud:
 
 ```bash
 uv run cloud_renderer view-cloud --file-path <path/to/cloud>.npz

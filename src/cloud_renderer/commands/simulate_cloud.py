@@ -5,6 +5,8 @@
 ##
 
 ## stdlib
+import shlex
+
 from pathlib import Path
 
 ## third-party
@@ -21,7 +23,7 @@ from cloud_renderer import (
     move_air,
     prepare_air,
 )
-from cloud_renderer.commands import log_messages
+from cloud_renderer.commands import log_messages, output_folders
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -39,6 +41,14 @@ NUM_MINUTES: int = 18
 ##
 
 
+def get_cloud_path(
+    output_dir: Path,
+    *,
+    minute: int,
+) -> Path:
+    return output_dir / f"cloud-minute={minute:02d}.npz"
+
+
 def simulate_and_save_cloud(
     *,
     cloud_type: str,
@@ -47,7 +57,10 @@ def simulate_and_save_cloud(
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
     flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
-    output_dir.mkdir(exist_ok=True)
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
     with manage_log.show_progress(
         "simulating",
         total=NUM_MINUTES,
@@ -65,7 +78,7 @@ def simulate_and_save_cloud(
                 atmosphere=atmosphere,
             )
             numpy.savez_compressed(
-                output_dir / f"cloud_{minute:02d}min.npz",
+                get_cloud_path(output_dir, minute=minute),
                 cloud_water_kg_per_kg=cloud_water_kg_per_kg,
                 potential_temperature_k=atmosphere.potential_temperature_k,
                 total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
@@ -86,12 +99,16 @@ def simulate_cloud(
     cloud_type: str,
 ) -> None:
     """
-    Simulate a single cloud from a warm bubble, and save it every minute, in a folder inside the current one.
+    Show how a cloud forms, by simulating a single one from a warm bubble.
 
-    The folder is named after the cloud type; simulating the same type again replaces its files.
+    The cloud is saved every minute (simulation time), in a folder inside `datasets/simulated_cloud/`, with one level for each choice. Simulating the same choices again replaces the files.
     """
     cloud_name = cloud_type.replace("_", " ")
-    output_dir = Path.cwd() / f"simulated_cloud-cloud_type={cloud_type}"
+    output_dir = output_folders.get_run_dir(
+        run_type="simulated_cloud",
+        cloud_type=cloud_type,
+        domain=DOMAIN,
+    )
     manage_log.log_task(f"simulating cloud: {cloud_name} ({NUM_MINUTES} minutes, simulation time)")
     log_messages.log_distortions(
         check_regions.describe_distortions(
@@ -107,15 +124,16 @@ def simulate_cloud(
             "cloud_type": cloud_type,
             "output_dir": output_dir,
         },
-        purpose="saving every minute (simulation time)",
-        items={"folder": output_dir.name},
+        purpose="show how a cloud forms",
+        items={"folder": output_dir},
     )
     manage_log.log_outcome(
         f"simulated cloud: {cloud_name} ({NUM_MINUTES} files saved)",
         status=manage_log.OutcomeStatus.SUCCESS,
         items={"folder": output_dir},
     )
-    manage_log.log_note("view one with `cloud_renderer view-cloud --file-path <file>`")
+    last_cloud_path = shlex.quote(str(get_cloud_path(output_dir, minute=NUM_MINUTES)))
+    manage_log.log_note(f"view the last one with `cloud_renderer view-cloud --file-path {last_cloud_path}`")
 
 
 ## } MODULE
