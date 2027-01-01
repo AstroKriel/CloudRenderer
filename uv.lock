@@ -58,7 +58,7 @@ requires-dist = [
 dev = [
     { name = "basedpyright", specifier = ">=1.0" },
     { name = "pytest", specifier = ">=9.0.2" },
-    { name = "saga", git = "https://github.com/AstroKriel/FigureManager.git?rev=39a91c6d403f3c754a81bb601ec8f5a48cf02eb7" },
+    { name = "saga", git = "https://github.com/AstroKriel/FigureManager.git?rev=d6e8d1b1bf96012dbd2cccd4e3995586850ec5a8" },
 ]
 
 [[package]]
@@ -1090,7 +1090,7 @@ wheels = [
 [[package]]
 name = "saga"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/FigureManager.git?rev=39a91c6d403f3c754a81bb601ec8f5a48cf02eb7#39a91c6d403f3c754a81bb601ec8f5a48cf02eb7" }
+source = { git = "https://github.com/AstroKriel/FigureManager.git?rev=d6e8d1b1bf96012dbd2cccd4e3995586850ec5a8#d6e8d1b1bf96012dbd2cccd4e3995586850ec5a8" }
 dependencies = [
     { name = "cmasher" },
     { name = "cycler" },
