@@ -117,10 +117,10 @@ _CHANGING_WEATHER_ARG = cmd_args.FlagArgument(
     long_arg_name="changing-weather",
     description="start with this cloud type, and keep changing to another one at random",
 )
-_SHOW_PERFORMANCE_ARG = cmd_args.FlagArgument(
-    long_arg_name="show-performance",
+_SAVE_PERFORMANCE_STATS_ARG = cmd_args.FlagArgument(
+    long_arg_name="save-performance-stats",
     description=
-    "write how fast the clouds change and are drawn in a corner of the window, and save it every second as a `.csv` file in `datasets/`, in this repository",
+    "save how fast the clouds change and are drawn, every second, as a `.csv` file in `datasets/`, in this repository; press P to see it in the window, with or without this",
 )
 
 
@@ -169,7 +169,7 @@ def _create_playback_multiple_arg(
 _VIEW_SCENE_CMD = manage_cli.Command(
     name="view-scene",
     description=
-    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, press a number key to change the weather, and press escape to stop",
+    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, press P to show or hide performance stats, press a number key to change the weather, and press escape to stop",
     fn=view_scene.view_scene,
     args=[
         _CLOUD_TYPE_ARG,
@@ -180,7 +180,7 @@ _VIEW_SCENE_CMD = manage_cli.Command(
         ),
         _create_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
         _create_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
-        _SHOW_PERFORMANCE_ARG,
+        _SAVE_PERFORMANCE_STATS_ARG,
     ],
 )
 
@@ -198,7 +198,7 @@ _VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
         ),
         _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
         _create_playback_multiple_arg(simulation_settings=view_rolling_scene.SIMULATION_SETTINGS),
-        _SHOW_PERFORMANCE_ARG,
+        _SAVE_PERFORMANCE_STATS_ARG,
     ],
 )
 
