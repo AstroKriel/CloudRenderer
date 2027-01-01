@@ -259,6 +259,32 @@ class TestGenerateLandscapeSurface(unittest.TestCase):
         numpy.testing.assert_allclose(heights_m[0], heights_m[1], atol=1e-6)
         self.assertGreater(float(numpy.ptp(heights_m[0])), 50.0)
 
+    def test_strips_join_without_a_seam(
+        self,
+    ) -> None:
+        landscape = Landscape()
+        ## from before x = 0, where the numbers of the strips are negative, to the middle of a strip after it
+        first_sample, num_samples_x = -70, 170
+        for _ in range(2):  # worked out, and then kept
+            joined_grids = generate_landscapes._join_strips(  # pyright: ignore[reportPrivateUsage]
+                landscape,
+                first_sample=first_sample,
+                num_samples_x=num_samples_x,
+                lower_y_m=-50.0,
+                upper_y_m=50.0,
+                spacing_m=5.0,
+            )
+            sampled_grids = generate_landscapes._sample_landscape(  # pyright: ignore[reportPrivateUsage]
+                5.0 * numpy.arange(first_sample, first_sample + num_samples_x, dtype=numpy.float64),
+                numpy.arange(-50.0, 55.0, 5.0),
+                landscape.hill_width_m,
+                landscape.hill_height_m,
+                landscape.forest_width_m,
+                landscape.seed,
+            )
+            numpy.testing.assert_array_equal(joined_grids[0], sampled_grids[0])
+            numpy.testing.assert_array_equal(joined_grids[1], sampled_grids[1])
+
     def test_impossible_landscape_is_rejected(
         self,
     ) -> None:

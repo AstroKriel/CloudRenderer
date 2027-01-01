@@ -18,6 +18,7 @@ from cloud_renderer import (
     condition_types,
     prepare_air,
     show_grown_clouds,
+    simulate_clouds,
 )
 from cloud_renderer.change_weather import WeatherPattern
 from cloud_renderer.domain_types import Domain
@@ -32,6 +33,8 @@ from cloud_renderer.simulate_clouds import (
 ##
 
 MAX_WAIT_S: float = 120.0
+SLOW_PICTURE_S: float = 2.0
+MAX_CHANGING_FRAMES: int = 200
 
 
 def wait_for_frame(
@@ -69,11 +72,14 @@ class TestCloudSimulation(unittest.TestCase):
             condition_types.CUMULUS_MEDIOCRIS,
             simulation_settings=simulation_settings,
         ) as cloud_simulation:
-            cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(3)]
-        numpy.testing.assert_allclose(
-            numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]),
-            120.0,
-        )
+            cloud_frames = [wait_for_frame(cloud_simulation)]
+            ## a viewer that is slow to draw finds the frame that came next, and then a much later one
+            time.sleep(SLOW_PICTURE_S)
+            cloud_frames += [wait_for_frame(cloud_simulation) for _ in range(2)]
+        num_frames_passed = numpy.diff([_cloud_frame.sim_time_s for _cloud_frame in cloud_frames]) / 120.0
+        numpy.testing.assert_allclose(num_frames_passed, numpy.round(num_frames_passed))
+        self.assertGreaterEqual(num_frames_passed[0], 1.0)
+        self.assertGreater(num_frames_passed[1], 1.0)
         self.assertEqual(cloud_frames[0].cloud_water_kg_per_kg.shape, (16, 16, 28))
         ## the first frame is the one where the first cloud appears
         self.assertGreater(
@@ -91,7 +97,7 @@ class TestCloudSimulation(unittest.TestCase):
             ),
             frame_time_s=60.0,
             real_time_multiple=1e6,
-            weather_pattern=WeatherPattern(change_time_s=120.0),
+            weather_pattern=WeatherPattern(change_time_s=1800.0),
         )
         with CloudSimulation(
             condition_types.CUMULUS_MEDIOCRIS,
@@ -99,7 +105,12 @@ class TestCloudSimulation(unittest.TestCase):
         ) as cloud_simulation:
             first_frame = wait_for_frame(cloud_simulation)
             cloud_simulation.request_conditions(condition_types.CUMULUS_CONGESTUS)
-            cloud_frames = [wait_for_frame(cloud_simulation) for _ in range(12)]
+            cloud_frames = [first_frame]
+            while len(cloud_frames) < MAX_CHANGING_FRAMES:
+                cloud_frames.append(wait_for_frame(cloud_simulation))
+                has_changed = cloud_frames[-1].cloud_conditions == condition_types.CUMULUS_CONGESTUS
+                if has_changed and not cloud_frames[-1].is_changing:
+                    break
             cloud_simulation.request_random_weather()
             random_frames = [wait_for_frame(cloud_simulation) for _ in range(6)]
         self.assertEqual(first_frame.cloud_conditions, condition_types.CUMULUS_MEDIOCRIS)
@@ -123,6 +134,34 @@ class TestCloudSimulation(unittest.TestCase):
         simulation_settings = SimulationSettings(playback_multiple=4.0)
         self.assertEqual(simulation_settings.played_frame_time_s, 4.0 * simulation_settings.frame_time_s)
         self.assertEqual(simulation_settings.frame_duration_s, SimulationSettings().frame_duration_s)
+
+    def test_late_frames_are_grown_together(
+        self,
+    ) -> None:
+        simulation_settings = SimulationSettings(
+            frame_time_s=3.0,
+            real_time_multiple=30.0,
+        )
+        for growing_time_s, num_frames in (
+            (0.0, 1),
+            (0.09, 1),
+            (0.15, 2),
+            (10.0, 3),  # four would be longer than the longest step
+        ):
+            self.assertEqual(
+                simulate_clouds.compute_num_frames_together(
+                    simulation_settings,
+                    growing_time_s=growing_time_s,
+                ),
+                num_frames,
+            )
+        self.assertEqual(
+            simulate_clouds.compute_num_frames_together(
+                SimulationSettings(frame_time_s=60.0),
+                growing_time_s=10.0,
+            ),
+            1,
+        )
 
     def test_standing_still_is_rejected(
         self,
