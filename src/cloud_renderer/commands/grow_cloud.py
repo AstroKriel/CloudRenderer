@@ -67,7 +67,8 @@ def grow_and_save_cloud(
             extents_m=DOMAIN.extents_m,
         )
         manage_log.log_note(
-            f"{minute} min: fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
+            f"{minute} of {NUM_MINUTES} minutes (simulation time):"
+            f" fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
             f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg",
         )
 
@@ -82,7 +83,9 @@ def grow_cloud(
     The folder is named after the cloud type; growing the same type again replaces its files.
     """
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
-    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes, in {output_dir}")
+    manage_log.log_task(
+        f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes (simulation time), in {output_dir}",
+    )
     for distortion in check_regions.describe_distortions(
         condition_types.CLOUD_TYPES[cloud_type],
         domain=DOMAIN,
@@ -94,7 +97,7 @@ def grow_cloud(
             "cloud_type": cloud_type,
             "output_dir": output_dir,
         },
-        purpose="grow the cloud, and save it every minute",
+        purpose="grow the cloud, and save it every minute (simulation time)",
         items={"folder": output_dir.name},
     )
     manage_log.log_outcome(

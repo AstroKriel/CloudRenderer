@@ -52,7 +52,7 @@ The next run takes a little longer, because it compiles them again.
 |---|---|---|
 | `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | half a minute |
 | `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
-| `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | a few minutes |
+| `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | several minutes |
 
 Each saves its figure in `demos/`.
 
@@ -108,7 +108,7 @@ uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --changing-weath
 
 This starts with cumulus mediocris, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to cumulus humilis, cumulus mediocris, or cumulus congestus and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
 
-`WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of cloud time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
+`WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of simulation time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
 
 ```python
 SimulationSettings(

@@ -117,7 +117,8 @@ def describe_repetition(
         return []
     else:
         return [
-            f"clouds are only out of sight for {rolling_domain.ghost_time_s / 60.0:.1f} minutes, so the same ones may come back; use"
+            f"clouds are only out of sight for {rolling_domain.ghost_time_s / 60.0:.1f} minutes (simulation time),"
+            f" so the same ones may come back; use"
             f" a ghost zone of at least {rolling_domain.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a lower speed.",
         ]
 
