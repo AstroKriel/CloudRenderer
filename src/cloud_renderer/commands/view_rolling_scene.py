@@ -50,6 +50,8 @@ ROLLING_SCENE_APPEARANCE: RollingSceneAppearance = RollingSceneAppearance(
 )
 SIMULATION_SETTINGS: SimulationSettings = SimulationSettings(
     domain=ROLLING_DOMAIN.air_domain,
+    ## with the multiple below, this asks for 10 pictures per second
+    frame_time_s=3.0,
     real_time_multiple=30.0,
     ## raise this to fast forward
     playback_multiple=1.0,
