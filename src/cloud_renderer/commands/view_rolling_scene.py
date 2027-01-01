@@ -30,7 +30,7 @@ from cloud_renderer.commands import log_messages
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
-from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer
@@ -102,7 +102,7 @@ def create_simulation_settings(
     *,
     playback_multiple: float | None,
 ) -> SimulationSettings:
-    """Let `SIMULATION_SETTINGS` grow the air of `rolling_domain`, at its own pace if `playback_multiple` is `None`."""
+    """Let `SIMULATION_SETTINGS` simulate the air of `rolling_domain`, at its own pace if `playback_multiple` is `None`."""
     if playback_multiple is None:
         playback_multiple = SIMULATION_SETTINGS.playback_multiple
     if SIMULATION_SETTINGS.landscape_heating is None:

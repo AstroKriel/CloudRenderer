@@ -19,7 +19,7 @@ from huginn import manage_cli, manage_log
 
 ## local
 from cloud_renderer import condition_types, user_interface
-from cloud_renderer.commands import grow_cloud, view_cloud
+from cloud_renderer.commands import simulate_cloud, view_cloud
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -71,7 +71,7 @@ class TestUserInterface(unittest.TestCase):
     def test_help_lists_every_cloud_type(
         self,
     ) -> None:
-        for cmd_name in ("view-scene", "view-rolling-scene", "grow-cloud"):
+        for cmd_name in ("view-scene", "view-rolling-scene", "simulate-cloud"):
             help_text = run_tool(cmd_name, "--help")
             for cloud_type in condition_types.CLOUD_TYPES:
                 self.assertIn(cloud_type, help_text)
@@ -79,7 +79,7 @@ class TestUserInterface(unittest.TestCase):
     def test_wrong_name_lists_the_options(
         self,
     ) -> None:
-        output = run_tool("grow-cloud", "--cloud-type", "tower")
+        output = run_tool("simulate-cloud", "--cloud-type", "tower")
         self.assertIn(
             "cloud type must be one of cumulus_humilis, cumulus_mediocris, cumulus_congestus; got `tower`.",
             output,
@@ -98,14 +98,14 @@ class TestUserInterface(unittest.TestCase):
         output = run_tool("view-cloud", "--file-path", "nowhere.npz")
         self.assertIn("got `nowhere.npz`.", output)
 
-    def test_grown_cloud_can_be_loaded_again(
+    def test_simulated_cloud_can_be_loaded_again(
         self,
     ) -> None:
         with (
             tempfile.TemporaryDirectory() as temporary_dir,
             contextlib.chdir(temporary_dir),
             mock.patch.multiple(
-                grow_cloud,
+                simulate_cloud,
                 DOMAIN=Domain(
                     extents_m=(1600.0, 1600.0, 3200.0),
                     num_cells=(8, 8, 16),
@@ -113,11 +113,11 @@ class TestUserInterface(unittest.TestCase):
                 NUM_MINUTES=2,
             ),
         ):
-            run_tool("--dry-run", "grow-cloud", "--cloud-type", "cumulus_mediocris")
+            run_tool("--dry-run", "simulate-cloud", "--cloud-type", "cumulus_mediocris")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
-            output = run_tool("grow-cloud", "--cloud-type", "cumulus_mediocris")
+            output = run_tool("simulate-cloud", "--cloud-type", "cumulus_mediocris")
             self.assertIn("domain too narrow: 1600 m", output)
-            output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=cumulus_mediocris"
+            output_dir = Path(temporary_dir) / "simulated_cloud-cloud_type=cumulus_mediocris"
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(
                 [_file_path.name for _file_path in file_paths],

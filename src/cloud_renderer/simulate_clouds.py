@@ -43,8 +43,8 @@ from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 
-## a core that waits for the others normally keeps spinning, which slows down whoever else draws or grows at the time; let it
-## sleep instead. This is read when the first compiled loop starts, and the process that grows the clouds inherits it
+## a core that waits for the others normally keeps spinning, which slows down whoever else draws or simulates at the time; let it
+## sleep instead. This is read when the first compiled loop starts, and the process that simulates the clouds inherits it
 os.environ.setdefault("OMP_WAIT_POLICY", "passive")
 
 ##
@@ -76,7 +76,7 @@ class SimulationSettings:
         How many times faster than real clouds they should change at the recommended pace; a slow computer may not reach it.
 
     - `playback_multiple`:
-        How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The clouds grow in the same small steps as ever, so they stay as accurate; once the computer cannot take those any faster, pictures come less often instead.
+        How many times faster than the recommended pace to play: 1 is that pace, 4 is four times as fast, and 0.5 is slow motion. Each picture then skips ahead further. The simulation takes the same small steps as ever, so it stays as accurate; once the computer cannot take those any faster, pictures come less often instead.
 
     - `landscape_heating`:
         The landscape that warms and moistens the air. Leave it out for ground that is the same everywhere.
@@ -148,8 +148,8 @@ class CloudFrame:
     - `cloud_conditions`, `is_changing`:
         The weather, or the weather that it is on its way to if it is still changing.
 
-    - `growing_time_s`:
-        How long the computer took to grow the air since the last frame that was not skipped, in s, without any waiting.
+    - `simulation_cost_s`:
+        How long the computer took to simulate the air since the last frame that was not skipped, in s, without any waiting.
     """
 
     sim_time_s: float
@@ -157,7 +157,7 @@ class CloudFrame:
     atmosphere: Atmosphere
     cloud_conditions: CloudConditions
     is_changing: bool
-    growing_time_s: float
+    simulation_cost_s: float
 
 
 @dataclass(frozen=True)
@@ -168,7 +168,7 @@ class WeatherRequest:
 
 
 ##
-## === GROWING
+## === SIMULATING
 ##
 
 
@@ -182,14 +182,14 @@ def _compute_max_frames_together(
 def compute_num_frames_together(
     simulation_settings: SimulationSettings,
     *,
-    growing_time_s: float,
+    simulation_cost_s: float,
 ) -> int:
     """
-    Compute how many frames to grow as one, given that the last ones took `growing_time_s`; 1 on a computer that keeps up.
+    Compute how many frames to simulate as one, given that the last ones took `simulation_cost_s`; 1 on a computer that keeps up.
 
     Air cannot always take the longest step, and each frame ends with a shorter one. On a computer that falls behind, longer frames waste less on those, so the clouds change faster in fewer pictures. A frame is never stretched beyond the longest step.
     """
-    num_late_frames = math.ceil(growing_time_s / simulation_settings.frame_duration_s)
+    num_late_frames = math.ceil(simulation_cost_s / simulation_settings.frame_duration_s)
     return min(max(num_late_frames, 1), _compute_max_frames_together(simulation_settings))
 
 
@@ -247,7 +247,7 @@ def _create_forcing(
         )
 
 
-def _grow_forever(
+def _simulate_forever(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
@@ -283,7 +283,7 @@ def _grow_forever(
         simulation_settings=simulation_settings,
         sim_time_s=flow_fields.sim_time_s,
     )
-    growing_time_s = 0.0
+    simulation_cost_s = 0.0
     num_frames_together = 1
     ready_s = time.perf_counter()
     while True:
@@ -313,12 +313,12 @@ def _grow_forever(
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=weather.atmosphere,
         )
-        latest_growing_time_s = time.perf_counter() - start_s
-        growing_time_s += latest_growing_time_s
+        latest_simulation_cost_s = time.perf_counter() - start_s
+        simulation_cost_s += latest_simulation_cost_s
         ready_s += num_frames_together * simulation_settings.frame_duration_s
         num_frames_together = compute_num_frames_together(
             simulation_settings,
-            growing_time_s=latest_growing_time_s,
+            simulation_cost_s=latest_simulation_cost_s,
         )
         wait_time_s = max(ready_s - time.perf_counter(), 0.0)
         time.sleep(wait_time_s)
@@ -334,13 +334,13 @@ def _grow_forever(
                 atmosphere=weather.atmosphere,
                 cloud_conditions=changing_weather.cloud_conditions,
                 is_changing=changing_weather.is_changing,
-                growing_time_s=growing_time_s,
+                simulation_cost_s=simulation_cost_s,
             ),
         )
-        growing_time_s = 0.0
+        simulation_cost_s = 0.0
 
 
-def _grow_or_report_error(
+def _simulate_or_report_error(
     *,
     cloud_conditions: CloudConditions,
     simulation_settings: SimulationSettings,
@@ -348,9 +348,9 @@ def _grow_or_report_error(
     weather_requests: "Queue[WeatherRequest]",
     cloud_frames: "Queue[CloudFrame | Exception]",
 ) -> None:
-    """Grow in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
+    """Simulate in a process of its own; an error is handed over like a frame, so that the viewer can say what it was."""
     try:
-        _grow_forever(
+        _simulate_forever(
             cloud_conditions=cloud_conditions,
             simulation_settings=simulation_settings,
             has_random_weather=has_random_weather,
@@ -364,9 +364,9 @@ def _grow_or_report_error(
 
 class CloudSimulation:
     """
-    A simulation that keeps clouds growing. It runs in a process of its own, so that a window never has to wait for it.
+    A simulation of clouds that keeps going. It runs in a process of its own, so that a window never has to wait for it.
 
-    Use it in a `with` block, which stops the growing at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `has_random_weather` it changes by itself, for the first time after the usual steady time.
+    Use it in a `with` block, which stops the simulation at the end. The weather stays as `cloud_conditions` say, until it is asked to change. With `has_random_weather` it changes by itself, for the first time after the usual steady time.
     """
 
     def __init__(
@@ -381,7 +381,7 @@ class CloudSimulation:
         self._cloud_frames: Queue[CloudFrame | Exception] = context.Queue(maxsize=MAX_WAITING_FRAMES)
         self._weather_requests: Queue[WeatherRequest] = context.Queue()
         self._process: BaseProcess = context.Process(
-            target=_grow_or_report_error,
+            target=_simulate_or_report_error,
             kwargs={
                 "cloud_conditions": cloud_conditions,
                 "simulation_settings": simulation_settings,
@@ -423,21 +423,21 @@ class CloudSimulation:
     def take_frame(
         self,
     ) -> CloudFrame | None:
-        """Return the next frame, or `None` if it is not ready; raise if the growing has failed."""
+        """Return the next frame, or `None` if it is not ready; raise if the simulation has failed."""
         ## ask this first: whatever a process hands over before it stops is then sure to be found below
-        is_growing = self._process.is_alive()
+        is_running = self._process.is_alive()
         try:
             cloud_frame = self._cloud_frames.get_nowait()
         except queue.Empty:
-            if is_growing:
+            if is_running:
                 return None
             raise RuntimeError(
-                f"the clouds stopped growing without an error; the exit code is {self._process.exitcode}.",
+                f"the simulation stopped without an error; the exit code is {self._process.exitcode}.",
             ) from None
         if isinstance(cloud_frame, Exception):
             raise RuntimeError(
                 layer_errors.add_context(
-                    context="the clouds stopped growing.",
+                    context="the simulation stopped.",
                     caused_by=cloud_frame,
                 ),
             ) from cloud_frame

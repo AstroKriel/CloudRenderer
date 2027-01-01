@@ -37,7 +37,7 @@ from cloud_renderer.domain_types import Domain
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
-from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 
 ##

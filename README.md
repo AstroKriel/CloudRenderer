@@ -78,7 +78,7 @@ The ground keeps warming and moistening the air, so clouds form and vanish for a
 uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --region-width-m 3200 --cell-width-m 50 --show-performance
 ```
 
-`--show-performance` writes in the top right corner how fast the clouds change, how long the computer takes to draw a picture and to grow the air for it, and which of the two holds the clouds back. The numbers are averages over the last 20 pictures. They are written in the terminal once more when you close the window, so you can compare runs.
+`--show-performance` writes in the top right corner how fast the clouds change, how long the computer takes to draw a picture and to simulate the air for it, and which of the two holds the clouds back. The numbers are averages over the last 20 pictures. They are written in the terminal once more when you close the window, so you can compare runs.
 
 Three options change how much work there is:
 
@@ -90,7 +90,7 @@ Three options change how much work there is:
 
 The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
 
-The clouds and the pictures do not wait for each other. When drawing is slow, pictures skip ahead and come less often, but the clouds keep their pace. When growing is slow, the clouds fall behind the pace that was asked for.
+The clouds and the pictures do not wait for each other. When drawing is slow, pictures skip ahead and come less often, but the clouds keep their pace. When the simulation is slow, the clouds fall behind the pace that was asked for.
 
 Larger cells or a smaller region make both quicker. Fewer pixels make only drawing quicker; `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script set how many there are. In `view-rolling-scene` with cells of 200 m on 4 cores, a quarter of the pixels took 67 ms per picture instead of 177 ms.
 
@@ -102,7 +102,7 @@ To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.
 
 `--playback-multiple` sets how fast time passes: 1 is the pace we recommend, 4 is four times as fast, and 0.5 is slow motion. It must be above 0, because the air cannot run backwards.
 
-Each picture skips further ahead, while the clouds still grow in the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
+Each picture skips further ahead, while the simulation still takes the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
 
 ### Changing the weather
 
@@ -120,13 +120,13 @@ SimulationSettings(
 )
 ```
 
-### Growing a single cloud
+### Simulating a single cloud
 
 ```bash
-uv run cloud_renderer grow-cloud --cloud-type cumulus_congestus
+uv run cloud_renderer simulate-cloud --cloud-type cumulus_congestus
 ```
 
-This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To open a saved cloud without growing it again, use:
+This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To open a saved cloud without simulating it again, use:
 
 ```bash
 uv run cloud_renderer view-cloud --file-path <path/to/cloud>.npz
@@ -148,7 +148,7 @@ Lengths are in metres, and everything else is in SI units too, with angles in ra
 
 ### Changing the region
 
-A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `SIMULATION_SETTINGS` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `grow-cloud` from `DOMAIN` in `commands/grow_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
+A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `SIMULATION_SETTINGS` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `simulate-cloud` from `DOMAIN` in `commands/simulate_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
 
 ```python
 Domain(

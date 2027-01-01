@@ -15,12 +15,12 @@ from heimdall import validate_types
 from hlidskjalf.scene_types import Box, FloatArray
 
 ## local
-from cloud_renderer import generate_landscapes, show_grown_clouds
+from cloud_renderer import generate_landscapes, show_clouds
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.landscape_scene import LandscapeScene
 from cloud_renderer.rolling_domain_types import RollingDomain
-from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_clouds import CloudAppearance
 
 ##
 ## === GLOBAL PARAMS
@@ -116,13 +116,13 @@ def fade_view(
             dtype=numpy.float64,
         )
         side_weights.append(
-            show_grown_clouds.compute_side_weights(
+            show_clouds.compute_side_weights(
                 0.5 * (extent - cell_width_m) - numpy.abs(cell_centers_m),
                 edge_width_m=fade_width_m,
             ),
         )
     return RollingView(
-        cloud_water_kg_per_kg=show_grown_clouds.erode_cloud_sides(
+        cloud_water_kg_per_kg=show_clouds.erode_cloud_sides(
             rolling_view.cloud_water_kg_per_kg,
             side_weights_x=side_weights[0],
             side_weights_y=side_weights[1],
@@ -189,7 +189,7 @@ def create_rolling_scene(
     )
     extent_x_m, extent_y_m, extent_z_m = rolling_domain.view_domain.extents_m
     return LandscapeScene(
-        marched_cloud_scene=show_grown_clouds.create_marched_scene(
+        marched_cloud_scene=show_clouds.create_marched_scene(
             rolling_view.cloud_water_kg_per_kg,
             atmosphere=atmosphere,
             cloud_appearance=rolling_scene_appearance.cloud_appearance,

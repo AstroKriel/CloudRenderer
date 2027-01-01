@@ -39,7 +39,7 @@ NUM_MINUTES: int = 18
 ##
 
 
-def grow_and_save_cloud(
+def simulate_and_save_cloud(
     *,
     cloud_type: str,
     output_dir: Path,
@@ -81,28 +81,28 @@ def grow_and_save_cloud(
             )
 
 
-def grow_cloud(
+def simulate_cloud(
     *,
     cloud_type: str,
 ) -> None:
     """
-    Grow a single cloud from a warm bubble, and save it every minute, in a folder inside the current one.
+    Simulate a single cloud from a warm bubble, and save it every minute, in a folder inside the current one.
 
-    The folder is named after the cloud type; growing the same type again replaces its files.
+    The folder is named after the cloud type; simulating the same type again replaces its files.
     """
     cloud_name = cloud_type.replace("_", " ")
-    output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
+    output_dir = Path.cwd() / f"simulated_cloud-cloud_type={cloud_type}"
     manage_log.log_task(f"simulating cloud: {cloud_name} ({NUM_MINUTES} minutes, simulation time)")
     log_messages.log_distortions(
         check_regions.describe_distortions(
             condition_types.CLOUD_TYPES[cloud_type],
             domain=DOMAIN,
-            width_fix="raise the width in `DOMAIN`, in grow_cloud.py",
-            height_fix="raise the height in `DOMAIN`, in grow_cloud.py",
+            width_fix="raise the width in `DOMAIN`, in simulate_cloud.py",
+            height_fix="raise the height in `DOMAIN`, in simulate_cloud.py",
         ),
     )
     manage_shell.run_fn(
-        fn=grow_and_save_cloud,
+        fn=simulate_and_save_cloud,
         fn_kwargs={
             "cloud_type": cloud_type,
             "output_dir": output_dir,

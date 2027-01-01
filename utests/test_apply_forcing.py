@@ -19,7 +19,7 @@ from cloud_renderer import (
     generate_atmospheres,
     move_air,
     prepare_air,
-    show_grown_clouds,
+    show_clouds,
 )
 from cloud_renderer.air_types import FlowFields
 from cloud_renderer.domain_types import Domain
@@ -143,9 +143,7 @@ class TestApplyForcing(unittest.TestCase):
                     total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                     atmosphere=atmosphere,
                 )
-                is_cloudy = float(
-                    numpy.max(cloud_water_kg_per_kg),
-                ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+                is_cloudy = float(numpy.max(cloud_water_kg_per_kg)) > show_clouds.MIN_CLOUD_WATER_KG_PER_KG
                 ## the perturbations at the start can make a wisp early on, so count the second hour only
                 if is_cloudy and end_time_s > 3600.0:
                     num_cloudy_times += 1

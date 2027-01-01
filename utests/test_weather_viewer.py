@@ -68,7 +68,7 @@ def create_frame(
         ),
         cloud_conditions=condition_types.CUMULUS_HUMILIS,
         is_changing=is_changing,
-        growing_time_s=0.1,
+        simulation_cost_s=0.1,
     )
 
 
