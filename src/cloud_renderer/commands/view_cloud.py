@@ -14,6 +14,7 @@ import numpy
 from hlidskjalf.scene_types import OrbitalCamera
 from hlidskjalf.views import choose_view
 from hlidskjalf.views.choose_view import Views
+from hlidskjalf.views.draw_text_boxes import Corners, TextBoxStyle
 from hlidskjalf.views.place_window import WindowPlacement
 from huginn import manage_log
 
@@ -33,8 +34,16 @@ from cloud_renderer.traced_cloud import TracedCloudScene
 
 ## each picture of the accurate light is noisy, so many are averaged while the mouse rests
 NUM_PASSES: int = 400
-## write the view in the top left corner
+## write the view on the picture
 SHOW_CAMERA_INFO: bool = False
+## how the view is written; a text size of `None` follows the size of the window
+TEXT_BOX_STYLE: TextBoxStyle = TextBoxStyle(
+    corner=Corners.TopLeft,
+    text_size_px=None,
+    text_color="black",
+    box_color="white",
+    box_alpha=0.75,
+)
 ## how large the window is when it opens, and where, relative to the screen
 WINDOW_PLACEMENT: WindowPlacement = WindowPlacement(
     screen_fraction=0.5,
@@ -93,6 +102,7 @@ def view_cloud(
         num_passes=NUM_PASSES,
         display_fn=shine_light.convert_to_colors,
         show_camera_info=SHOW_CAMERA_INFO,
+        text_box_style=TEXT_BOX_STYLE,
         window_placement=WINDOW_PLACEMENT,
     )
     manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
