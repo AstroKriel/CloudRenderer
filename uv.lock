@@ -46,7 +46,7 @@ dev = [
 requires-dist = [
     { name = "heimdall", git = "https://github.com/AstroKriel/TypeValidator.git?rev=0529890c8a3e9e11bc2d26561adabb5c88d61e9d" },
     { name = "hlidskjalf", extras = ["interactive"], git = "https://github.com/AstroKriel/SceneRenderer.git?rev=84de69e679bd643384e79396a7bd6ba4bd5f2c98" },
-    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" },
+    { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=9540073bf81ddb56727739f4d378fc94c4d7f7bd" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "numba", specifier = ">=0.68.1" },
     { name = "numpy", specifier = ">=2.2" },
@@ -58,7 +58,7 @@ requires-dist = [
 dev = [
     { name = "basedpyright", specifier = ">=1.0" },
     { name = "pytest", specifier = ">=9.0.2" },
-    { name = "saga", git = "https://github.com/AstroKriel/FigureManager.git?rev=3409aa25236724645f2f4353ef23c4996bab2773" },
+    { name = "saga", git = "https://github.com/AstroKriel/FigureManager.git?rev=39a91c6d403f3c754a81bb601ec8f5a48cf02eb7" },
 ]
 
 [[package]]
@@ -380,7 +380,7 @@ interactive = [
 [[package]]
 name = "huginn"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2#4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" }
+source = { git = "https://github.com/AstroKriel/TerminalInterface.git?rev=9540073bf81ddb56727739f4d378fc94c4d7f7bd#9540073bf81ddb56727739f4d378fc94c4d7f7bd" }
 dependencies = [
     { name = "heimdall" },
     { name = "rich" },
@@ -1090,7 +1090,7 @@ wheels = [
 [[package]]
 name = "saga"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/FigureManager.git?rev=3409aa25236724645f2f4353ef23c4996bab2773#3409aa25236724645f2f4353ef23c4996bab2773" }
+source = { git = "https://github.com/AstroKriel/FigureManager.git?rev=39a91c6d403f3c754a81bb601ec8f5a48cf02eb7#39a91c6d403f3c754a81bb601ec8f5a48cf02eb7" }
 dependencies = [
     { name = "cmasher" },
     { name = "cycler" },
