@@ -163,75 +163,91 @@ def _create_playback_multiple_arg(
 ## === COMMAND TABLE
 ##
 
+## --- CLOUDS THAT KEEP FORMING
+
+_VIEW_SCENE_CMD = manage_cli.Command(
+    name="view-scene",
+    description=
+    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
+    fn=view_scene.view_scene,
+    args=[
+        _CLOUD_TYPE_ARG,
+        _CHANGING_WEATHER_ARG,
+        _create_region_width_arg(
+            domain=view_scene.SIMULATION_SETTINGS.domain,
+            description="how wide the region is, in m, along both sides",
+        ),
+        _create_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
+        _create_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
+        _SHOW_PERFORMANCE_ARG,
+    ],
+)
+
+_VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
+    name="view-rolling-scene",
+    description=
+    "open a window on clouds that pass by above a landscape without end; the mouse and keys work as in `view-scene`",
+    fn=view_rolling_scene.view_rolling_scene,
+    args=[
+        _CLOUD_TYPE_ARG,
+        _CHANGING_WEATHER_ARG,
+        _create_region_width_arg(
+            domain=view_rolling_scene.ROLLING_DOMAIN.view_domain,
+            description="how long the region in view is, in m; it is half as wide as that",
+        ),
+        _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
+        _create_playback_multiple_arg(simulation_settings=view_rolling_scene.SIMULATION_SETTINGS),
+        _SHOW_PERFORMANCE_ARG,
+    ],
+)
+
+## --- A SINGLE CLOUD
+
+_GROW_CLOUD_CMD = manage_cli.Command(
+    name="grow-cloud",
+    description="grow one cloud, and save it every minute in a folder inside the current one",
+    fn=grow_cloud.grow_cloud,
+    args=[_CLOUD_TYPE_ARG],
+)
+
+_VIEW_CLOUD_CMD = manage_cli.Command(
+    name="view-cloud",
+    description="open a window on a cloud that `grow-cloud` saved, without growing it again",
+    fn=view_cloud.view_cloud,
+    args=[
+        cmd_args.NamedArgument(
+            long_arg_name="file-path",
+            description="the saved cloud to look at",
+            input_value_type=InputValueTypes.CLOUD_PATH,
+            is_required=True,
+        ),
+    ],
+)
+
+## --- GROUPS
+
+_CLOUDS_THAT_KEEP_FORMING_GROUP = manage_cli.CommandGroup(
+    title="Clouds that keep forming",
+    cmds=[
+        _VIEW_SCENE_CMD,
+        _VIEW_ROLLING_SCENE_CMD,
+    ],
+)
+
+_A_SINGLE_CLOUD_GROUP = manage_cli.CommandGroup(
+    title="A single cloud",
+    cmds=[
+        _GROW_CLOUD_CMD,
+        _VIEW_CLOUD_CMD,
+    ],
+)
+
 COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
     name="cloud_renderer",
     description="grow clouds, and look at them",
     cmd_groups=[
-        manage_cli.CommandGroup(
-            title="Clouds that keep forming",
-            cmds=[
-                manage_cli.Command(
-                    name="view-scene",
-                    description=
-                    "open a window on clouds that form and vanish by themselves; drag to rotate, drag with the right button to pan, scroll to zoom, press a number key to change the weather, and press escape to stop",
-                    fn=view_scene.view_scene,
-                    args=[
-                        _CLOUD_TYPE_ARG,
-                        _CHANGING_WEATHER_ARG,
-                        _create_region_width_arg(
-                            domain=view_scene.SIMULATION_SETTINGS.domain,
-                            description="how wide the region is, in m, along both sides",
-                        ),
-                        _create_cell_width_arg(domain=view_scene.SIMULATION_SETTINGS.domain),
-                        _create_playback_multiple_arg(simulation_settings=view_scene.SIMULATION_SETTINGS),
-                        _SHOW_PERFORMANCE_ARG,
-                    ],
-                ),
-                manage_cli.Command(
-                    name="view-rolling-scene",
-                    description=
-                    "open a window on clouds that pass by above a landscape without end; the mouse and keys work as in `view-scene`",
-                    fn=view_rolling_scene.view_rolling_scene,
-                    args=[
-                        _CLOUD_TYPE_ARG,
-                        _CHANGING_WEATHER_ARG,
-                        _create_region_width_arg(
-                            domain=view_rolling_scene.ROLLING_DOMAIN.view_domain,
-                            description="how long the region in view is, in m; it is half as wide as that",
-                        ),
-                        _create_cell_width_arg(domain=view_rolling_scene.ROLLING_DOMAIN.view_domain),
-                        _create_playback_multiple_arg(
-                            simulation_settings=view_rolling_scene.SIMULATION_SETTINGS,
-                        ),
-                        _SHOW_PERFORMANCE_ARG,
-                    ],
-                ),
-            ],
-        ),
-        manage_cli.CommandGroup(
-            title="A single cloud",
-            cmds=[
-                manage_cli.Command(
-                    name="grow-cloud",
-                    description="grow one cloud, and save it every minute in a folder inside the current one",
-                    fn=grow_cloud.grow_cloud,
-                    args=[_CLOUD_TYPE_ARG],
-                ),
-                manage_cli.Command(
-                    name="view-cloud",
-                    description="open a window on a cloud that `grow-cloud` saved, without growing it again",
-                    fn=view_cloud.view_cloud,
-                    args=[
-                        cmd_args.NamedArgument(
-                            long_arg_name="file-path",
-                            description="the saved cloud to look at",
-                            input_value_type=InputValueTypes.CLOUD_PATH,
-                            is_required=True,
-                        ),
-                    ],
-                ),
-            ],
-        ),
+        _CLOUDS_THAT_KEEP_FORMING_GROUP,
+        _A_SINGLE_CLOUD_GROUP,
     ],
 )
 
