@@ -90,7 +90,11 @@ Three options change how much work there is:
 
 The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
 
-Larger cells or a smaller region help whichever part holds the clouds back, because both take longer with more cells. If it is drawing, a smaller window also helps a little, set by `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script. With the default cells on 4 cores, a quarter of the pixels made drawing about a sixth quicker.
+The clouds and the pictures do not wait for each other. When drawing is slow, pictures skip ahead and come less often, but the clouds keep their pace. When growing is slow, the clouds fall behind the pace that was asked for.
+
+Larger cells or a smaller region make both quicker. Fewer pixels make only drawing quicker; `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script set how many there are. In `view-rolling-scene` with cells of 200 m on 4 cores, a quarter of the pixels took 67 ms per picture instead of 177 ms.
+
+There are never more pictures per second than `SIMULATION_SETTINGS` asks for, which is `real_time_multiple` divided by `frame_time_s`: 10 in `view-rolling-scene`, and 6 in `view-scene`. A lower `frame_time_s` asks for more.
 
 To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `ROLLING_DOMAIN` and `SIMULATION_SETTINGS` in `commands/view_rolling_scene.py`.
 
