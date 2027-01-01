@@ -2,22 +2,22 @@
 
 Clouds form where warm, moist air rises and cools until its water condenses, and they look white because light scatters many times between their droplets. This project simulates both, so that the kind of cloud follows from the physical conditions it grows in. It is made for learning about cloud dynamics and ray tracing, and is not a weather forecast.
 
-Clouds are white because light scatters many times in them. Path tracing follows that light, and summed octaves approximate it in far less time (rendered on 4 cores, with 64 paths per pixel):
+The same cloud, path traced with more and more scatterings (top), and approximated in far less time with summed octaves (bottom):
 
 <p align="center">
   <img src="./gallery/rendered_noise.png" width="100%" alt="One cloud, path traced with up to 1, 10, and 100 scatterings, and rendered with 1, 4, and 16 summed octaves">
 </p>
 
-Clouds grow because condensing water warms the air, which makes it rise. This is a slice through a tower after 9 minutes, with its edge in black:
+A slice through a tower, where condensing water warms the air and makes it rise:
 
 <p align="center">
   <img src="./gallery/cloud_physics.png" width="80%" alt="The relative temperature, cloud water, and upward velocity inside a tower of cloud">
 </p>
 
-A landscape and its clouds, scrolling past:
+A landscape and its clouds, rolling past:
 
 <p align="center">
-  <img src="./gallery/rolling_scene.gif" width="80%" alt="Clouds forming and vanishing above a landscape that scrolls past">
+  <img src="./gallery/rolling_scene.gif" width="80%" alt="Clouds forming and vanishing above a landscape that rolls past">
 </p>
 
 ---
@@ -32,31 +32,11 @@ cd CloudRenderer
 uv sync
 ```
 
-### Clearing the numba cache
-
-If a run stops with `ModuleNotFoundError: No module named 'cloud_renderer.<module>'` after a `git pull`, clear the functions that numba compiled for the older version:
-
-```bash
-./clear_numba_cache.sh
-```
-
-The next run takes a little longer, because it compiles them again.
+> **Note:** if a run stops with `ModuleNotFoundError: No module named 'cloud_renderer.<module>'` after a `git pull`, run `./clear_numba_cache.sh`, which clears the functions that were compiled for the older version.
 
 ---
 
 ## Quick start
-
-### Running the demos
-
-| Demo | What it shows | Time |
-|---|---|---|
-| `uv run demos/demo_rendered_noise.py` | why clouds are white, in a cloud shaped from noise: path tracing, and the much quicker summed octaves that approximate it | half a minute |
-| `uv run demos/demo_cloud_physics.py` | why clouds grow: relative temperature, cloud water, and upward velocity inside a tower | half a minute |
-| `uv run demos/demo_rolling_scene.py` | both at work: a landscape and its clouds scrolling past | several minutes |
-
-Each saves its figure in `demos/`.
-
-Summed octaves are not path tracings with different numbers of scatterings. Every octave is the same calculation of a single scattering, but for each next one the cloud lets more of the light in, the droplets spread it more evenly, and it counts for less (Wrenninge, Kulla & Lundqvist 2013).
 
 ### Watching clouds form
 
@@ -64,61 +44,28 @@ Summed octaves are not path tracings with different numbers of scatterings. Ever
 uv run cloud_renderer view-scene --cloud-type cumulus_humilis
 ```
 
-The ground keeps warming and moistening the air, so clouds form and vanish for as long as the window is open. The sky starts out clear, and the first low clouds form after 6 to 8 minutes of simulation time. Drag to rotate, drag with the right button or use the arrow keys to pan, scroll to zoom, press R to go back to the first view, and press escape to stop. The window can be resized; a larger one is as quick to draw, because the number of pixels that are drawn stays the same. The cloud types have their scientific names:
+Clouds form and vanish for as long as the window is open, and the terminal lists what the mouse and keys do. The cloud types are `cumulus_humilis` (small, low puffs), `cumulus_mediocris` (medium puffs), and `cumulus_congestus` (towers, the default).
 
-| Cloud type | What it looks like |
-|---|---|
-| `cumulus_humilis` | small, low puffs |
-| `cumulus_mediocris` | medium puffs |
-| `cumulus_congestus` (the default) | towers |
-
-### Finding what your computer can keep up with
-
-```bash
-uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --region-width-m 3200 --cell-width-m 50 --show-performance
-```
-
-`--show-performance` writes in the top right corner how fast the clouds change, how long the computer takes to draw a picture and to simulate the air for it, and which of the two holds the clouds back. The numbers are averages over the last 20 pictures. They are written in the terminal once more when you close the window, so you can compare runs.
-
-Three options change how much work there is:
-
-| Option | What it sets | Default in `view-scene` | Default in `view-rolling-scene` |
-|---|---|---|---|
-| `--region-width-m` | how far the region reaches | 6400 | 9600, along the direction of travel |
-| `--cell-width-m` | how fine the detail is | 100 | 100 |
-| `--playback-multiple` | how fast time passes | 1 | 1 |
-
-The region must be a whole number of cells wide. To find your best settings, make the cells smaller until the clouds no longer change as fast as you like. Let each run go on for a few minutes, because it slows down as the sky fills with clouds.
-
-The clouds and the pictures do not wait for each other. When drawing is slow, pictures skip ahead and come less often, but the clouds keep their pace. When the simulation is slow, the clouds fall behind the pace that was asked for.
-
-Larger cells or a smaller region make both quicker. Fewer pixels make only drawing quicker; `NUM_PIXELS_X` and `NUM_PIXELS_Z` at the top of either script set how many there are. In `view-rolling-scene` with cells of 200 m on 4 cores, a quarter of the pixels took 67 ms per picture instead of 177 ms.
-
-There are never more pictures per second than `SIMULATION_SETTINGS` asks for, which is `real_time_multiple` divided by `frame_time_s`: 10 in `view-rolling-scene`, and 6 in `view-scene`. A lower `frame_time_s` asks for more.
-
-To keep the settings, put them in `SIMULATION_SETTINGS` in `commands/view_scene.py`, or in `ROLLING_DOMAIN` and `SIMULATION_SETTINGS` in `commands/view_rolling_scene.py`.
-
-### Fast forwarding
-
-`--playback-multiple` sets how fast time passes: 1 is the pace we recommend, 4 is four times as fast, and 0.5 is slow motion. It must be above 0, because the air cannot run backwards.
-
-Each picture skips further ahead, while the simulation still takes the same small steps, so fast forwarding costs no accuracy. It does make the motion less smooth. A computer that cannot simulate that quickly falls short of the multiple, and shows fewer pictures per second.
+To watch them roll past above a landscape that never repeats, use `view-rolling-scene`, which takes the same options.
 
 ### Changing the weather
 
 ```bash
-uv run cloud_renderer view-scene --cloud-type cumulus_mediocris --changing-weather
+uv run cloud_renderer view-scene --changing-weather
 ```
 
-This starts with cumulus mediocris, and keeps changing to another type of cloud at random. Without `--changing-weather`, the weather stays as it is until you press a key: 1, 2, or 3 changes to cumulus humilis, cumulus mediocris, or cumulus congestus and stays there, and 0 changes at random from then on. The title of the window says which type it is. `view-rolling-scene` works the same way.
+This keeps changing to another type of cloud at random. You can also press a number key at any time: 1, 2, and 3 change to the cloud types in the order above and stay there, and 0 changes at random from then on.
 
-`WeatherPattern` in `src/cloud_renderer/change_weather.py` sets how long a change takes (1 hour of simulation time), how long the weather stays steady in between (2 hours), which types to choose from, and the seed. To change these, give your own to `SIMULATION_SETTINGS`:
+### Matching the detail to your computer
 
-```python
-SimulationSettings(
-    weather_pattern=WeatherPattern(change_time_s=3600.0, steady_time_s=1800.0, seed=1),
-)
+```bash
+uv run cloud_renderer view-scene \
+    --region-width-m 3200 \
+    --cell-width-m 50 \
+    --show-performance
 ```
+
+Smaller cells show more detail, and a wider region shows more clouds, but both take longer to simulate. `--show-performance` shows whether your computer keeps up, and `--playback-multiple` fast forwards. The region must be a whole number of cells wide.
 
 ### Simulating a single cloud
 
@@ -126,15 +73,15 @@ SimulationSettings(
 uv run cloud_renderer simulate-cloud --cloud-type cumulus_congestus
 ```
 
-This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To open a saved cloud without simulating it again, use:
+This takes a few minutes, and saves the cloud once per simulated minute in a folder inside the current one. To look at a saved cloud:
 
 ```bash
 uv run cloud_renderer view-cloud --file-path <path/to/cloud>.npz
 ```
 
-### Changing the conditions
+### Making your own cloud type
 
-Each cloud type is a `CloudConditions` in `src/cloud_renderer/condition_types.py`, which sets properties such as the humidity, stability and wind shear of the air. Copy a type to change it, and add the copy to `CLOUD_TYPES`, so that every command accepts it, and the window gives it the next number key:
+A cloud type sets the physical conditions of the air, such as its humidity, stability, and wind shear. Start from an existing one in `src/cloud_renderer/condition_types.py`, and add yours to `CLOUD_TYPES` there; every command will then accept its name:
 
 ```python
 import dataclasses
@@ -142,46 +89,17 @@ import dataclasses
 LEANING_CUMULUS_CONGESTUS: CloudConditions = dataclasses.replace(CUMULUS_CONGESTUS, wind_shear_per_s=0.004)
 ```
 
-### Units
+The other settings, such as the size of the region and the look of the clouds, are at the top of the commands in `src/cloud_renderer/commands/`.
 
-Lengths are in metres, and everything else is in SI units too, with angles in radians. A name ends with its unit: `ghost_length_m`, `speed_m_per_s`, `wind_shear_per_s`, `ground_heating_w_per_m2`. Water is in kg per kg of air, as in `surface_water_kg_per_kg`. Names without a unit are ratios, counts, or colours.
+### Running the demos
 
-### Changing the region
+Each demo makes one of the figures above, and saves it in `demos/`:
 
-A `Domain` sets how far the simulated region reaches, in metres, and how many cells it is divided into, separately along x, y and z. The live scene takes it from `SIMULATION_SETTINGS` in `commands/view_scene.py`, unless `--region-width-m` or `--cell-width-m` says otherwise, and `simulate-cloud` from `DOMAIN` in `commands/simulate_cloud.py`. This one puts more detail into a smaller region, and runs about three times slower than the default:
-
-```python
-Domain(
-    extents_m=(3200.0, 3200.0, 9600.0),
-    num_cells=(64, 64, 192),
-)
-```
-
-Both commands warn about a region that may distort the clouds, such as a very narrow one, or one that is shorter than its clouds can grow. Nothing but the weather stops a cloud from rising, so cumulus humilis can do with 3 km, while cumulus congestus needs about 11 km.
-
-### Clouds of ice
-
-About 10 km up, every type of cloud has a layer of moist air where thin, wispy clouds of ice form. Their crystals fall slowly, and the wind pulls them into streaks. `CirrusLayer` in `src/cloud_renderer/condition_types.py` sets how high, how moist, and how windy it is, and `cirrus_layer=None` leaves it out, which also runs faster.
-
-### Rain
-
-Where a cloud holds more than 1 g of water per kg of air, it starts to rain. The drops sweep up more cloud on their way down, and partly evaporate below it. Without rain, the water that cumulus congestus carries up stays there as ice, and covers most of the sky after about 2 hours. The rain is not drawn. Its rates are at the top of `src/cloud_renderer/drop_rain.py`.
-
-### Watching clouds pass by
-
-```bash
-uv run cloud_renderer view-rolling-scene --cloud-type cumulus_mediocris
-```
-
-Here the landscape and the clouds roll past together, and the landscape never repeats. The air is a closed ring that is longer than the view. The part out of sight is the ghost zone, where the clouds that left change before they come back in at the other end. Clouds need about half an hour to follow a change in the landscape, so they fit it better near the end where they leave.
-
-About 10 minutes out of sight is enough, and the command warns when it is less. `ROLLING_DOMAIN` in `commands/view_rolling_scene.py` sets the region in view, the length of the ghost zone and the speed.
-
-Water, grass, forests, and bare rock each warm and moisten the air at their own rate, and slopes that face the light warm it more, so clouds form more often over some places than over others. The hills do not block the wind. A `Landscape` in `ROLLING_SCENE_APPEARANCE`, in the same file, sets the hills and forests, and `contrast` in `LandscapeHeating` how strongly the air feels the differences. The rates of the ground are in `GROUND_TYPES` in `src/cloud_renderer/heat_ground.py`.
-
-### Changing the picture
-
-Properties that only affect the picture, such as the droplet radius, are in `CloudAppearance`, and changing those needs no new simulation.
+| Demo | What it shows | Time |
+|---|---|---|
+| `uv run demos/demo_rendered_noise.py` | why clouds are white | half a minute |
+| `uv run demos/demo_cloud_physics.py` | why clouds grow | half a minute |
+| `uv run demos/demo_rolling_scene.py` | clouds and a landscape rolling past | several minutes |
 
 ---
 
