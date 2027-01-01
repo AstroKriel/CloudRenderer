@@ -106,17 +106,19 @@ def draw_frame(
     *,
     panel: manage_figure.Panel,
     label: str,
+    method: str,
     scene: Scene,
     orbital_camera: OrbitalCamera,
     num_passes: int,
 ) -> None:
-    """Render a frame and draw it on a panel, with its label at the top and its render time at the bottom."""
-    manage_log.log_task(f"rendering the cloud: {label}")
+    """Render a frame and draw it on a panel, with its label at the top and its render time at the bottom; the terminal names the `method`."""
+    manage_log.log_task(f"rendering cloud ({method})")
     colors, render_time_s = render_frame(
         scene=scene,
         orbital_camera=orbital_camera,
         num_passes=num_passes,
     )
+    manage_log.log_outcome(f"rendered cloud ({method})", status=manage_log.OutcomeStatus.SUCCESS)
     if render_time_s >= 10.0:
         render_time_text = f"{render_time_s:.0f}"
     else:
@@ -146,12 +148,13 @@ def draw_frame(
 
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
-    manage_log.log_task("shaping a cloud from noise")
+    manage_log.log_task("generating cloud from noise")
     cloud = generate_noise_clouds.generate_cumulus(
         cumulus_shape=generate_noise_clouds.CumulusShape(),
         cell_width_m=15.0,
         seed=3,
     )
+    manage_log.log_outcome("generated cloud from noise", status=manage_log.OutcomeStatus.SUCCESS)
     orbital_camera = OrbitalCamera(
         target=(0.0, 0.0, 1200.0),  # above the middle of the cloud, to leave room for the labels
         distance=4200.0,
@@ -176,12 +179,13 @@ def main() -> None:
             panel.axis("off")
     for panel, max_scatterings in zip(panel_grid[0], SCATTERING_COUNTS, strict=False):
         if max_scatterings == 1:
-            label = "path traced: 1 scattering"
+            scatterings_text = "1 scattering"
         else:
-            label = f"path traced: up to {max_scatterings} scatterings"
+            scatterings_text = f"up to {max_scatterings} scatterings"
         draw_frame(
             panel=panel,
-            label=label,
+            label=f"path traced: {scatterings_text}",
+            method=f"path traced, {scatterings_text}",
             scene=traced_cloud.TracedCloudScene(cloud, max_scatterings=max_scatterings),
             orbital_camera=orbital_camera,
             num_passes=NUM_PATHS,
@@ -190,6 +194,7 @@ def main() -> None:
         draw_frame(
             panel=panel,
             label=f"summed octaves: {num_octaves}",
+            method=f"summed octaves, {num_octaves}",
             scene=marched_cloud.MarchedCloudScene(
                 cloud,
                 num_octaves=num_octaves,

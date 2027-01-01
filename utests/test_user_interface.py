@@ -116,7 +116,7 @@ class TestUserInterface(unittest.TestCase):
             run_tool("--dry-run", "grow-cloud", "--cloud-type", "cumulus_mediocris")
             self.assertEqual(list(Path(temporary_dir).iterdir()), [])
             output = run_tool("grow-cloud", "--cloud-type", "cumulus_mediocris")
-            self.assertIn("only 1600 m wide", output)
+            self.assertIn("domain too narrow: 1600 m", output)
             output_dir = Path(temporary_dir) / "grown_cloud-cloud_type=cumulus_mediocris"
             file_paths = sorted(output_dir.iterdir())
             self.assertEqual(

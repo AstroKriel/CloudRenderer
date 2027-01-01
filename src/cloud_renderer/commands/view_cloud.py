@@ -22,6 +22,7 @@ from cloud_renderer import (
     shine_light,
     show_grown_clouds,
 )
+from cloud_renderer.commands import log_messages
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.traced_cloud import TracedCloudScene
 
@@ -66,7 +67,8 @@ def view_cloud(
     file_path: Path,
 ) -> None:
     """Open a window on a cloud that `grow-cloud` saved, and wait until it is closed."""
-    manage_log.log_task(f"opening {file_path}; press escape to stop")
+    manage_log.log_task(f"opening {file_path}")
+    log_messages.log_controls()
     scene = load_scene(file_path)
     choose_view.show_scene(
         scene,
@@ -86,7 +88,7 @@ def view_cloud(
         display_fn=shine_light.convert_to_colors,
         show_camera_info=SHOW_CAMERA_INFO,
     )
-    manage_log.log_outcome("closed the window", status=manage_log.OutcomeStatus.SUCCESS)
+    manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ## } MODULE

@@ -19,6 +19,15 @@ from hlidskjalf.vector_operators import Vector
 
 
 @dataclass(frozen=True)
+class Distortion:
+    """One way in which a domain distorts the clouds: what is wrong with it, what that does to them, and how the user fixes it."""
+
+    problem: str
+    effect: str
+    fix: str
+
+
+@dataclass(frozen=True)
 class Domain:
     """
     The region that the air is simulated in: how far it reaches, and how finely it is divided, along x, y, and z.

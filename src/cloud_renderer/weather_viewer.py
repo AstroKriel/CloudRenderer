@@ -52,13 +52,13 @@ CONDITIONS_BY_KEY: dict[int, CloudConditions] = dict(
 ##
 
 
-def describe_keys() -> str:
-    """Say which key asks for which weather."""
-    key_texts = [
-        f"{_key_index} for {_cloud_type.replace('_', ' ')}"
+def describe_keys() -> dict[str, str]:
+    """Say which weather each key asks for, by key."""
+    weather_by_key = {
+        str(_key_index): _cloud_type.replace("_", " ")
         for _key_index, _cloud_type in zip(range(1, 10), condition_types.CLOUD_TYPES, strict=False)
-    ]
-    return f"press {', '.join(key_texts)}, or 0 for weather that keeps changing at random"
+    }
+    return {**weather_by_key, "0": "random cloud types"}
 
 
 def describe_weather(

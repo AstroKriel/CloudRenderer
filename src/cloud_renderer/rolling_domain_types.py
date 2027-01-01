@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from heimdall import validate_types
 
 ## local
-from cloud_renderer.domain_types import Domain
+from cloud_renderer.domain_types import Distortion, Domain
 
 ##
 ## === GLOBAL PARAMS
@@ -111,15 +111,20 @@ class RollingDomain:
 
 def describe_repetition(
     rolling_domain: RollingDomain,
-) -> list[str]:
-    """Say so if clouds come back into view before they have changed much, in one sentence; empty if they do not."""
+) -> list[Distortion]:
+    """Say so if clouds come back into view before they have changed much; empty if they do not."""
     if rolling_domain.ghost_time_s >= MIN_GHOST_TIME_S:
         return []
     else:
         return [
-            f"clouds are only out of sight for {rolling_domain.ghost_time_s / 60.0:.1f} minutes (simulation time),"
-            f" so the same ones may come back; use"
-            f" a ghost zone of at least {rolling_domain.speed_m_per_s * MIN_GHOST_TIME_S:.0f} m at this speed, or a lower speed.",
+            Distortion(
+                problem=f"ghost zone too short: {rolling_domain.ghost_length_m:.0f} m",
+                effect="same clouds come back into view before they have changed much",
+                fix=(
+                    f"set `ghost_length_m` to at least {rolling_domain.speed_m_per_s * MIN_GHOST_TIME_S:.0f},"
+                    " in view_rolling_scene.py"
+                ),
+            ),
         ]
 
 

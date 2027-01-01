@@ -129,12 +129,12 @@ class TestWeatherViewer(unittest.TestCase):
             start_seconds=0.0,
             stop_seconds=0.2,
         )
-        self.assertEqual(viewer.describe_performance()["growing time"], "100 ms per picture")
+        self.assertEqual(viewer.describe_performance()["simulation cost"], "100 ms per frame")
 
     def test_keys_are_described(
         self,
     ) -> None:
-        self.assertIn("2 for cumulus mediocris", weather_viewer.describe_keys())
+        self.assertEqual(weather_viewer.describe_keys()["2"], "cumulus mediocris")
 
 
 ##
