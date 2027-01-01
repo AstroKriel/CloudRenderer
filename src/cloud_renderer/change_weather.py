@@ -253,7 +253,7 @@ class ChangingWeather:
     """
     Weather that changes when asked to, or at random; it starts out steady.
 
-    Before each stretch of time, call `advance`, and grow the air with the `atmosphere` and the `forcing` of `weather`.
+    Before each stretch of time, call `advance`, and simulate the air with the `atmosphere` and the `forcing` of `weather`.
     """
 
     def __init__(

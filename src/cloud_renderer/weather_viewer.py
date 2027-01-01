@@ -20,11 +20,11 @@ from hlidskjalf.views import view_scenes
 ## local
 from cloud_renderer import (
     condition_types,
-    measure_growth,
+    measure_cloud_frames,
     shine_light,
 )
 from cloud_renderer.condition_types import CloudConditions
-from cloud_renderer.measure_growth import GrowthTimes
+from cloud_renderer.measure_cloud_frames import CloudFrameTimes
 from cloud_renderer.simulate_clouds import (
     CloudFrame,
     CloudSimulation,
@@ -82,9 +82,9 @@ def describe_weather(
 
 class WeatherViewer(view_scenes.SceneViewer):
     """
-    A window on clouds that keep growing, where the number keys ask for other weather; the title says which weather it is.
+    A window on a simulation that keeps going, where the number keys ask for other weather; the title says which weather it is.
 
-    `create_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds grow by, which `show_performance` compares their speed with.
+    `create_scene_fn` turns each frame of the clouds into what is drawn. `simulation_settings` are the ones that the clouds are simulated with, which `show_performance` compares their speed with.
     """
 
     def __init__(
@@ -110,7 +110,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         )
         self._cloud_simulation: CloudSimulation = cloud_simulation
         self._create_scene_fn: CreateSceneFn = create_scene_fn
-        self._growth_times: GrowthTimes = GrowthTimes(simulation_settings)
+        self._cloud_frame_times: CloudFrameTimes = CloudFrameTimes(simulation_settings)
 
     def _take_scene(
         self,
@@ -118,7 +118,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         cloud_frame = self._cloud_simulation.take_frame()
         if cloud_frame is None:
             return None
-        self._growth_times.add_frame(cloud_frame, arrival_s=time.perf_counter())
+        self._cloud_frame_times.add_frame(cloud_frame, arrival_s=time.perf_counter())
         title = describe_weather(cloud_frame)
         if title != self.title:
             self.title: str = title
@@ -128,11 +128,11 @@ class WeatherViewer(view_scenes.SceneViewer):
     def describe_performance(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12
         self,
     ) -> dict[str, str]:
-        """Write the size of the region, then how quickly its clouds are drawn and grow."""
+        """Write the size of the region, then how quickly its clouds are drawn and simulated."""
         return {
-            **measure_growth.describe_size(self._growth_times.simulation_settings),
+            **measure_cloud_frames.describe_size(self._cloud_frame_times.simulation_settings),
             **super().describe_performance(),
-            **self._growth_times.describe(drawing_time_s=self.picture_times.drawing_seconds),
+            **self._cloud_frame_times.describe(drawing_time_s=self.picture_times.drawing_seconds),
         }
 
     def handle_event(  # pyright: ignore[reportImplicitOverride]  # `typing.override` needs Python 3.12

@@ -22,7 +22,7 @@ from cloud_renderer.generate_bubbles import Bubble
 from cloud_renderer.generate_landscapes import Landscape
 from cloud_renderer.generate_noise_clouds import CumulusShape
 from cloud_renderer.heat_ground import GroundType, LandscapeHeating
-from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_clouds import CloudAppearance
 from cloud_renderer.show_rolling_scenes import RollingSceneAppearance
 
 ##

@@ -11,7 +11,7 @@ import unittest
 import numpy
 
 ## local
-from cloud_renderer import show_grown_clouds
+from cloud_renderer import show_clouds
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -30,7 +30,7 @@ class TestRoundOffSides(unittest.TestCase):
             num_cells=(20, 16, 4),
         )
         cloud_water_kg_per_kg = numpy.full(domain.num_cells, 1e-3)
-        rounded_water = show_grown_clouds.round_off_sides(
+        rounded_water = show_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=domain,
             edge_width_m=400.0,
@@ -46,7 +46,7 @@ class TestRoundOffSides(unittest.TestCase):
         self.assertTrue(bool(numpy.all(rounded_water[3] < 1e-3)))
         self.assertTrue(bool(numpy.all(rounded_water[:, 1] < 1e-3)))
         with self.assertRaisesRegex(ValueError, "edge_width_m"):
-            show_grown_clouds.round_off_sides(
+            show_clouds.round_off_sides(
                 cloud_water_kg_per_kg,
                 domain=domain,
                 edge_width_m=1100.0,

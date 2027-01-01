@@ -20,13 +20,13 @@ from cloud_renderer import (
     condition_types,
     domain_types,
     prepare_air,
-    show_grown_clouds,
+    show_clouds,
     weather_viewer,
 )
 from cloud_renderer.commands import log_messages
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
-from cloud_renderer.show_grown_clouds import CloudAppearance
+from cloud_renderer.show_clouds import CloudAppearance
 from cloud_renderer.simulate_clouds import CloudSimulation, SimulationSettings
 from cloud_renderer.weather_viewer import WeatherViewer
 
@@ -79,8 +79,8 @@ def create_scene(
     *,
     atmosphere: Atmosphere,
 ) -> MarchedCloudScene:
-    return show_grown_clouds.create_marched_scene(
-        show_grown_clouds.round_off_sides(
+    return show_clouds.create_marched_scene(
+        show_clouds.round_off_sides(
             cloud_water_kg_per_kg,
             domain=atmosphere.domain,
             edge_width_m=min(EDGE_WIDTH_M, MAX_EDGE_FRACTION * min(atmosphere.domain.extents_m[:2])),

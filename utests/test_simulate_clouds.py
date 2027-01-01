@@ -17,7 +17,7 @@ import numpy
 from cloud_renderer import (
     condition_types,
     prepare_air,
-    show_grown_clouds,
+    show_clouds,
     simulate_clouds,
 )
 from cloud_renderer.change_weather import WeatherPattern
@@ -85,7 +85,7 @@ class TestCloudSimulation(unittest.TestCase):
         self.assertEqual(cloud_frames[0].sim_time_s, 120.0)
         self.assertLess(
             float(numpy.max(cloud_frames[0].cloud_water_kg_per_kg)),
-            show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
+            show_clouds.MIN_CLOUD_WATER_KG_PER_KG,
         )
 
     def test_weather_changes_when_asked_to(
@@ -136,14 +136,14 @@ class TestCloudSimulation(unittest.TestCase):
         self.assertEqual(simulation_settings.played_frame_time_s, 4.0 * simulation_settings.frame_time_s)
         self.assertEqual(simulation_settings.frame_duration_s, SimulationSettings().frame_duration_s)
 
-    def test_late_frames_are_grown_together(
+    def test_late_frames_are_simulated_together(
         self,
     ) -> None:
         simulation_settings = SimulationSettings(
             frame_time_s=3.0,
             real_time_multiple=30.0,
         )
-        for growing_time_s, num_frames in (
+        for simulation_cost_s, num_frames in (
             (0.0, 1),
             (0.09, 1),
             (0.15, 2),
@@ -152,14 +152,14 @@ class TestCloudSimulation(unittest.TestCase):
             self.assertEqual(
                 simulate_clouds.compute_num_frames_together(
                     simulation_settings,
-                    growing_time_s=growing_time_s,
+                    simulation_cost_s=simulation_cost_s,
                 ),
                 num_frames,
             )
         self.assertEqual(
             simulate_clouds.compute_num_frames_together(
                 SimulationSettings(frame_time_s=60.0),
-                growing_time_s=10.0,
+                simulation_cost_s=10.0,
             ),
             1,
         )
@@ -170,7 +170,7 @@ class TestCloudSimulation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "`playback_multiple`"):
             SimulationSettings(playback_multiple=0.0)
 
-    def test_failed_growth_is_reported(
+    def test_failed_simulation_is_reported(
         self,
     ) -> None:
         cloud_conditions = dataclasses.replace(
@@ -180,11 +180,11 @@ class TestCloudSimulation(unittest.TestCase):
         with CloudSimulation(cloud_conditions, simulation_settings=SimulationSettings()) as cloud_simulation:
             with self.assertRaisesRegex(
                 RuntimeError,
-                r"^the clouds stopped growing\.\ncaused by: the mixed layer is already cloudy at the top;",
+                r"^the simulation stopped\.\ncaused by: the mixed layer is already cloudy at the top;",
             ):
                 wait_for_frame(cloud_simulation)
 
-    def test_killed_growth_is_reported(
+    def test_killed_simulation_is_reported(
         self,
     ) -> None:
         with CloudSimulation(
@@ -193,7 +193,10 @@ class TestCloudSimulation(unittest.TestCase):
         ) as cloud_simulation:
             for process in multiprocessing.active_children():
                 process.kill()
-            with self.assertRaisesRegex(RuntimeError, "stopped growing without an error; the exit code is"):
+            with self.assertRaisesRegex(
+                RuntimeError,
+                "simulation stopped without an error; the exit code is",
+            ):
                 wait_for_frame(cloud_simulation)
 
 

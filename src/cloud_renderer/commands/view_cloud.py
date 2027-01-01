@@ -20,7 +20,7 @@ from huginn import manage_log
 from cloud_renderer import (
     generate_atmospheres,
     shine_light,
-    show_grown_clouds,
+    show_clouds,
 )
 from cloud_renderer.commands import log_messages
 from cloud_renderer.domain_types import Domain
@@ -55,10 +55,10 @@ def load_scene(
                 num_cells=(num_cells_x, num_cells_y, num_cells_z),
             ),
         )
-        return show_grown_clouds.create_traced_scene(
+        return show_clouds.create_traced_scene(
             dataset["cloud_water_kg_per_kg"],
             atmosphere=atmosphere,
-            cloud_appearance=show_grown_clouds.CloudAppearance(),
+            cloud_appearance=show_clouds.CloudAppearance(),
         )
 
 
@@ -66,7 +66,7 @@ def view_cloud(
     *,
     file_path: Path,
 ) -> None:
-    """Open a window on a cloud that `grow-cloud` saved, and wait until it is closed."""
+    """Open a window on a cloud that `simulate-cloud` saved, and wait until it is closed."""
     manage_log.log_task(f"opening {file_path}")
     log_messages.log_controls()
     scene = load_scene(file_path)

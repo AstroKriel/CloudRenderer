@@ -29,12 +29,12 @@ MIN_PACE_FRACTION: float = 0.95
 class _TimedFrame:
     arrival_s: float
     sim_time_s: float
-    growing_time_s: float
+    simulation_cost_s: float
 
 
 @dataclass(frozen=True)
-class GrowthTimes:
-    """How quickly the most recent frames of growing clouds arrived, next to what `simulation_settings` ask for."""
+class CloudFrameTimes:
+    """How quickly the most recent frames of the clouds arrived, next to what `simulation_settings` ask for."""
 
     simulation_settings: SimulationSettings
     _recent_frames: deque[_TimedFrame] = field(default_factory=lambda: deque(maxlen=MAX_RECENT_FRAMES))
@@ -50,19 +50,19 @@ class GrowthTimes:
             _TimedFrame(
                 arrival_s=arrival_s,
                 sim_time_s=cloud_frame.sim_time_s,
-                growing_time_s=cloud_frame.growing_time_s,
+                simulation_cost_s=cloud_frame.simulation_cost_s,
             ),
         )
 
     @property
-    def growing_time_s(
+    def simulation_cost_s(
         self,
     ) -> float | None:
-        """The average time to grow the air from one frame to the next; `None` before the first frame."""
+        """The average time to simulate the air from one frame to the next; `None` before the first frame."""
         num_recent_frames = len(self._recent_frames)
         if num_recent_frames == 0:
             return None
-        return sum(_timed_frame.growing_time_s for _timed_frame in self._recent_frames) / num_recent_frames
+        return sum(_timed_frame.simulation_cost_s for _timed_frame in self._recent_frames) / num_recent_frames
 
     @property
     def real_time_multiple(
@@ -83,17 +83,17 @@ class GrowthTimes:
         drawing_time_s: float | None,
     ) -> dict[str, str]:
         """Write the measurements as text, by name, and say what holds the clouds back; empty before the second frame."""
-        if self.real_time_multiple is None or self.growing_time_s is None or drawing_time_s is None:
+        if self.real_time_multiple is None or self.simulation_cost_s is None or drawing_time_s is None:
             return {}
         pace_is_kept = self.real_time_multiple >= MIN_PACE_FRACTION * self.simulation_settings.played_real_time_multiple
         if pace_is_kept:
             limit_text = "nothing (target speed reached)"
-        elif self.growing_time_s > drawing_time_s:
+        elif self.simulation_cost_s > drawing_time_s:
             limit_text = "simulation"
         else:
             limit_text = "rendering"
         return {
-            "simulation cost": f"{1000.0 * self.growing_time_s:.0f} ms per frame",
+            "simulation cost": f"{1000.0 * self.simulation_cost_s:.0f} ms per frame",
             "speed": f"{self.real_time_multiple:.0f}x real time",
             "target speed": f"{self.simulation_settings.played_real_time_multiple:.0f}x real time",
             "limited by": limit_text,

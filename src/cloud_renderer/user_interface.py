@@ -21,7 +21,7 @@ from huginn import (
 ## local
 from cloud_renderer import condition_types
 from cloud_renderer.commands import (
-    grow_cloud,
+    simulate_cloud,
     view_cloud,
     view_rolling_scene,
     view_scene,
@@ -69,7 +69,7 @@ def _convert_str_to_cloud_path(
     is_saved_cloud = file_path.suffix == ".npz" and file_path.is_file()
     if not is_saved_cloud:
         raise argparse.ArgumentTypeError(
-            f"file must be an existing `.npz` file, saved by `grow-cloud`; got `{text}`.",
+            f"file must be an existing `.npz` file, saved by `simulate-cloud`; got `{text}`.",
         )
     return file_path
 
@@ -108,7 +108,8 @@ class InputValueTypes(cmd_args.InputValueTypes):
 
 _CLOUD_TYPE_ARG = cmd_args.NamedArgument(
     long_arg_name="cloud-type",
-    description=f"which type of cloud to grow: {_describe_cloud_types()}; the default is {DEFAULT_CLOUD_TYPE}",
+    description=
+    f"which type of cloud to simulate: {_describe_cloud_types()}; the default is {DEFAULT_CLOUD_TYPE}",
     input_value_type=InputValueTypes.CLOUD_TYPE,
     default_value=DEFAULT_CLOUD_TYPE,
 )
@@ -203,19 +204,19 @@ _VIEW_ROLLING_SCENE_CMD = manage_cli.Command(
 
 ## --- A SINGLE CLOUD
 
-_GROW_CLOUD_CMD = manage_cli.Command(
-    name="grow-cloud",
+_SIMULATE_CLOUD_CMD = manage_cli.Command(
+    name="simulate-cloud",
     description=(
-        "grow one cloud, and save it every minute (simulation time)"
+        "simulate one cloud, and save it every minute (simulation time)"
         " in a folder inside the current one"
     ),
-    fn=grow_cloud.grow_cloud,
+    fn=simulate_cloud.simulate_cloud,
     args=[_CLOUD_TYPE_ARG],
 )
 
 _VIEW_CLOUD_CMD = manage_cli.Command(
     name="view-cloud",
-    description="open a window on a cloud that `grow-cloud` saved, without growing it again",
+    description="open a window on a cloud that `simulate-cloud` saved, without simulating it again",
     fn=view_cloud.view_cloud,
     args=[
         cmd_args.NamedArgument(
@@ -240,14 +241,14 @@ _CLOUDS_THAT_KEEP_FORMING_GROUP = manage_cli.CommandGroup(
 _A_SINGLE_CLOUD_GROUP = manage_cli.CommandGroup(
     title="A single cloud",
     cmds=[
-        _GROW_CLOUD_CMD,
+        _SIMULATE_CLOUD_CMD,
         _VIEW_CLOUD_CMD,
     ],
 )
 
 COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
     name="cloud_renderer",
-    description="grow clouds, and look at them",
+    description="simulate clouds, and look at them",
     cmd_groups=[
         _CLOUDS_THAT_KEEP_FORMING_GROUP,
         _A_SINGLE_CLOUD_GROUP,

@@ -18,7 +18,7 @@ from cloud_renderer import (
     condition_types,
     move_air,
     prepare_air,
-    show_grown_clouds,
+    show_clouds,
 )
 from cloud_renderer.condition_types import CloudConditions
 from cloud_renderer.domain_types import Domain
@@ -39,7 +39,7 @@ DOMAIN: Domain = Domain(
 def compute_cloud_top(
     cloud_conditions: CloudConditions,
 ) -> float:
-    """Grow a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
+    """Simulate a cloud on a coarse grid that is one cell deep, and return the greatest height that it reaches."""
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
     flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
     cloud_top = 0.0
@@ -54,10 +54,7 @@ def compute_cloud_top(
             total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
             atmosphere=atmosphere,
         )
-        is_cloudy = numpy.any(
-            cloud_water_kg_per_kg > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG,
-            axis=(0, 1),
-        )
+        is_cloudy = numpy.any(cloud_water_kg_per_kg > show_clouds.MIN_CLOUD_WATER_KG_PER_KG, axis=(0, 1))
         has_cloud = bool(numpy.any(is_cloudy))
         if has_cloud:
             cloud_top = max(cloud_top, float(numpy.max(atmosphere.heights_m[is_cloudy])))
@@ -115,7 +112,7 @@ class TestCloudConditions(unittest.TestCase):
                 liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
                 total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
                 atmosphere=atmosphere,
-            ) > show_grown_clouds.MIN_CLOUD_WATER_KG_PER_KG
+            ) > show_clouds.MIN_CLOUD_WATER_KG_PER_KG
             is_layer = (atmosphere.heights_m > cirrus_layer.bottom_height_m -
                         prepare_air.CIRRUS_EDGE_M) & (atmosphere.heights_m < cirrus_layer.top_height_m)
             self.assertFalse(bool(numpy.any(is_cloudy[:, :, ~is_layer])))
@@ -271,8 +268,8 @@ class TestCloudConditions(unittest.TestCase):
                 num_cells=(4, 4, 128),
             ),
         )
-        cloud_appearance = show_grown_clouds.CloudAppearance()
-        cloud = show_grown_clouds.generate_cloud(
+        cloud_appearance = show_clouds.CloudAppearance()
+        cloud = show_clouds.generate_cloud(
             numpy.full(atmosphere.domain.num_cells, 1e-4),
             atmosphere=atmosphere,
             cloud_appearance=cloud_appearance,
@@ -293,10 +290,10 @@ class TestCloudConditions(unittest.TestCase):
         )
         cloud_water_kg_per_kg = numpy.full(atmosphere.domain.num_cells, 1e-3)
         clouds = [
-            show_grown_clouds.generate_cloud(
+            show_clouds.generate_cloud(
                 cloud_water_kg_per_kg,
                 atmosphere=atmosphere,
-                cloud_appearance=show_grown_clouds.CloudAppearance(droplet_radius_m=_radius),
+                cloud_appearance=show_clouds.CloudAppearance(droplet_radius_m=_radius),
             ) for _radius in (5e-6, 10e-6)
         ]
         numpy.testing.assert_allclose(clouds[0].extinctions_per_m, 2.0 * clouds[1].extinctions_per_m)

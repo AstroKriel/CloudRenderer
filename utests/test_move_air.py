@@ -58,7 +58,7 @@ def generate_random_velocity(
     )
 
 
-def grow_small_bubble(
+def simulate_small_bubble(
     num_cells_y: int,
 ) -> tuple[Atmosphere, FlowFields, FlowFields]:
     """Let a bubble rise for five minutes; return the air before and after."""
@@ -202,7 +202,7 @@ class TestMoveAir(unittest.TestCase):
         self,
     ) -> None:
         for num_cells_y in [1, 20]:
-            atmosphere, initial_flow_fields, final_flow_fields = grow_small_bubble(num_cells_y)
+            atmosphere, initial_flow_fields, final_flow_fields = simulate_small_bubble(num_cells_y)
             densities_kg_per_m3 = atmosphere.densities_kg_per_m3
             self.assertEqual(final_flow_fields.sim_time_s, 300.0)
             self.assertGreater(float(numpy.max(final_flow_fields.velocity_m_per_s.z_faces)), 1.0)
@@ -220,7 +220,7 @@ class TestMoveAir(unittest.TestCase):
     def test_32_bit_numbers_stay_32_bit_and_give_the_same_air(
         self,
     ) -> None:
-        atmosphere, initial_flow_fields, precise_flow_fields = grow_small_bubble(20)
+        atmosphere, initial_flow_fields, precise_flow_fields = simulate_small_bubble(20)
         forcing = prepare_air.create_forcing(condition_types.CUMULUS_MEDIOCRIS, atmosphere=atmosphere)
         rounded_flow_fields = move_air.advance_until(
             initial_flow_fields.convert_to(numpy.float32),
@@ -275,7 +275,7 @@ class TestMoveAir(unittest.TestCase):
     def test_round_bubble_looks_the_same_from_both_sides(
         self,
     ) -> None:
-        _, _, final_flow_fields = grow_small_bubble(20)
+        _, _, final_flow_fields = simulate_small_bubble(20)
         numpy.testing.assert_allclose(
             final_flow_fields.total_water_kg_per_kg,
             final_flow_fields.total_water_kg_per_kg.swapaxes(0, 1),
