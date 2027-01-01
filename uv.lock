@@ -45,7 +45,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "heimdall", git = "https://github.com/AstroKriel/TypeValidator.git?rev=0529890c8a3e9e11bc2d26561adabb5c88d61e9d" },
-    { name = "hlidskjalf", extras = ["interactive"], git = "https://github.com/AstroKriel/SceneRenderer.git?rev=691cc7da625db9d31d3fbccd62f8d8442390d174" },
+    { name = "hlidskjalf", extras = ["interactive"], git = "https://github.com/AstroKriel/SceneRenderer.git?rev=84de69e679bd643384e79396a7bd6ba4bd5f2c98" },
     { name = "huginn", git = "https://github.com/AstroKriel/TerminalInterface.git?rev=4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "numba", specifier = ">=0.68.1" },
@@ -362,7 +362,7 @@ arrays = [
 [[package]]
 name = "hlidskjalf"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/SceneRenderer.git?rev=691cc7da625db9d31d3fbccd62f8d8442390d174#691cc7da625db9d31d3fbccd62f8d8442390d174" }
+source = { git = "https://github.com/AstroKriel/SceneRenderer.git?rev=84de69e679bd643384e79396a7bd6ba4bd5f2c98#84de69e679bd643384e79396a7bd6ba4bd5f2c98" }
 dependencies = [
     { name = "heimdall", extra = ["arrays"] },
     { name = "matplotlib" },
