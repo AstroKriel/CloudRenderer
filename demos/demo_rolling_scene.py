@@ -68,9 +68,6 @@ LANDSCAPE_HEATING: LandscapeHeating = LandscapeHeating(
 NUM_START_MINUTES: int = 90
 FRAME_TIME_S: float = 40.0
 NUM_FRAMES: int = 90
-## how often to say how far along it is
-NUM_MINUTES_PER_NOTE: int = 10
-NUM_FRAMES_PER_NOTE: int = 10
 PLAYBACK_FRAME_TIME_S: float = 0.1  # in the saved animation
 NUM_PIXELS_X: int = 640 if SAVE_TO_GALLERY else 480
 NUM_PASSES: int = 4 if SAVE_TO_GALLERY else 1
@@ -97,66 +94,73 @@ def advance_rolling_air(
     forcing: Forcing,
     end_time_s: float,
 ) -> FlowFields:
-    """Let the air roll along until `end_time_s`; the ground below it is updated every `FRAME_TIME_S`."""
-    while flow_fields.sim_time_s < end_time_s:
-        flow_fields = move_air.advance_until(
-            flow_fields,
-            atmosphere=atmosphere,
-            end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, end_time_s),
-            forcing=heat_ground.generate_heat_from_landscape(
-                forcing,
-                landscape_heating=LANDSCAPE_HEATING,
-                domain=ROLLING_DOMAIN.air_domain,
-                sim_time_s=flow_fields.sim_time_s,
-            ),
-        )
-    return flow_fields
+    """Let the air roll along until `end_time_s`, above the ground as it is now; keep each step to `FRAME_TIME_S`."""
+    return move_air.advance_until(
+        flow_fields,
+        atmosphere=atmosphere,
+        end_time_s=end_time_s,
+        forcing=heat_ground.generate_heat_from_landscape(
+            forcing,
+            landscape_heating=LANDSCAPE_HEATING,
+            domain=ROLLING_DOMAIN.air_domain,
+            sim_time_s=flow_fields.sim_time_s,
+        ),
+    )
 
 
 def render_pictures_over_time() -> list[FloatArray]:
+    start_time_s = 60.0 * NUM_START_MINUTES
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
     forcing = prepare_air.create_forcing(CLOUD_CONDITIONS, atmosphere=atmosphere)
     flow_fields = prepare_air.generate_perturbed_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
     manage_log.log_task(f"growing the first clouds for {NUM_START_MINUTES} minutes (simulation time)")
-    for minute in range(NUM_MINUTES_PER_NOTE, NUM_START_MINUTES + 1, NUM_MINUTES_PER_NOTE):
-        flow_fields = advance_rolling_air(
-            flow_fields,
-            atmosphere=atmosphere,
-            forcing=forcing,
-            end_time_s=60.0 * minute,
-        )
-        manage_log.log_note(f"grown for {minute} of {NUM_START_MINUTES} minutes (simulation time)")
+    with manage_log.show_progress(
+        "growing",
+        total=NUM_START_MINUTES,
+        unit="minutes (simulation time)",
+    ) as progress_bar:
+        while flow_fields.sim_time_s < start_time_s:
+            flow_fields = advance_rolling_air(
+                flow_fields,
+                atmosphere=atmosphere,
+                forcing=forcing,
+                end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, start_time_s),
+            )
+            progress_bar.update(flow_fields.sim_time_s / 60.0)
     manage_log.log_task(
         f"rendering {NUM_FRAMES} pictures, {FRAME_TIME_S:.0f} seconds (simulation time) apart",
     )
     pictures: list[FloatArray] = []
-    for frame_index in range(NUM_FRAMES):
-        flow_fields = advance_rolling_air(
-            flow_fields,
-            atmosphere=atmosphere,
-            forcing=forcing,
-            end_time_s=60.0 * NUM_START_MINUTES + FRAME_TIME_S * frame_index,
-        )
-        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
-            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
-            atmosphere=atmosphere,
-        )
-        light = render_pictures.render_picture(
-            show_rolling_scenes.create_rolling_scene(
-                cloud_water_kg_per_kg.astype(numpy.float64),
-                rolling_domain=ROLLING_DOMAIN,
-                sim_time_s=flow_fields.sim_time_s,
+    with manage_log.show_progress(
+        "rendering",
+        total=NUM_FRAMES,
+        unit="pictures",
+    ) as progress_bar:
+        for frame_index in range(NUM_FRAMES):
+            flow_fields = advance_rolling_air(
+                flow_fields,
                 atmosphere=atmosphere,
-                rolling_scene_appearance=ROLLING_SCENE_APPEARANCE,
-            ),
-            orbital_camera=ORBITAL_CAMERA,
-            num_passes=NUM_PASSES,
-        )
-        pictures.append(shine_light.convert_to_colors(light))
-        num_pictures = len(pictures)
-        if num_pictures % NUM_FRAMES_PER_NOTE == 0:
-            manage_log.log_note(f"rendered {num_pictures} of {NUM_FRAMES} pictures")
+                forcing=forcing,
+                end_time_s=start_time_s + FRAME_TIME_S * frame_index,
+            )
+            cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+                liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
+                total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
+                atmosphere=atmosphere,
+            )
+            light = render_pictures.render_picture(
+                show_rolling_scenes.create_rolling_scene(
+                    cloud_water_kg_per_kg.astype(numpy.float64),
+                    rolling_domain=ROLLING_DOMAIN,
+                    sim_time_s=flow_fields.sim_time_s,
+                    atmosphere=atmosphere,
+                    rolling_scene_appearance=ROLLING_SCENE_APPEARANCE,
+                ),
+                orbital_camera=ORBITAL_CAMERA,
+                num_passes=NUM_PASSES,
+            )
+            pictures.append(shine_light.convert_to_colors(light))
+            progress_bar.update(len(pictures))
     return pictures
 
 
