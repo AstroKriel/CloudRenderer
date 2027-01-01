@@ -73,13 +73,18 @@ def main() -> None:
     manage_log.log_task(f"growing a tower for {NUM_MINUTES} minutes (simulation time)")
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=DOMAIN)
     flow_fields = prepare_air.generate_bubble_in_wind(CLOUD_CONDITIONS, atmosphere=atmosphere)
-    for minute in range(1, NUM_MINUTES + 1):
-        flow_fields = move_air.advance_until(
-            flow_fields,
-            atmosphere=atmosphere,
-            end_time_s=60.0 * minute,
-        )
-        manage_log.log_note(f"grown for {minute} of {NUM_MINUTES} minutes (simulation time)")
+    with manage_log.show_progress(
+        "growing",
+        total=NUM_MINUTES,
+        unit="minutes (simulation time)",
+    ) as progress_bar:
+        for minute in range(1, NUM_MINUTES + 1):
+            flow_fields = move_air.advance_until(
+                flow_fields,
+                atmosphere=atmosphere,
+                end_time_s=60.0 * minute,
+            )
+            progress_bar.update(minute)
     cloud_water_kg_per_kg = condense_water.compute_cloud_water(
         liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
         total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
