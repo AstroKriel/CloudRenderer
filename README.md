@@ -32,6 +32,16 @@ cd CloudRenderer
 uv sync
 ```
 
+### Clearing the numba cache
+
+If a run stops with `ModuleNotFoundError: No module named 'cloud_renderer.<module>'` after a `git pull`, clear the functions that numba compiled for the older version:
+
+```bash
+./clear_numba_cache.sh
+```
+
+The next run takes a little longer, because it compiles them again.
+
 ---
 
 ## Quick start
