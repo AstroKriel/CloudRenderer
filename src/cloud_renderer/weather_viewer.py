@@ -17,6 +17,7 @@ import pygame
 ## personal
 from hlidskjalf.scene_types import OrbitalCamera, Scene
 from hlidskjalf.views import view_scenes
+from hlidskjalf.views.draw_text_boxes import DEFAULT_TEXT_BOX_STYLE, TextBoxStyle
 from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
 from hlidskjalf.views.save_performance import PerformanceValue
 
@@ -102,6 +103,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         show_camera_info: bool = False,
         show_performance: bool = False,
         performance_file_path: Path | None = None,
+        text_box_style: TextBoxStyle = DEFAULT_TEXT_BOX_STYLE,
         window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
     ) -> None:
         super().__init__(
@@ -112,6 +114,7 @@ class WeatherViewer(view_scenes.SceneViewer):
             show_camera_info=show_camera_info,
             show_performance=show_performance,
             performance_file_path=performance_file_path,
+            text_box_style=text_box_style,
             window_placement=window_placement,
             title=title,
         )

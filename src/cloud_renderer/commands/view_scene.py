@@ -12,6 +12,7 @@ import numpy
 
 ## personal
 from hlidskjalf.scene_types import FloatArray, OrbitalCamera
+from hlidskjalf.views.draw_text_boxes import Corners, TextBoxStyle
 from hlidskjalf.views.place_window import WindowPlacement
 from huginn import manage_log
 
@@ -47,8 +48,16 @@ MAX_EDGE_FRACTION: float = 0.25
 ## how many pixels are drawn, whatever the size of the window; fewer are quicker, though the light on the clouds takes as long as before
 NUM_PIXELS_X: int = 800
 NUM_PIXELS_Z: int = 600
-## write the view in the top left corner
+## write the view on the picture
 SHOW_CAMERA_INFO: bool = False
+## how the performance and the view are written; a text size of `None` follows the size of the window
+TEXT_BOX_STYLE: TextBoxStyle = TextBoxStyle(
+    corner=Corners.TopLeft,
+    text_size_px=None,
+    text_color="black",
+    box_color="white",
+    box_alpha=0.75,
+)
 ## how large the window is when it opens, and where, relative to the screen
 WINDOW_PLACEMENT: WindowPlacement = WindowPlacement(
     screen_fraction=0.5,
@@ -164,6 +173,7 @@ def view_scene(
                 num_pixels_z=NUM_PIXELS_Z,
             ),
             show_camera_info=SHOW_CAMERA_INFO,
+            text_box_style=TEXT_BOX_STYLE,
             window_placement=WINDOW_PLACEMENT,
             show_performance=show_performance,
             performance_file_path=performance_file_path,
