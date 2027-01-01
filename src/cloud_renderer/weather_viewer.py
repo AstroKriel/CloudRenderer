@@ -17,6 +17,7 @@ import pygame
 ## personal
 from hlidskjalf.scene_types import OrbitalCamera, Scene
 from hlidskjalf.views import view_scenes
+from hlidskjalf.views.place_window import DEFAULT_WINDOW_PLACEMENT, WindowPlacement
 from hlidskjalf.views.save_performance import PerformanceValue
 
 ## local
@@ -101,6 +102,7 @@ class WeatherViewer(view_scenes.SceneViewer):
         show_camera_info: bool = False,
         show_performance: bool = False,
         performance_file_path: Path | None = None,
+        window_placement: WindowPlacement = DEFAULT_WINDOW_PLACEMENT,
     ) -> None:
         super().__init__(
             scene,
@@ -110,6 +112,7 @@ class WeatherViewer(view_scenes.SceneViewer):
             show_camera_info=show_camera_info,
             show_performance=show_performance,
             performance_file_path=performance_file_path,
+            window_placement=window_placement,
             title=title,
         )
         self._cloud_simulation: CloudSimulation = cloud_simulation

@@ -13,6 +13,7 @@ import numpy
 
 ## personal
 from hlidskjalf.scene_types import OrbitalCamera
+from hlidskjalf.views.place_window import WindowPlacement
 from huginn import manage_log
 
 ## local
@@ -70,6 +71,11 @@ NUM_PIXELS_X: int = 560
 NUM_PIXELS_Z: int = 480
 ## write the view in the top left corner
 SHOW_CAMERA_INFO: bool = False
+## how large the window is when it opens, and where, relative to the screen
+WINDOW_PLACEMENT: WindowPlacement = WindowPlacement(
+    screen_fraction=0.5,
+    center=(0.5, 0.5),
+)
 
 ##
 ## === COMMAND
@@ -210,6 +216,7 @@ def view_rolling_scene(
             ),
             orbital_camera=create_orbital_camera(rolling_domain),
             show_camera_info=SHOW_CAMERA_INFO,
+            window_placement=WINDOW_PLACEMENT,
             show_performance=show_performance,
             performance_file_path=performance_file_path,
             title=f"{cloud_type.replace('_', ' ')} rolling past",
