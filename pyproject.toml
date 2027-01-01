@@ -21,7 +21,7 @@ cloud_renderer = "cloud_renderer.user_interface:main"
 
 [tool.uv.sources]
 heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "0529890c8a3e9e11bc2d26561adabb5c88d61e9d" }
-hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "d7aee55d6d6c7594b5219ed23efad250fade902a" }
+hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "3b3f4fd337c5c0f1d1f277b6bcf1f8f21a52a81c" }
 huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "9540073bf81ddb56727739f4d378fc94c4d7f7bd" }
 saga = { git = "https://github.com/AstroKriel/FigureManager.git", rev = "d6e8d1b1bf96012dbd2cccd4e3995586850ec5a8" }
 
