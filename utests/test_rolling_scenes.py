@@ -111,9 +111,9 @@ class TestRollingScene(unittest.TestCase):
             ),
             [],
         )
-        [sentence] = rolling_domain_types.describe_repetition(ROLLING_DOMAIN)
-        self.assertIn("only out of sight for 1.7 minutes (simulation time)", sentence)
-        self.assertIn("at least 3000 m", sentence)
+        [distortion] = rolling_domain_types.describe_repetition(ROLLING_DOMAIN)
+        self.assertEqual(distortion.problem, "ghost zone too short: 500 m")
+        self.assertIn("at least 3000", distortion.fix)
 
 
 class TestTakeView(unittest.TestCase):

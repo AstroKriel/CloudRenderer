@@ -23,6 +23,7 @@ from cloud_renderer import (
     show_grown_clouds,
     weather_viewer,
 )
+from cloud_renderer.commands import log_messages
 from cloud_renderer.generate_atmospheres import Atmosphere
 from cloud_renderer.marched_cloud import MarchedCloudScene
 from cloud_renderer.show_grown_clouds import CloudAppearance
@@ -104,18 +105,21 @@ def view_scene(
         cell_width_m=cell_width_m,
         playback_multiple=playback_multiple,
     )
-    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
-    manage_log.log_note(weather_viewer.describe_keys())
+    manage_log.log_task(f"simulating cloud system: {cloud_type.replace('_', ' ')}")
+    log_messages.log_controls(weather_viewer.describe_keys())
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
         expected_conditions = (cloud_conditions, *simulation_settings.weather_pattern.condition_options)
     else:
         expected_conditions = (cloud_conditions, )
-    for distortion in check_regions.describe_all_distortions(
-        expected_conditions,
-        domain=simulation_settings.domain,
-    ):
-        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
+    log_messages.log_distortions(
+        check_regions.describe_all_distortions(
+            expected_conditions,
+            domain=simulation_settings.domain,
+            width_fix=f"--region-width-m {check_regions.compute_min_region_width(simulation_settings.domain)}",
+            height_fix="raise the height in `SIMULATION_SETTINGS`, in view_scene.py",
+        ),
+    )
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
     ## step back for clouds that can grow tall
     cloud_tops_m = [
@@ -150,9 +154,8 @@ def view_scene(
         )
         viewer.run()
     if show_performance:
-        for name, value in viewer.describe_performance().items():
-            manage_log.log_note(f"{name}: {value}")
-    manage_log.log_outcome("closed the window", status=manage_log.OutcomeStatus.SUCCESS)
+        manage_log.log_note("performance", items=viewer.describe_performance())
+    manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ## } MODULE

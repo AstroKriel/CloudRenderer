@@ -87,16 +87,16 @@ class GrowthTimes:
             return {}
         pace_is_kept = self.real_time_multiple >= MIN_PACE_FRACTION * self.simulation_settings.played_real_time_multiple
         if pace_is_kept:
-            limit_text = "nothing, it keeps up"
+            limit_text = "nothing (target speed reached)"
         elif self.growing_time_s > drawing_time_s:
-            limit_text = "growing"
+            limit_text = "simulation"
         else:
-            limit_text = "drawing"
+            limit_text = "rendering"
         return {
-            "growing time": f"{1000.0 * self.growing_time_s:.0f} ms per picture",
-            "cloud speed": f"{self.real_time_multiple:.0f}x real time",
-            "asked for": f"{self.simulation_settings.played_real_time_multiple:.0f}x real time",
-            "held back by": limit_text,
+            "simulation cost": f"{1000.0 * self.growing_time_s:.0f} ms per frame",
+            "speed": f"{self.real_time_multiple:.0f}x real time",
+            "target speed": f"{self.simulation_settings.played_real_time_multiple:.0f}x real time",
+            "limited by": limit_text,
         }
 
 

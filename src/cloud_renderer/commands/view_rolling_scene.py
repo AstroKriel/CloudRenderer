@@ -26,6 +26,7 @@ from cloud_renderer import (
     weather_viewer,
 )
 from cloud_renderer.cloud_types import Lighting
+from cloud_renderer.commands import log_messages
 from cloud_renderer.domain_types import Domain
 from cloud_renderer.heat_ground import LandscapeHeating
 from cloud_renderer.rolling_domain_types import RollingDomain
@@ -162,8 +163,8 @@ def view_rolling_scene(
     )
     simulation_settings = create_simulation_settings(rolling_domain, playback_multiple=playback_multiple)
     rolling_scene_appearance = create_rolling_scene_appearance(rolling_domain)
-    manage_log.log_task(f"growing {cloud_type.replace('_', ' ')}; press escape to stop")
-    manage_log.log_note(weather_viewer.describe_keys())
+    manage_log.log_task(f"simulating cloud system: {cloud_type.replace('_', ' ')}")
+    log_messages.log_controls(weather_viewer.describe_keys())
     cloud_conditions = condition_types.CLOUD_TYPES[cloud_type]
     if changing_weather:
         expected_conditions = (cloud_conditions, *simulation_settings.weather_pattern.condition_options)
@@ -171,11 +172,15 @@ def view_rolling_scene(
         expected_conditions = (cloud_conditions, )
     ## the part in view may be narrower than the ring, but the air only feels the ring
     distortions = [
-        *check_regions.describe_all_distortions(expected_conditions, domain=simulation_settings.domain),
+        *check_regions.describe_all_distortions(
+            expected_conditions,
+            domain=simulation_settings.domain,
+            width_fix=f"--region-width-m {check_regions.compute_min_region_width(rolling_domain.view_domain)}",
+            height_fix="raise the height in `ROLLING_DOMAIN`, in view_rolling_scene.py",
+        ),
         *rolling_domain_types.describe_repetition(rolling_domain),
     ]
-    for distortion in distortions:
-        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
+    log_messages.log_distortions(distortions)
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=simulation_settings.domain)
     with CloudSimulation(
         cloud_conditions,
@@ -206,9 +211,8 @@ def view_rolling_scene(
         )
         viewer.run()
     if show_performance:
-        for name, value in viewer.describe_performance().items():
-            manage_log.log_note(f"{name}: {value}")
-    manage_log.log_outcome("closed the window", status=manage_log.OutcomeStatus.SUCCESS)
+        manage_log.log_note("performance", items=viewer.describe_performance())
+    manage_log.log_outcome("window closed", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ## } MODULE

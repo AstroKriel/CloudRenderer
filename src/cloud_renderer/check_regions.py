@@ -15,7 +15,7 @@ import numpy
 ## local
 from cloud_renderer import condense_water, prepare_air
 from cloud_renderer.condition_types import CloudConditions
-from cloud_renderer.domain_types import Domain
+from cloud_renderer.domain_types import Distortion, Domain
 
 ##
 ## === GLOBAL PARAMS
@@ -31,8 +31,6 @@ MIN_CLOUD_ROOM_M: float = 2000.0
 ## in a narrower region, the sides visibly hold clouds back: at 1600 m, `CUMULUS_MEDIOCRIS` only reach two thirds of
 ## their height
 MIN_WIDTH_M: float = 3000.0
-## a careful choice, not a measured limit
-MAX_CELL_RATIO: float = 2.0
 
 ##
 ## === HEIGHT OF THE CLOUDS
@@ -96,35 +94,42 @@ def estimate_cloud_top(
 ##
 
 
+def compute_min_region_width(
+    domain: Domain,
+) -> int:
+    """Compute the smallest extent along x, in m, at which both sides of a domain of this shape are wide enough."""
+    extent_x_m, extent_y_m, _ = domain.extents_m
+    if domain.num_cells[1] == 1:
+        return math.ceil(MIN_WIDTH_M)
+    else:
+        return math.ceil(MIN_WIDTH_M * max(extent_x_m / extent_y_m, 1.0))
+
+
 def describe_distortions(
     cloud_conditions: CloudConditions,
     *,
     domain: Domain,
-) -> list[str]:
+    width_fix: str,
+    height_fix: str,
+) -> list[Distortion]:
     """
-    Say in which ways a region can be simulated but may distort the clouds, one sentence each; empty if there are none.
+    Say in which ways a region can be simulated but distorts the clouds; empty if there are none.
 
-    A region that is one cell deep along y is two-dimensional on purpose, so its depth is left alone.
+    A region that is one cell deep along y is two-dimensional on purpose, so its depth is left alone. `width_fix` and `height_fix` say how the user makes the region wider and taller, which depends on the command.
     """
-    distortions: list[str] = []
+    distortions: list[Distortion] = []
     is_flat = domain.num_cells[1] == 1
     if is_flat:
-        width = domain.extents_m[0]
-        cell_widths_m = (domain.cell_widths_m[0], domain.cell_widths_m[2])
+        width_m = domain.extents_m[0]
     else:
-        width = min(domain.extents_m[:2])
-        cell_widths_m = domain.cell_widths_m
-    if width < MIN_WIDTH_M:
+        width_m = min(domain.extents_m[:2])
+    if width_m < MIN_WIDTH_M:
         distortions.append(
-            f"the region is only {width:.0f} m wide, so its sides may hold the clouds back; use at least"
-            f" {MIN_WIDTH_M:.0f} m.",
-        )
-    ## rounding should not tip a ratio of exactly 2 over the limit
-    cell_ratio = round(max(cell_widths_m) / min(cell_widths_m), 6)
-    if cell_ratio > MAX_CELL_RATIO:
-        distortions.append(
-            f"the longest side of a cell is {cell_ratio:.1f} times the shortest, which may distort the clouds; use at"
-            f" most {MAX_CELL_RATIO:.0f}.",
+            Distortion(
+                problem=f"domain too narrow: {width_m:.0f} m",
+                effect="sides keep clouds from rising to their full height",
+                fix=width_fix,
+            ),
         )
     top_height_m = max(
         estimate_cloud_top(cloud_conditions),
@@ -132,8 +137,14 @@ def describe_distortions(
     )
     if domain.extents_m[2] < top_height_m:
         distortions.append(
-            f"the region is only {domain.extents_m[2]:.0f} m tall, so the tallest clouds may hit the top; they can rise to"
-            f" about {top_height_m:.0f} m.",
+            Distortion(
+                problem=f"domain too short: {domain.extents_m[2]:.0f} m",
+                effect=(
+                    "clouds that reach the top flatten and spread sideways;"
+                    f" they may rise to {top_height_m:.0f} m"
+                ),
+                fix=height_fix,
+            ),
         )
     return distortions
 
@@ -142,11 +153,17 @@ def describe_all_distortions(
     all_conditions: Iterable[CloudConditions],
     *,
     domain: Domain,
-) -> list[str]:
-    """Do the same for weather that changes between several conditions, without repeating a sentence."""
+    width_fix: str,
+    height_fix: str,
+) -> list[Distortion]:
+    """Do the same for weather that changes between several conditions, without repeating a distortion."""
     distortions = [
-        _distortion for _cloud_conditions in all_conditions
-        for _distortion in describe_distortions(_cloud_conditions, domain=domain)
+        _distortion for _cloud_conditions in all_conditions for _distortion in describe_distortions(
+            _cloud_conditions,
+            domain=domain,
+            width_fix=width_fix,
+            height_fix=height_fix,
+        )
     ]
     return list(dict.fromkeys(distortions))
 

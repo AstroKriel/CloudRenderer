@@ -21,6 +21,7 @@ from cloud_renderer import (
     move_air,
     prepare_air,
 )
+from cloud_renderer.commands import log_messages
 from cloud_renderer.domain_types import Domain
 
 ##
@@ -28,8 +29,8 @@ from cloud_renderer.domain_types import Domain
 ##
 
 DOMAIN: Domain = Domain(
-    extents_m=(3520.0, 3520.0, 8000.0),
-    num_cells=(88, 88, 200),
+    extents_m=(3520.0, 3520.0, 12_000.0),
+    num_cells=(88, 88, 300),
 )
 NUM_MINUTES: int = 18
 
@@ -48,7 +49,7 @@ def grow_and_save_cloud(
     flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
     output_dir.mkdir(exist_ok=True)
     with manage_log.show_progress(
-        "growing",
+        "simulating",
         total=NUM_MINUTES,
         unit="minutes (simulation time)",
     ) as progress_bar:
@@ -74,8 +75,8 @@ def grow_and_save_cloud(
             progress_bar.update(
                 minute,
                 detail=(
-                    f"fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
-                    f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg"
+                    f"max upward velocity {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
+                    f" max cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg"
                 ),
             )
 
@@ -89,28 +90,32 @@ def grow_cloud(
 
     The folder is named after the cloud type; growing the same type again replaces its files.
     """
+    cloud_name = cloud_type.replace("_", " ")
     output_dir = Path.cwd() / f"grown_cloud-cloud_type={cloud_type}"
-    manage_log.log_task(
-        f"growing {cloud_type.replace('_', ' ')} for {NUM_MINUTES} minutes (simulation time), in {output_dir}",
+    manage_log.log_task(f"simulating cloud: {cloud_name} ({NUM_MINUTES} minutes, simulation time)")
+    log_messages.log_distortions(
+        check_regions.describe_distortions(
+            condition_types.CLOUD_TYPES[cloud_type],
+            domain=DOMAIN,
+            width_fix="raise the width in `DOMAIN`, in grow_cloud.py",
+            height_fix="raise the height in `DOMAIN`, in grow_cloud.py",
+        ),
     )
-    for distortion in check_regions.describe_distortions(
-        condition_types.CLOUD_TYPES[cloud_type],
-        domain=DOMAIN,
-    ):
-        manage_log.log_outcome(distortion, status=manage_log.OutcomeStatus.WARNING)
     manage_shell.run_fn(
         fn=grow_and_save_cloud,
         fn_kwargs={
             "cloud_type": cloud_type,
             "output_dir": output_dir,
         },
-        purpose="grow the cloud, and save it every minute (simulation time)",
+        purpose="saving every minute (simulation time)",
         items={"folder": output_dir.name},
     )
     manage_log.log_outcome(
-        "finished; look at a file with `cloud_renderer view-cloud`",
+        f"simulated cloud: {cloud_name} ({NUM_MINUTES} files saved)",
         status=manage_log.OutcomeStatus.SUCCESS,
+        items={"folder": output_dir},
     )
+    manage_log.log_note("view one with `cloud_renderer view-cloud --file-path <file>`")
 
 
 ## } MODULE

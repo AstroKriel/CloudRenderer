@@ -71,14 +71,14 @@ class TestGrowthTimes(unittest.TestCase):
             seconds_per_frame=0.5,
             growing_time_s=0.4,
         )
-        for drawing_time_s, limit_text in ((0.1, "growing"), (0.5, "drawing")):
+        for drawing_time_s, limit_text in ((0.1, "simulation"), (0.5, "rendering")):
             self.assertEqual(
                 growth_times.describe(drawing_time_s=drawing_time_s),
                 {
-                    "growing time": "400 ms per picture",
-                    "cloud speed": "20x real time",
-                    "asked for": "60x real time",
-                    "held back by": limit_text,
+                    "simulation cost": "400 ms per frame",
+                    "speed": "20x real time",
+                    "target speed": "60x real time",
+                    "limited by": limit_text,
                 },
             )
 
@@ -89,7 +89,10 @@ class TestGrowthTimes(unittest.TestCase):
             seconds_per_frame=1.0 / 6.0,
             growing_time_s=0.1,
         )
-        self.assertEqual(growth_times.describe(drawing_time_s=0.05)["held back by"], "nothing, it keeps up")
+        self.assertEqual(
+            growth_times.describe(drawing_time_s=0.05)["limited by"],
+            "nothing (target speed reached)",
+        )
 
     def test_size_is_described(
         self,

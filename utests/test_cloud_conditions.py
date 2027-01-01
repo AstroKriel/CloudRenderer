@@ -211,13 +211,17 @@ class TestCloudConditions(unittest.TestCase):
     def test_distortions_name_what_is_wrong(
         self,
     ) -> None:
-        for extents_m, num_cells, expected_patterns in [
+        for extents_m, num_cells, expected_problems in [
             ((6400.0, 6400.0, 12_800.0), (64, 64, 128), []),
             ((3200.0, 3200.0, 12_800.0), (32, 32, 256), []),
             ((6400.0, 50.0, 12_800.0), (64, 1, 128), []),
-            ((1600.0, 6400.0, 12_800.0), (16, 64, 128), ["1600 m wide"]),
-            ((6400.0, 6400.0, 12_800.0), (64, 64, 384), ["3.0 times"]),
-            ((2000.0, 2000.0, 2000.0), (10, 10, 100), ["2000 m wide", "10.0 times", "2000 m tall"]),
+            ((1600.0, 6400.0, 12_800.0), (16, 64, 128), ["domain too narrow: 1600 m"]),
+            ((6400.0, 6400.0, 12_800.0), (64, 64, 384), []),
+            (
+                (2000.0, 2000.0, 2000.0),
+                (10, 10, 100),
+                ["domain too narrow: 2000 m", "domain too short: 2000 m"],
+            ),
         ]:
             with self.subTest(
                 extents_m=extents_m,
@@ -229,10 +233,33 @@ class TestCloudConditions(unittest.TestCase):
                         extents_m=extents_m,
                         num_cells=num_cells,
                     ),
+                    width_fix="widen it",
+                    height_fix="raise it",
                 )
-                self.assertEqual(len(distortions), len(expected_patterns))
-                for distortion, pattern in zip(distortions, expected_patterns, strict=True):
-                    self.assertIn(pattern, distortion)
+                self.assertEqual([_distortion.problem for _distortion in distortions], expected_problems)
+
+    def test_smallest_region_width_makes_both_sides_wide_enough(
+        self,
+    ) -> None:
+        for extents_m, num_cells, expected_width_m in [
+            ((2000.0, 2000.0, 12_800.0), (20, 20, 128), 3000),
+            ((2000.0, 1000.0, 12_800.0), (20, 10, 128), 6000),
+            ((2000.0, 4000.0, 12_800.0), (20, 40, 128), 3000),
+            ((2000.0, 50.0, 12_800.0), (20, 1, 128), 3000),
+        ]:
+            with self.subTest(
+                extents_m=extents_m,
+                num_cells=num_cells,
+            ):
+                self.assertEqual(
+                    check_regions.compute_min_region_width(
+                        Domain(
+                            extents_m=extents_m,
+                            num_cells=num_cells,
+                        ),
+                    ),
+                    expected_width_m,
+                )
 
     def test_ice_looks_thinner_than_droplets(
         self,

@@ -113,9 +113,9 @@ def render_pictures_over_time() -> list[FloatArray]:
     atmosphere = prepare_air.generate_atmosphere(CLOUD_CONDITIONS, domain=ROLLING_DOMAIN.air_domain)
     forcing = prepare_air.create_forcing(CLOUD_CONDITIONS, atmosphere=atmosphere)
     flow_fields = prepare_air.generate_perturbed_air(CLOUD_CONDITIONS, atmosphere=atmosphere)
-    manage_log.log_task(f"growing the first clouds for {NUM_START_MINUTES} minutes (simulation time)")
+    manage_log.log_task(f"simulating {NUM_START_MINUTES} minutes (simulation time) before the first frame")
     with manage_log.show_progress(
-        "growing",
+        "simulating",
         total=NUM_START_MINUTES,
         unit="minutes (simulation time)",
     ) as progress_bar:
@@ -127,14 +127,16 @@ def render_pictures_over_time() -> list[FloatArray]:
                 end_time_s=min(flow_fields.sim_time_s + FRAME_TIME_S, start_time_s),
             )
             progress_bar.update(flow_fields.sim_time_s / 60.0)
-    manage_log.log_task(
-        f"rendering {NUM_FRAMES} pictures, {FRAME_TIME_S:.0f} seconds (simulation time) apart",
+    manage_log.log_outcome(
+        f"simulated {NUM_START_MINUTES} minutes (simulation time)",
+        status=manage_log.OutcomeStatus.SUCCESS,
     )
+    manage_log.log_task(f"rendering {NUM_FRAMES} frames (every {FRAME_TIME_S:.0f} seconds, simulation time)")
     pictures: list[FloatArray] = []
     with manage_log.show_progress(
         "rendering",
         total=NUM_FRAMES,
-        unit="pictures",
+        unit="frames",
     ) as progress_bar:
         for frame_index in range(NUM_FRAMES):
             flow_fields = advance_rolling_air(
@@ -161,6 +163,7 @@ def render_pictures_over_time() -> list[FloatArray]:
             )
             pictures.append(shine_light.convert_to_colors(light))
             progress_bar.update(len(pictures))
+    manage_log.log_outcome(f"rendered {NUM_FRAMES} frames", status=manage_log.OutcomeStatus.SUCCESS)
     return pictures
 
 
@@ -172,20 +175,23 @@ def render_pictures_over_time() -> list[FloatArray]:
 def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     file_path = OUTPUT_DIR / "rolling_scene.gif"
-    manage_log.log_task(
-        f"making an animation, {file_path.name};"
-        " to watch it live instead, use `uv run cloud_renderer view-rolling-scene`",
-    )
+    manage_log.log_note("watch it live with `uv run cloud_renderer view-rolling-scene`")
     manage_log.log_note(
-        f"rolling along {ROLLING_DOMAIN.air_domain.extents_m[0]:.0f} m of air,"
-        f" of which {ROLLING_DOMAIN.ghost_length_m:.0f} m are out of sight",
+        f"domain length: {ROLLING_DOMAIN.air_domain.extents_m[0]:.0f} m,"
+        f" with {ROLLING_DOMAIN.view_domain.extents_m[0]:.0f} m in view",
     )
+    pictures = render_pictures_over_time()
+    manage_log.log_task("saving animation")
     render_pictures.save_animation(
-        render_pictures_over_time(),
+        pictures,
         file_path=file_path,
         num_seconds=PLAYBACK_FRAME_TIME_S * NUM_FRAMES,
     )
-    manage_log.log_outcome(f"saved {file_path}", status=manage_log.OutcomeStatus.SUCCESS)
+    manage_log.log_outcome(
+        "saved animation",
+        status=manage_log.OutcomeStatus.SUCCESS,
+        items={"file": file_path},
+    )
 
 
 ##
