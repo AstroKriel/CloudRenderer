@@ -47,30 +47,37 @@ def grow_and_save_cloud(
     atmosphere = prepare_air.generate_atmosphere(cloud_conditions, domain=DOMAIN)
     flow_fields = prepare_air.generate_bubble_in_wind(cloud_conditions, atmosphere=atmosphere)
     output_dir.mkdir(exist_ok=True)
-    for minute in range(1, NUM_MINUTES + 1):
-        flow_fields = move_air.advance_until(
-            flow_fields,
-            atmosphere=atmosphere,
-            end_time_s=60.0 * minute,
-        )
-        cloud_water_kg_per_kg = condense_water.compute_cloud_water(
-            liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
-            total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
-            atmosphere=atmosphere,
-        )
-        numpy.savez_compressed(
-            output_dir / f"cloud_{minute:02d}min.npz",
-            cloud_water_kg_per_kg=cloud_water_kg_per_kg,
-            potential_temperature_k=atmosphere.potential_temperature_k,
-            total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
-            surface_pressure_pa=cloud_conditions.surface_pressure_pa,
-            extents_m=DOMAIN.extents_m,
-        )
-        manage_log.log_note(
-            f"{minute} of {NUM_MINUTES} minutes (simulation time):"
-            f" fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
-            f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg",
-        )
+    with manage_log.show_progress(
+        "growing",
+        total=NUM_MINUTES,
+        unit="minutes (simulation time)",
+    ) as progress_bar:
+        for minute in range(1, NUM_MINUTES + 1):
+            flow_fields = move_air.advance_until(
+                flow_fields,
+                atmosphere=atmosphere,
+                end_time_s=60.0 * minute,
+            )
+            cloud_water_kg_per_kg = condense_water.compute_cloud_water(
+                liquid_potential_temperature_k=flow_fields.liquid_potential_temperature_k,
+                total_water_kg_per_kg=flow_fields.total_water_kg_per_kg,
+                atmosphere=atmosphere,
+            )
+            numpy.savez_compressed(
+                output_dir / f"cloud_{minute:02d}min.npz",
+                cloud_water_kg_per_kg=cloud_water_kg_per_kg,
+                potential_temperature_k=atmosphere.potential_temperature_k,
+                total_water_kg_per_kg=atmosphere.total_water_kg_per_kg,
+                surface_pressure_pa=cloud_conditions.surface_pressure_pa,
+                extents_m=DOMAIN.extents_m,
+            )
+            progress_bar.update(
+                minute,
+                detail=(
+                    f"fastest updraft {float(numpy.max(flow_fields.velocity_m_per_s.z_faces)):.1f} m/s,"
+                    f" most cloud water {1000.0 * float(numpy.max(cloud_water_kg_per_kg)):.2f} g/kg"
+                ),
+            )
 
 
 def grow_cloud(

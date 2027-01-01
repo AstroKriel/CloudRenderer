@@ -22,8 +22,8 @@ cloud_renderer = "cloud_renderer.user_interface:main"
 [tool.uv.sources]
 heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "0529890c8a3e9e11bc2d26561adabb5c88d61e9d" }
 hlidskjalf = { git = "https://github.com/AstroKriel/SceneRenderer.git", rev = "bc3bf80eb612b2cb8479fe6f6546671a0e59521a" }
-huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "4e86a4d7f95cfe19f1f9a22f551d37b4a241d7f2" }
-saga = { git = "https://github.com/AstroKriel/FigureManager.git", rev = "3409aa25236724645f2f4353ef23c4996bab2773" }
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface.git", rev = "9540073bf81ddb56727739f4d378fc94c4d7f7bd" }
+saga = { git = "https://github.com/AstroKriel/FigureManager.git", rev = "d6e8d1b1bf96012dbd2cccd4e3995586850ec5a8" }
 
 [build-system]
 requires = ["hatchling"]
